@@ -13,7 +13,9 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Peta kecil Bandung dengan 5 lokasi: Alun-Alun Bandung, Asia-Afrika, Gedung Sate, Pasar Baru, dan Stasiun Bandung
 - Peta kota dan tampilan peta dunia untuk melihat jarak antar lokasi
 - Berjalan kaki antar lokasi dengan jarak kilometer, waktu tempuh, dan pengurangan lapar, haus, dan energi
-- Statistik penyintas: HP, lapar, haus, energi, dan Rupiah
+- Statistik penyintas: HP, lapar, haus, energi, radiasi, bensin, dan Rupiah
 - Jam dan hari dalam game yang berjalan seiring perjalanan dan istirahat
+- Masuk lokasi untuk mencari barang: Cari, Kumpulkan, dan Belah Kayu, dengan timer 15 detik
+- Tas penyintas untuk menyimpan dan memakai barang yang ditemukan
 - Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
 - Save lokal yang tersimpan di perangkat

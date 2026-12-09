@@ -33,7 +33,7 @@
   <section id="menu" class="screen hidden">
     <header>
       <h1>ZONA PENYINTAS</h1>
-      <div class="ver">v0.1.1 — Bandung</div>
+      <div class="ver">v0.1.2 — Bandung</div>
     </header>
     <div class="menu-grid">
       <div class="panel settings">
@@ -68,9 +68,15 @@
       <div class="hud-right">
         <span id="hudMoney">Rp500</span><span id="hudClock">Hari 1 — 08:00</span>
         <button id="btnGlobe" type="button">Peta Dunia</button>
+        <button id="btnBag" type="button">Tas</button>
         <button id="btnRest" type="button">Istirahat</button>
         <button id="btnMenu" type="button">Menu</button>
       </div>
+    </div>
+    <div class="subhud">
+      <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad"></div></div><b id="valRad">0</b></div>
+      <span id="hudFuel">Bensin 0 L</span>
+      <span id="hudInv">Tas: 0 barang</span>
     </div>
 
     <div class="map-wrap" id="mapWrap">
@@ -96,6 +102,35 @@
       </div>
     </div>
     <div class="map-log" id="mapLog">Selamat datang di Bandung. Kamu berada di Alun-Alun Bandung.</div>
+  </section>
+
+  <!-- LOOT - FASE 3 -->
+  <section id="loot" class="screen hidden">
+    <div class="loot-head">
+      <img src="images/character/paperdoll.webp" alt="Penyintas">
+      <div class="loot-head-text">
+        <h2 id="lootTitle">Gedung Sate</h2>
+        <p id="lootDesc"></p>
+        <div class="loot-stats"><span id="lootRad">Radiasi 0</span><span id="lootFuel">Bensin 0 L</span><span id="lootEnergy">Energi 100</span></div>
+      </div>
+      <button id="btnLootBack" type="button">Kembali</button>
+    </div>
+    <div class="loot-actions">
+      <button id="btnSearch" type="button">Cari</button>
+      <button id="btnGather" type="button">Kumpulkan</button>
+      <button id="btnChop" type="button">Belah Kayu</button>
+      <button id="btnBagLoot" type="button">Tas</button>
+    </div>
+    <div class="timer-wrap hidden" id="timerWrap">
+      <div id="timerNum">15</div>
+      <div class="bar big"><div id="timerFill"></div></div>
+      <button id="btnCancelLoot" type="button">Batal</button>
+    </div>
+    <div class="loot-grid" id="lootGrid"></div>
+    <div class="loot-foot">
+      <button id="btnTakeAll" type="button" disabled>Ambil Semua</button>
+      <p id="lootLog">Pilih Cari, Kumpulkan, atau Belah Kayu untuk mulai mencari.</p>
+    </div>
   </section>
 
   <!-- MODAL -->
