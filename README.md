@@ -1,42 +1,19 @@
 # Zona Penyintas
 
-Game Android survival ala Day R, nuansa Indonesia, dunia Bandung pasca-kiamat.
-100% rasa + sistem Day R, 0% copy aset Day R. Dunia, peta, nama, dan cerita tetap Extinct Survival (Bandung).
+Game survival di kota Bandung pasca-kiamat. Kamu seorang penyintas yang harus bertahan hidup dari hari ke hari, menjelajahi kota, mencari perbekalan, dan menjaga kondisi badan tetap hidup.
 
-- Package: `com.zonapenyintas`
-- Versi: 0.1.0 (versionCode 1)
-- Orientasi: landscape 16:9 terkunci
-- Stack: Kotlin native + game HTML/CSS/JS di WebView (pola ExtinctDead)
-- Build: GitHub Actions, AGP 8.5.2, Gradle 8.7, JDK 17, compileSdk/targetSdk 35, minSdk 24
+## Cara Bermain
 
-## Fase 1 — Skeleton (v0.1.0)
+Buat penyintas baru, lalu jelajahi peta Bandung. Pilih lokasi tujuan, berjalan kaki ke sana, dan perhatikan jarak, waktu tempuh, serta kondisi badanmu selama perjalanan. Setiap perjalanan mengurangi lapar, haus, dan energi. Kalau energi habis, istirahatlah dulu sebelum berjalan lagi.
 
-- WebView + loading peta kertas Bandung + menu utama 2 kolom ala Day R
-- Kiri: Pengaturan (bahasa, SFX, musik, server)
-- Kanan: Lanjutkan / Permainan Baru / Profil / Otorisasi
-- Save lokal (localStorage), belum ada cloud save / map / combat
+Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencari barang di dalamnya.
 
-## Build
+## Fitur
 
-Workflow ada di file `build-apk.yml` di root repo. API GitHub tidak bisa
-menulis folder `.github/workflows/`, jadi dari Termux:
-
-```fish
-cd ~/zona-penyintas
-cp build-apk.yml .github/workflows/build-apk.yml
-git add .github/workflows/build-apk.yml
-git commit -m "Update v0.1.0 : tambah workflow build"
-git push origin main
-```
-
-APK + AAB ada di Artifacts halaman run GitHub (bukan di daftar file repo).
-
-## Fase berikutnya
-
-- Fase 2: map kecil Bandung (5-7 POI) + jalan kaki antar lokasi
-- Fase 3: loot + timer 15 detik + radiasi/bensin
-- Fase 4: combat grid turn-based
-- Fase 5: camp + pet
-- Fase 6: polish + Play Store
-
-Plan lengkap: `~/workspace/dayr-analisis/PLAN-DIFF-DayR-vs-ES.md`
+- Peta kecil Bandung dengan 5 lokasi: Alun-Alun Bandung, Asia-Afrika, Gedung Sate, Pasar Baru, dan Stasiun Bandung
+- Peta kota dan tampilan peta dunia untuk melihat jarak antar lokasi
+- Berjalan kaki antar lokasi dengan jarak kilometer, waktu tempuh, dan pengurangan lapar, haus, dan energi
+- Statistik penyintas: HP, lapar, haus, energi, dan Rupiah
+- Jam dan hari dalam game yang berjalan seiring perjalanan dan istirahat
+- Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
+- Save lokal yang tersimpan di perangkat
