@@ -15,10 +15,10 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Berjalan kaki antar lokasi dengan jarak kilometer, waktu tempuh, dan pengurangan lapar, haus, dan energi
 - Statistik penyintas: HP, lapar, haus, energi, radiasi, bensin, dan Rupiah
 - Jam dan hari dalam game yang berjalan seiring perjalanan dan istirahat
-- Masuk lokasi untuk mencari barang: Cari, Kumpulkan, dan Belah Kayu, dengan timer 15 detik
+- Masuk lokasi: Cari untuk mencari barang dengan timer 15 detik, atau Berburu untuk melawan musuh di grid pertarungan
 - Tas penyintas dengan kategori barang, halaman, dan panel karakter dengan level dan pengalaman
 - Tampilan loot dan tas yang ringkas: grid barang di kiri, panel lokasi dan karakter di kanan, bar navigasi di bawah
-- Pertarungan grid turn-based melawan Gagak Karat setelah mencari barang, dengan gerakan, serangan, dan lari
-- Musik latar dan efek suara, plus video intro saat aplikasi dibuka
+- Pertarungan grid 7x7 turn-based melawan Gagak Bandung, Serigala Cikapundung, atau Tawon Besi (musuh acak; kotak hijau untuk bergerak, kotak putih untuk menyerang), dengan gerakan, serangan, dan lari; musuh bisa muncul saat berjalan di peta atau setelah Cari (35%)
+- Musik latar dan efek suara, plus video intro saat aplikasi dibuka, lalu logo Zona Penyintas (fade in/out 4 detik) dan loading menu sekitar 12 detik
 - Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
 - Save lokal yang tersimpan di perangkat

@@ -144,10 +144,16 @@
       sfx: function (name) { if (SFX[name]) { SFX[name](); } }
     };
   })();
-  /* Combat - Fase 4 */
-  var ENEMY = { name: "Gagak Karat", hp: 40, maxHp: 40, dmgMin: 6, dmgMax: 10, xp: 25, desc: "Burung besi berkarat yang mengintai reruntuhan Bandung. Paruhnya tajam, matanya merah." };
+  /* Combat - Fase 4/5: musuh set Bandung */
+  var ENEMIES = [
+    { name: "Gagak Bandung", hp: 35, dmgMin: 5, dmgMax: 9, xp: 20, desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
+    { name: "Serigala Cikapundung", hp: 50, dmgMin: 8, dmgMax: 12, xp: 30, desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
+    { name: "Tawon Besi", hp: 25, dmgMin: 10, dmgMax: 14, xp: 25, desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." }
+  ];
+  function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
   var combatOpen = false;
   var combat = null;
+  var combatReturn = "loot";
 
   var bagCat = "all";
   var bagPage = 0;
@@ -445,7 +451,7 @@
     lootFuelGain = 0;
     $("lootGrid").innerHTML = '<div class="loot-cell empty">Belum ada hasil. Pilih aksi di atas.</div>';
     $("btnTakeAll").disabled = true;
-    $("lootLog").textContent = "Pilih Cari, Kumpulkan, atau Belah Kayu untuk mulai mencari.";
+    $("lootLog").textContent = "Pilih Cari untuk mencari barang, atau Berburu untuk melawan musuh.";
     refreshHud();
   }
   function newGame() {
@@ -496,6 +502,9 @@
         $("travelMeta").textContent = "";
         $("btnEnter").disabled = false;
         log("Tiba di " + to.name + ". Lapar " + s.hunger + ", Haus " + s.thirst + ", Energi " + s.energy + ".");
+        if (Math.random() < 0.35) {
+          setTimeout(function () { openCombat("map"); }, 600);
+        }
       }
     }, 100);
   }
@@ -530,23 +539,28 @@
       if (!out[id]) { out[id] = 0; }
       out[id] += qty;
     }
-    if (action === "chop") {
-      add("wood_plank", 2 + Math.floor(Math.random() * 2));
-      add(pickWeighted(table), 1);
-    } else {
-      var n = 3;
-      for (var i = 0; i < n; i++) { add(pickWeighted(table), 1 + Math.floor(Math.random() * 2)); }
-      if (action === "gather" && (p.id === "stasiun" || p.id === "pasar") && Math.random() < 0.4) {
-        lootFuelGain = 1 + Math.floor(Math.random() * 2);
-      }
+    var n = 3;
+    for (var i = 0; i < n; i++) { add(pickWeighted(table), 1 + Math.floor(Math.random() * 2)); }
+    if ((p.id === "stasiun" || p.id === "pasar") && Math.random() < 0.4) {
+      lootFuelGain = 1 + Math.floor(Math.random() * 2);
     }
     for (var k in out) { list.push({ id: k, qty: out[k] }); }
     return list;
   }
   function setLootButtons(disabled) {
     $("btnSearch").disabled = disabled;
-    $("btnGather").disabled = disabled;
-    $("btnChop").disabled = disabled;
+    $("btnHunt").disabled = disabled;
+  }
+  function startHunt() {
+    var s = loadSave(); if (!s) { return; }
+    if (lootTimer) { return; }
+    if (s.energy < 5) { $("lootLog").textContent = "Energi terlalu rendah untuk berburu. Kembali ke peta dan istirahat dulu."; return; }
+    s.energy = clamp(s.energy - 5);
+    addMinutes(s, 15);
+    saveGame(s);
+    refreshHud();
+    $("lootLog").textContent = "Kamu pergi berburu...";
+    openCombat("loot");
   }
   function startLoot(action) {
     var s = loadSave(); if (!s) { return; }
@@ -561,7 +575,7 @@
     var remain = 15;
     $("timerNum").textContent = remain;
     $("timerFill").style.width = "100%";
-    $("lootLog").textContent = action === "chop" ? "Membelah kayu… jangan berhenti sebelum timer habis." : "Mencari… jangan berhenti sebelum timer habis.";
+    $("lootLog").textContent = "Mencari… jangan berhenti sebelum timer habis.";
     lootTimer = setInterval(function () {
       remain -= 1;
       $("timerNum").textContent = Math.max(0, remain);
@@ -584,7 +598,7 @@
     var p = poiById(s.poi);
     $("timerWrap").classList.add("hidden");
     setLootButtons(false);
-    var radGain = action === "search" ? 3 : action === "gather" ? 2 : 1;
+    var radGain = 3;
     radGain += p.rad || 0;
     s.energy = clamp(s.energy - 5);
     s.radiation = clamp(s.radiation + radGain);
@@ -603,7 +617,7 @@
     AudioMan.sfx("coin");
     refreshHud();
     if (Math.random() < 0.35) {
-      setTimeout(function () { openCombat(); }, 600);
+      setTimeout(function () { openCombat("loot"); }, 600);
     }
   }
   function renderLootGrid() {
@@ -642,25 +656,27 @@
     var base = 10 + (s.inventory.machete_01 ? 15 : 0);
     return base + Math.floor(Math.random() * 7) - 3;
   }
-  function openCombat() {
+  function openCombat(from) {
     var s = loadSave(); if (!s || combatOpen) { return; }
     combatOpen = true;
-    combat = { px: 0, py: 3, ex: 5, ey: 0, ehp: ENEMY.maxHp, moved: false, over: false };
+    combatReturn = from || "loot";
+    var e = pickEnemy();
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, moved: false, over: false, lock: false };
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("combat").classList.remove("hidden");
-    $("combatEnemyName").textContent = ENEMY.name;
-    $("combatSideName").textContent = ENEMY.name;
-    $("combatSideDesc").textContent = ENEMY.desc;
-    $("combatSideHp").textContent = "HP " + ENEMY.maxHp;
-    $("combatSideDmg").textContent = "Serangan " + ENEMY.dmgMin + "-" + ENEMY.dmgMax;
+    $("combatEnemyName").textContent = e.name;
+    $("combatSideName").textContent = e.name;
+    $("combatSideDesc").textContent = e.desc;
+    $("combatSideHp").textContent = "HP " + e.hp;
+    $("combatSideDmg").textContent = "Serangan " + e.dmgMin + "-" + e.dmgMax;
     $("btnCombatBack").classList.add("hidden");
     $("btnAttack").disabled = true;
     $("btnEndTurn").disabled = false;
     $("btnFlee").disabled = false;
     $("combatTurn").textContent = "Giliranmu";
-    $("combatLog").textContent = ENEMY.name + " menghadang! Ketuk kotak di sekitarmu untuk bergerak, lalu serang bila sudah bersebelahan.";
+    $("combatLog").textContent = e.name + " menghadang! Kotak hijau tempatmu bisa bergerak, kotak putih musuh yang bisa diserang.";
     AudioMan.playBgm("battle");
     renderCombat();
     refreshHud();
@@ -669,8 +685,9 @@
     var s = loadSave(); if (!s || !combat) { return; }
     var grid = $("combatGrid");
     grid.innerHTML = "";
-    for (var y = 0; y < 4; y++) {
-      for (var x = 0; x < 6; x++) {
+    var adjacent = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1;
+    for (var y = 0; y < 7; y++) {
+      for (var x = 0; x < 7; x++) {
         (function (cx, cy) {
           var cell = document.createElement("div");
           cell.className = "combat-cell";
@@ -678,7 +695,11 @@
           var isEnemy = combat.ex === cx && combat.ey === cy;
           var d = cheb({ x: cx, y: cy }, { x: combat.px, y: combat.py });
           if (isPlayer) { cell.classList.add("player"); cell.textContent = "P"; }
-          else if (isEnemy) { cell.classList.add("enemy"); cell.textContent = "G"; }
+          else if (isEnemy) {
+            cell.classList.add("enemy");
+            if (!combat.over && adjacent) { cell.classList.add("attack"); }
+            cell.textContent = "M";
+          }
           else if (!combat.over && !combat.moved && d > 0 && d <= 2) { cell.classList.add("reach"); }
           cell.addEventListener("click", function () { combatMove(cx, cy); });
           grid.appendChild(cell);
@@ -688,7 +709,7 @@
     $("valCombatHp").textContent = s.hp;
     $("barCombatHp").style.width = s.hp + "%";
     $("valCombatEnemy").textContent = Math.max(0, combat.ehp);
-    $("barCombatEnemy").style.width = Math.max(0, combat.ehp / ENEMY.maxHp * 100) + "%";
+    $("barCombatEnemy").style.width = Math.max(0, combat.ehp / combat.enemy.hp * 100) + "%";
     $("combatSideHp").textContent = "HP " + Math.max(0, combat.ehp);
     $("btnAttack").disabled = combat.over || combat.lock || cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) !== 1;
   }
@@ -713,7 +734,7 @@
     AudioMan.sfx("swing");
     setTimeout(function () { AudioMan.sfx("hit"); }, 120);
     if (combat.ehp <= 0) { endCombat(true); return; }
-    $("combatLog").textContent = "Kamu menyerang " + ENEMY.name + ", damage " + dmg + ". HP musuh " + Math.max(0, combat.ehp) + ".";
+    $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + ", damage " + dmg + ". HP musuh " + Math.max(0, combat.ehp) + ".";
     renderCombat();
     setTimeout(enemyTurn, 500);
   }
@@ -726,15 +747,15 @@
       combat.ex += dx; combat.ey += dy;
     }
     if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1) {
-      var dmg = ENEMY.dmgMin + Math.floor(Math.random() * (ENEMY.dmgMax - ENEMY.dmgMin + 1));
+      var dmg = combat.enemy.dmgMin + Math.floor(Math.random() * (combat.enemy.dmgMax - combat.enemy.dmgMin + 1));
       s.hp = clamp(s.hp - dmg);
       AudioMan.sfx("hit");
       saveGame(s);
       refreshHud();
       if (s.hp <= 0) { endCombat(false); return; }
-      $("combatLog").textContent = ENEMY.name + " menyerangmu, HP -" + dmg + ". Giliranmu lagi.";
+      $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + ". Giliranmu lagi.";
     } else {
-      $("combatLog").textContent = ENEMY.name + " mendekat. Giliranmu lagi.";
+      $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
     }
     combat.moved = false;
     combat.lock = false;
@@ -751,12 +772,12 @@
     if (!combat || combat.over) { return; }
     if (Math.random() < 0.5) {
       combat.over = true;
-      $("combatLog").textContent = "Kamu berhasil lari dari " + ENEMY.name + ".";
+      $("combatLog").textContent = "Kamu berhasil lari dari " + combat.enemy.name + ".";
       $("btnCombatBack").classList.remove("hidden");
       $("btnAttack").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
       AudioMan.playBgm("main");
     } else {
-      $("combatLog").textContent = "Gagal lari! " + ENEMY.name + " menyerangmu.";
+      $("combatLog").textContent = "Gagal lari! " + combat.enemy.name + " menyerangmu.";
       setTimeout(enemyTurn, 400);
     }
   }
@@ -765,7 +786,7 @@
     combat.over = true;
     $("btnAttack").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
     if (win) {
-      gainXp(s, ENEMY.xp);
+      gainXp(s, combat.enemy.xp);
       var table = LOOT_TABLES[s.poi] || LOOT_TABLES.alun;
       var reward = pickWeighted(table);
       if (!s.inventory[reward]) { s.inventory[reward] = 0; }
@@ -774,15 +795,15 @@
       AudioMan.sfx("victory");
       AudioMan.playBgm("main");
       var it = ITEMS[reward];
-      $("combatLog").textContent = "Menang! " + ENEMY.name + " kalah. +" + ENEMY.xp + " XP, dapat " + (it ? it.name : "barang") + ".";
-      log("Menang melawan " + ENEMY.name + ". +" + ENEMY.xp + " XP.");
+      $("combatLog").textContent = "Menang! " + combat.enemy.name + " kalah. +" + combat.enemy.xp + " XP, dapat " + (it ? it.name : "barang") + ".";
+      log("Menang melawan " + combat.enemy.name + ". +" + combat.enemy.xp + " XP.");
     } else {
       s.hp = 20;
       saveGame(s);
       AudioMan.sfx("defeat");
       AudioMan.playBgm("main");
       $("combatLog").textContent = "Kamu pingsan... Seseorang menyeretmu kembali ke jalan. HP jadi 20.";
-      log("Kalah melawan " + ENEMY.name + ". Kamu pingsan, HP jadi 20.");
+      log("Kalah melawan " + combat.enemy.name + ". Kamu pingsan, HP jadi 20.");
     }
     refreshHud();
     renderCombat();
@@ -790,11 +811,13 @@
   }
   function closeCombat() {
     if (!combat) { return; }
+    var ret = combatReturn;
     combatOpen = false;
     combat = null;
     $("combat").classList.add("hidden");
     AudioMan.playBgm("main");
-    openLootReturn();
+    if (ret === "map") { openMap(); }
+    else { openLootReturn(); }
   }
   function openLootReturn() {
     var s = loadSave(); if (!s) { return; }
@@ -849,8 +872,7 @@
       openMap();
     });
     $("btnSearch").addEventListener("click", function () { startLoot("search"); });
-    $("btnGather").addEventListener("click", function () { startLoot("gather"); });
-    $("btnChop").addEventListener("click", function () { startLoot("chop"); });
+    $("btnHunt").addEventListener("click", startHunt);
     $("btnCancelLoot").addEventListener("click", cancelLoot);
     $("btnTakeAll").addEventListener("click", takeAll);
     $("btnGlobe").addEventListener("click", function () {
@@ -876,7 +898,7 @@
     $("tipText").textContent = tips[Math.floor(Math.random() * tips.length)];
     var pct = 0, step = 0;
     var timer = setInterval(function () {
-      pct += 5;
+      pct += 0.75; /* ~12 detik total (dulu ~2 detik, ditambah 10 detik) */
       if (pct > 100) { pct = 100; }
       $("loadFill").style.height = pct + "%";
       $("loadFill").style.width = pct + "%";
@@ -902,9 +924,19 @@
       done = true;
       try { vid.pause(); } catch (e) {}
       intro.classList.add("hidden");
-      $("loading").classList.remove("hidden");
-      AudioMan.unlock();
-      runLoading();
+      showLogo();
+    }
+    function showLogo() {
+      var scr = $("logoScreen");
+      scr.classList.remove("hidden");
+      requestAnimationFrame(function () { scr.classList.add("show"); });
+      setTimeout(function () { scr.classList.remove("show"); }, 3400);
+      setTimeout(function () {
+        scr.classList.add("hidden");
+        $("loading").classList.remove("hidden");
+        AudioMan.unlock();
+        runLoading();
+      }, 4000);
     }
     vid.addEventListener("ended", finish);
     intro.addEventListener("click", finish);

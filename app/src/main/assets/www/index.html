@@ -11,8 +11,13 @@
 
   <!-- INTRO VIDEO -->
   <section id="intro" class="screen">
-    <video id="introVideo" src="videos/intro-vyokerdev.webm" autoplay playsinline preload="auto"></video>
+    <video id="introVideo" src="videos/intro-vyokerdev.webm" autoplay playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate" x-webkit-airplay="deny"></video>
     <div class="intro-hint">Ketuk untuk lanjut</div>
+  </section>
+
+  <!-- LOGO SETELAH INTRO -->
+  <section id="logoScreen" class="screen hidden">
+    <img id="logoImg" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
   </section>
 
   <!-- LOADING -->
@@ -39,8 +44,8 @@
   <!-- MENU UTAMA -->
   <section id="menu" class="screen hidden">
     <header>
-      <h1>ZONA PENYINTAS</h1>
-      <div class="ver">v0.1.4 — Bandung</div>
+      <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
+      <div class="ver">v0.1.6 — Bandung</div>
     </header>
     <div class="menu-grid">
       <div class="panel settings">
@@ -128,7 +133,7 @@
         <div class="loot-grid" id="lootGrid"></div>
         <div class="loot-foot">
           <button id="btnTakeAll" type="button" disabled>Ambil Semua</button>
-          <p id="lootLog">Pilih Cari, Kumpulkan, atau Belah Kayu untuk mulai mencari.</p>
+          <p id="lootLog">Pilih Cari untuk mencari barang, atau Berburu untuk melawan musuh.</p>
         </div>
       </div>
       <aside class="loot-side">
@@ -140,8 +145,7 @@
         <div class="loot-stats"><span id="lootRad">Radiasi 0</span><span id="lootEnergy">Energi 100</span></div>
         <div class="loot-actions">
           <button id="btnSearch" type="button">Cari</button>
-          <button id="btnGather" type="button">Kumpulkan</button>
-          <button id="btnChop" type="button">Belah Kayu</button>
+          <button id="btnHunt" type="button">Berburu</button>
         </div>
       </aside>
     </div>
@@ -192,22 +196,22 @@
   <!-- COMBAT - FASE 4 -->
   <section id="combat" class="screen hidden">
     <div class="hud">
-      <div class="hud-left"><b>Pertarungan</b><span id="combatEnemyName">Gagak Karat</span></div>
+      <div class="hud-left"><b>Pertarungan</b><span id="combatEnemyName">Musuh</span></div>
       <div class="hud-stats">
         <div class="stat"><span>HP Kamu</span><div class="bar"><div id="barCombatHp"></div></div><b id="valCombatHp">100</b></div>
-        <div class="stat"><span>HP Musuh</span><div class="bar"><div id="barCombatEnemy"></div></div><b id="valCombatEnemy">40</b></div>
+        <div class="stat"><span>HP Musuh</span><div class="bar"><div id="barCombatEnemy"></div></div><b id="valCombatEnemy">0</b></div>
       </div>
       <div class="hud-right"><span id="combatTurn">Giliranmu</span></div>
     </div>
     <div class="combat-body">
       <div class="combat-main">
         <div class="combat-grid" id="combatGrid"></div>
-        <div class="combat-foot"><p id="combatLog">Gagak Karat menghadang! Ketuk kotak di sekitarmu untuk bergerak.</p></div>
+        <div class="combat-foot"><p id="combatLog">Musuh menghadang! Ketuk kotak hijau untuk bergerak.</p></div>
       </div>
       <aside class="combat-side">
-        <h2 id="combatSideName">Gagak Karat</h2>
-        <p id="combatSideDesc">Burung besi berkarat yang mengintai reruntuhan Bandung. Paruhnya tajam, matanya merah.</p>
-        <div class="combat-stats"><span id="combatSideHp">HP 40</span><span id="combatSideDmg">Serangan 6-10</span></div>
+        <h2 id="combatSideName">Musuh</h2>
+        <p id="combatSideDesc"></p>
+        <div class="combat-stats"><span id="combatSideHp">HP 0</span><span id="combatSideDmg">Serangan 0-0</span></div>
         <div class="combat-actions">
           <button id="btnAttack" type="button">Serang</button>
           <button id="btnEndTurn" type="button">Akhiri Putaran</button>
