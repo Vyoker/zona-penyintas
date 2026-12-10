@@ -52,6 +52,16 @@
   var pendingLoot = [];
   var lootTimer = null;
   var lootFuelGain = 0;
+  var bagCat = "all";
+  var bagPage = 0;
+  var bagReturn = "map";
+  var CATS = {
+    all: function () { return true; },
+    food: function (id) { return ["canned_food_01", "water_bottle_01", "energy_drink_01", "field_ration", "hunter_stew"].indexOf(id) >= 0; },
+    med: function (id) { return ["bandage_01", "first_aid_kit_01", "herbal_poultice", "sturdy_bandage", "herbs"].indexOf(id) >= 0; },
+    gear: function (id) { return ["machete_01", "rope"].indexOf(id) >= 0; },
+    mat: function (id) { return ["scrap_metal", "stone", "wood_plank", "bone", "spare_parts"].indexOf(id) >= 0; }
+  };
 
   function $(id) { return document.getElementById(id); }
   function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
@@ -64,7 +74,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {} };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {} };
   }
   function loadSave() {
     var s = null;
@@ -86,6 +96,16 @@
     while (s.hour >= 24) { s.hour -= 24; s.day += 1; }
   }
   function log(msg) { $("mapLog").textContent = msg; }
+  function gainXp(s, n) {
+    s.xp = (s.xp || 0) + n;
+    while (s.xp >= (s.xpToNext || 100)) {
+      s.xp -= (s.xpToNext || 100);
+      s.level += 1;
+      s.xpToNext = 100 + (s.level - 1) * 50;
+      s.hp = 100;
+      log("Naik level! Sekarang Lv " + s.level + ". HP pulih penuh.");
+    }
+  }
   function invCount(s) {
     var n = 0;
     for (var k in s.inventory) { n += s.inventory[k]; }
@@ -104,9 +124,19 @@
     $("valRad").textContent = s.radiation; $("barRad").style.width = s.radiation + "%";
     $("hudFuel").textContent = "Bensin " + s.fuel + " L";
     $("hudInv").textContent = "Tas: " + invCount(s) + " barang";
+    $("hudXp").textContent = "Lv " + s.level + " — XP " + (s.xp || 0) + "/" + (s.xpToNext || 100);
     $("lootRad").textContent = "Radiasi " + s.radiation;
     $("lootFuel").textContent = "Bensin " + s.fuel + " L";
     $("lootEnergy").textContent = "Energi " + s.energy;
+    $("valHp2").textContent = s.hp; $("barHp2").style.width = s.hp + "%";
+    $("valEnergy2").textContent = s.energy; $("barEnergy2").style.width = s.energy + "%";
+    $("valRad2").textContent = s.radiation; $("barRad2").style.width = s.radiation + "%";
+    $("charLevel").textContent = "Lv " + s.level + " — " + s.name;
+    $("charXpFill").style.width = Math.round((s.xp || 0) / (s.xpToNext || 100) * 100) + "%";
+    $("charXpText").textContent = "Pengalaman: " + (s.xp || 0) + "/" + (s.xpToNext || 100);
+    $("charStats").innerHTML = "HP: <b>" + s.hp + "</b> — Lapar: <b>" + s.hunger + "</b> — Haus: <b>" + s.thirst + "</b> — Energi: <b>" + s.energy + "</b><br>Radiasi: <b>" + s.radiation + "</b> — Bensin: <b>" + s.fuel + " L</b><br>Rupiah: <b>Rp" + s.rupiah + "</b> — " + fmtClock(s);
+    $("bagCount").textContent = invCount(s) + " barang";
+    $("bagWeight").textContent = "Tas: " + invCount(s) + " barang";
   }
   function placePlayer() {
     var s = loadSave(); if (!s) { return; }
@@ -157,25 +187,46 @@
     if (e.damage) { parts.push("Damage " + e.damage); }
     return parts.join(", ");
   }
-  function showBag() {
+  function openBag(from) {
     var s = loadSave(); if (!s) { return; }
-    var keys = Object.keys(s.inventory);
+    bagReturn = from || ($("loot").classList.contains("hidden") ? "map" : "loot");
+    $("map").classList.add("hidden");
+    $("loot").classList.add("hidden");
+    $("menu").classList.add("hidden");
+    $("bag").classList.remove("hidden");
+    bagPage = 0;
+    renderBag();
+    refreshHud();
+  }
+  function renderBag() {
+    var s = loadSave(); if (!s) { return; }
+    var keys = Object.keys(s.inventory).filter(function (id) { return ITEMS[id] && CATS[bagCat](id); });
+    var perPage = 10;
+    var pages = Math.max(1, Math.ceil(keys.length / perPage));
+    if (bagPage >= pages) { bagPage = pages - 1; }
+    var grid = $("bagGrid");
+    grid.innerHTML = "";
     if (keys.length === 0) {
-      openModal("Tas", "<p>Tas masih kosong. Masuk lokasi dan cari barang dulu.</p>");
-      return;
+      grid.innerHTML = '<div class="loot-cell empty">Tas kosong di kategori ini. Masuk lokasi dan cari barang dulu.</div>';
     }
-    var html = '<div class="inv-grid">';
-    for (var i = 0; i < keys.length; i++) {
-      var id = keys[i], it = ITEMS[id];
-      if (!it) { continue; }
-      var canUse = it.type === "consumable";
-      html += '<div class="inv-cell"><img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span><br><button type="button" data-use="' + id + '"' + (canUse ? "" : " disabled") + '>' + (canUse ? "Pakai" : "Simpan") + "</button></div>";
+    var start = bagPage * perPage;
+    for (var i = start; i < Math.min(keys.length, start + perPage); i++) {
+      (function (id) {
+        var it = ITEMS[id];
+        var canUse = it.type === "consumable";
+        var cell = document.createElement("div");
+        cell.className = "bag-cell";
+        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span><br><button type="button"' + (canUse ? "" : " disabled") + '>' + (canUse ? "Pakai" : "Simpan") + "</button>";
+        cell.querySelector("button").addEventListener("click", function () { useItem(id); });
+        grid.appendChild(cell);
+      })(keys[i]);
     }
-    html += "</div><p>Radiasi: <b>" + s.radiation + "</b> — Bensin: <b>" + s.fuel + " L</b> — Rupiah: <b>Rp" + s.rupiah + "</b></p>";
-    openModal("Tas — " + invCount(s) + " barang", html);
-    var btns = document.querySelectorAll("[data-use]");
+    $("bagPageInfo").textContent = (bagPage + 1) + "/" + pages;
+    $("bagPrev").disabled = bagPage <= 0;
+    $("bagNext").disabled = bagPage >= pages - 1;
+    var btns = document.querySelectorAll(".bag-cats button");
     for (var j = 0; j < btns.length; j++) {
-      btns[j].addEventListener("click", function () { useItem(this.getAttribute("data-use")); });
+      btns[j].classList.toggle("active", btns[j].getAttribute("data-cat") === bagCat);
     }
   }
   function useItem(id) {
@@ -191,7 +242,7 @@
     saveGame(s);
     refreshHud();
     log("Memakai " + it.name + ".");
-    showBag();
+    if (!$("bag").classList.contains("hidden")) { renderBag(); }
   }
   function showProfile() {
     var save = loadSave();
@@ -200,7 +251,7 @@
       return;
     }
     openModal("Profil — " + save.name,
-      '<p><img src="images/character/paperdoll.webp" alt="Penyintas" style="width:80px;height:80px;object-fit:cover;border:2px solid #6b5636"></p>' +
+      '<div class="char-frame big"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>' +
       "<p>Nama: <b>" + save.name + "</b></p>" +
       "<p>Level: <b>" + save.level + "</b></p>" +
       "<p>Lokasi: <b>" + save.location + "</b></p>" +
@@ -240,10 +291,36 @@
       if (s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); }
     }
   }
+  function goToMenu() {
+    if (isWalking) { return; }
+    $("map").classList.add("hidden");
+    $("loot").classList.add("hidden");
+    $("bag").classList.add("hidden");
+    $("menu").classList.remove("hidden");
+    refreshContinue();
+  }
+  function renderPossibleLoot() {
+    var s = loadSave(); if (!s) { return; }
+    var table = LOOT_TABLES[s.poi] || LOOT_TABLES.alun;
+    var box = $("possibleLoot");
+    box.innerHTML = "";
+    var seen = {};
+    for (var i = 0; i < table.length; i++) {
+      var id = table[i][0];
+      if (seen[id] || !ITEMS[id]) { continue; }
+      seen[id] = true;
+      var img = document.createElement("img");
+      img.src = "images/items/" + ITEMS[id].icon;
+      img.alt = ITEMS[id].name;
+      img.title = ITEMS[id].name;
+      box.appendChild(img);
+    }
+  }
   function openMap() {
     $("menu").classList.add("hidden");
     $("loading").classList.add("hidden");
     $("loot").classList.add("hidden");
+    $("bag").classList.add("hidden");
     $("map").classList.remove("hidden");
     selectedPoi = null;
     $("travelTitle").textContent = "Pilih lokasi di peta";
@@ -259,9 +336,12 @@
     var s = loadSave(); if (!s) { return; }
     var p = poiById(s.poi);
     $("map").classList.add("hidden");
+    $("bag").classList.add("hidden");
     $("loot").classList.remove("hidden");
     $("lootTitle").textContent = p.name;
+    $("lootTitleSide").textContent = p.name;
     $("lootDesc").textContent = p.desc;
+    renderPossibleLoot();
     pendingLoot = [];
     lootFuelGain = 0;
     $("lootGrid").innerHTML = '<div class="loot-cell empty">Belum ada hasil. Pilih aksi di atas.</div>';
@@ -305,6 +385,7 @@
         s.energy = clamp(s.energy - totalEnergy);
         if (s.hunger === 0 || s.thirst === 0) { s.hp = clamp(s.hp - 10); }
         addMinutes(s, Math.round(d / 4 * 60));
+        gainXp(s, 5);
         s.poi = to.id; s.location = to.name;
         saveGame(s);
         isWalking = false;
@@ -411,6 +492,7 @@
     if (s.radiation >= 50) { s.hp = clamp(s.hp - 5); }
     if (lootFuelGain > 0) { s.fuel = Math.round((s.fuel + lootFuelGain) * 10) / 10; }
     addMinutes(s, 15);
+    gainXp(s, 10);
     saveGame(s);
     pendingLoot = rollLoot(action);
     renderLootGrid();
@@ -460,14 +542,30 @@
     $("btnWalk").addEventListener("click", walkTo);
     $("btnEnter").addEventListener("click", openLoot);
     $("btnRest").addEventListener("click", rest);
-    $("btnBag").addEventListener("click", showBag);
-    $("btnBagLoot").addEventListener("click", showBag);
-    $("btnMenu").addEventListener("click", function () {
-      if (isWalking) { return; }
-      $("map").classList.add("hidden");
-      $("menu").classList.remove("hidden");
-      refreshContinue();
+    var navs = document.querySelectorAll("[data-nav]");
+    for (var n = 0; n < navs.length; n++) {
+      navs[n].addEventListener("click", function () {
+        var target = this.getAttribute("data-nav");
+        if (target === "map") { if (!lootTimer) { openMap(); } }
+        else if (target === "bag") { openBag(); }
+        else if (target === "profile") { showProfile(); }
+        else if (target === "menu") { goToMenu(); }
+      });
+    }
+    $("btnBagBack").addEventListener("click", function () {
+      $("bag").classList.add("hidden");
+      if (bagReturn === "loot") { $("loot").classList.remove("hidden"); } else { openMap(); }
     });
+    var cats = document.querySelectorAll(".bag-cats button");
+    for (var c = 0; c < cats.length; c++) {
+      cats[c].addEventListener("click", function () {
+        bagCat = this.getAttribute("data-cat");
+        bagPage = 0;
+        renderBag();
+      });
+    }
+    $("bagPrev").addEventListener("click", function () { if (bagPage > 0) { bagPage -= 1; renderBag(); } });
+    $("bagNext").addEventListener("click", function () { bagPage += 1; renderBag(); });
     $("btnLootBack").addEventListener("click", function () {
       if (lootTimer) { return; }
       $("loot").classList.add("hidden");

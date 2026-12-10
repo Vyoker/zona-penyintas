@@ -16,13 +16,14 @@
     <div class="paper-map">
       <h2>PETA BANDUNG</h2>
       <svg viewBox="0 0 640 360" aria-label="Peta kertas Bandung">
-        <path d="M40 300 C 160 240 220 260 320 180 S 480 120 600 80" fill="none" stroke="#d1543f" stroke-width="3" stroke-dasharray="8 6"/>
-        <path d="M80 60 C 200 120 360 100 560 200" fill="none" stroke="#d1543f" stroke-width="2" stroke-dasharray="6 6" opacity="0.7"/>
-        <circle cx="320" cy="180" r="10" fill="#d1543f"/><text x="320" y="155" text-anchor="middle">ALUN-ALUN</text>
-        <circle cx="180" cy="220" r="7" fill="#d1543f"/><text x="180" y="245" text-anchor="middle">ASIA-AFRIKA</text>
-        <circle cx="460" cy="130" r="7" fill="#d1543f"/><text x="460" y="112" text-anchor="middle">GEDUNG SATE</text>
-        <circle cx="520" cy="240" r="7" fill="#d1543f"/><text x="520" y="265" text-anchor="middle">PASAR BARU</text>
-        <circle cx="120" cy="110" r="7" fill="#d1543f"/><text x="120" y="92" text-anchor="middle">STASIUN</text>
+        <path class="route" d="M40 300 C 160 240 220 260 320 180 S 480 120 600 80" fill="none" stroke="#d1543f" stroke-width="3" stroke-dasharray="8 6"/>
+        <path class="route route2" d="M80 60 C 200 120 360 100 560 200" fill="none" stroke="#d1543f" stroke-width="2" stroke-dasharray="6 6" opacity="0.7"/>
+        <circle class="load-dot" r="7" fill="#ff8c2e"><animateMotion dur="3s" repeatCount="indefinite" path="M40 300 C 160 240 220 260 320 180 S 480 120 600 80"/></circle>
+        <circle class="pin" cx="320" cy="180" r="10" fill="#d1543f"/><text x="320" y="155" text-anchor="middle">ALUN-ALUN</text>
+        <circle class="pin" cx="180" cy="220" r="7" fill="#d1543f"/><text x="180" y="245" text-anchor="middle">ASIA-AFRIKA</text>
+        <circle class="pin" cx="460" cy="130" r="7" fill="#d1543f"/><text x="460" y="112" text-anchor="middle">GEDUNG SATE</text>
+        <circle class="pin" cx="520" cy="240" r="7" fill="#d1543f"/><text x="520" y="265" text-anchor="middle">PASAR BARU</text>
+        <circle class="pin" cx="120" cy="110" r="7" fill="#d1543f"/><text x="120" y="92" text-anchor="middle">STASIUN</text>
       </svg>
       <p class="map-note">Bandung, dua puluh tahun setelah keruntuhan. Jalan masih ada, yang lewat sudah tidak sama.</p>
     </div>
@@ -33,7 +34,7 @@
   <section id="menu" class="screen hidden">
     <header>
       <h1>ZONA PENYINTAS</h1>
-      <div class="ver">v0.1.2 — Bandung</div>
+      <div class="ver">v0.1.3 — Bandung</div>
     </header>
     <div class="menu-grid">
       <div class="panel settings">
@@ -53,12 +54,10 @@
     <footer>Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</footer>
   </section>
 
-  <!-- PETA - FASE 2 -->
+  <!-- PETA -->
   <section id="map" class="screen hidden">
     <div class="hud">
-      <div class="hud-left">
-        <b id="hudName">Penyintas</b><span id="hudLoc">Alun-Alun Bandung</span>
-      </div>
+      <div class="hud-left"><b id="hudName">Penyintas</b><span id="hudLoc">Alun-Alun Bandung</span></div>
       <div class="hud-stats">
         <div class="stat"><span>HP</span><div class="bar"><div id="barHp"></div></div><b id="valHp">100</b></div>
         <div class="stat"><span>Lapar</span><div class="bar"><div id="barHunger"></div></div><b id="valHunger">100</b></div>
@@ -68,17 +67,13 @@
       <div class="hud-right">
         <span id="hudMoney">Rp500</span><span id="hudClock">Hari 1 — 08:00</span>
         <button id="btnGlobe" type="button">Peta Dunia</button>
-        <button id="btnBag" type="button">Tas</button>
         <button id="btnRest" type="button">Istirahat</button>
-        <button id="btnMenu" type="button">Menu</button>
       </div>
     </div>
     <div class="subhud">
       <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad"></div></div><b id="valRad">0</b></div>
-      <span id="hudFuel">Bensin 0 L</span>
-      <span id="hudInv">Tas: 0 barang</span>
+      <span id="hudFuel">Bensin 0 L</span><span id="hudInv">Tas: 0 barang</span><span id="hudXp">Lv 1 — XP 0/100</span>
     </div>
-
     <div class="map-wrap" id="mapWrap">
       <svg id="mapSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Peta Bandung">
         <path d="M8 82 C 28 66 38 70 52 50 S 78 34 96 22" fill="none" stroke="#6b5636" stroke-width="0.7" stroke-dasharray="2 1.4"/>
@@ -89,12 +84,8 @@
       <div id="playerMarker" title="Penyintas">P</div>
       <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
     </div>
-
     <div class="travel" id="travelPanel">
-      <div class="travel-info">
-        <b id="travelTitle">Pilih lokasi di peta</b>
-        <p id="travelDesc">Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.</p>
-      </div>
+      <div class="travel-info"><b id="travelTitle">Pilih lokasi di peta</b><p id="travelDesc">Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.</p></div>
       <div class="travel-meta" id="travelMeta"></div>
       <div class="travel-actions">
         <button id="btnWalk" type="button" disabled>Jalan Kaki</button>
@@ -102,34 +93,93 @@
       </div>
     </div>
     <div class="map-log" id="mapLog">Selamat datang di Bandung. Kamu berada di Alun-Alun Bandung.</div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map" class="active">Peta</button>
+      <button type="button" data-nav="bag">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
+    </div>
   </section>
 
-  <!-- LOOT - FASE 3 -->
+  <!-- LOOT -->
   <section id="loot" class="screen hidden">
-    <div class="loot-head">
-      <img src="images/character/paperdoll.webp" alt="Penyintas">
-      <div class="loot-head-text">
-        <h2 id="lootTitle">Gedung Sate</h2>
-        <p id="lootDesc"></p>
-        <div class="loot-stats"><span id="lootRad">Radiasi 0</span><span id="lootFuel">Bensin 0 L</span><span id="lootEnergy">Energi 100</span></div>
+    <div class="hud">
+      <div class="hud-left"><b id="lootHudName">Penyintas</b><span id="lootTitle">Gedung Sate</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span>HP</span><div class="bar"><div id="barHp2"></div></div><b id="valHp2">100</b></div>
+        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy2"></div></div><b id="valEnergy2">100</b></div>
+        <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad2"></div></div><b id="valRad2">0</b></div>
       </div>
-      <button id="btnLootBack" type="button">Kembali</button>
+      <div class="hud-right"><span id="lootFuel">Bensin 0 L</span><button id="btnLootBack" type="button">Kembali</button></div>
     </div>
-    <div class="loot-actions">
-      <button id="btnSearch" type="button">Cari</button>
-      <button id="btnGather" type="button">Kumpulkan</button>
-      <button id="btnChop" type="button">Belah Kayu</button>
-      <button id="btnBagLoot" type="button">Tas</button>
+    <div class="loot-body">
+      <div class="loot-left">
+        <div class="timer-wrap hidden" id="timerWrap">
+          <div id="timerNum">15</div><div class="bar big"><div id="timerFill"></div></div>
+          <button id="btnCancelLoot" type="button">Batal</button>
+        </div>
+        <div class="loot-grid" id="lootGrid"></div>
+        <div class="loot-foot">
+          <button id="btnTakeAll" type="button" disabled>Ambil Semua</button>
+          <p id="lootLog">Pilih Cari, Kumpulkan, atau Belah Kayu untuk mulai mencari.</p>
+        </div>
+      </div>
+      <aside class="loot-side">
+        <div class="char-frame"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <h2 id="lootTitleSide">Gedung Sate</h2>
+        <p id="lootDesc"></p>
+        <h3>Kesempatan menemukan</h3>
+        <div class="possible" id="possibleLoot"></div>
+        <div class="loot-stats"><span id="lootRad">Radiasi 0</span><span id="lootEnergy">Energi 100</span></div>
+        <div class="loot-actions">
+          <button id="btnSearch" type="button">Cari</button>
+          <button id="btnGather" type="button">Kumpulkan</button>
+          <button id="btnChop" type="button">Belah Kayu</button>
+        </div>
+      </aside>
     </div>
-    <div class="timer-wrap hidden" id="timerWrap">
-      <div id="timerNum">15</div>
-      <div class="bar big"><div id="timerFill"></div></div>
-      <button id="btnCancelLoot" type="button">Batal</button>
+    <div class="bottomnav">
+      <button type="button" data-nav="map">Peta</button>
+      <button type="button" data-nav="bag">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
     </div>
-    <div class="loot-grid" id="lootGrid"></div>
-    <div class="loot-foot">
-      <button id="btnTakeAll" type="button" disabled>Ambil Semua</button>
-      <p id="lootLog">Pilih Cari, Kumpulkan, atau Belah Kayu untuk mulai mencari.</p>
+  </section>
+
+  <!-- TAS / INVENTARIS -->
+  <section id="bag" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b>Tas</b><span id="bagCount">0 barang</span></div>
+      <div class="hud-right"><span id="bagWeight">Tas: 0 barang</span><button id="btnBagBack" type="button">Kembali</button></div>
+    </div>
+    <div class="bag-body">
+      <div class="bag-cats">
+        <button type="button" data-cat="all" class="active">Semua</button>
+        <button type="button" data-cat="food">Perbekalan</button>
+        <button type="button" data-cat="med">Obat</button>
+        <button type="button" data-cat="gear">Perlengkapan</button>
+        <button type="button" data-cat="mat">Bahan</button>
+      </div>
+      <div class="bag-main">
+        <div class="bag-grid" id="bagGrid"></div>
+        <div class="bag-page"><button id="bagPrev" type="button">&lt;</button><span id="bagPageInfo">1/1</span><button id="bagNext" type="button">&gt;</button></div>
+      </div>
+      <aside class="char-panel">
+        <div class="char-frame big"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <div id="charLevel">Lv 1</div>
+        <div class="bar"><div id="charXpFill"></div></div>
+        <span id="charXpText">Pengalaman: 0/100</span>
+        <div id="charStats"></div>
+      </aside>
+    </div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map">Peta</button>
+      <button type="button" data-nav="bag" class="active">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
     </div>
   </section>
 
