@@ -650,18 +650,26 @@
     $("lootLog").textContent = "Semua barang masuk tas. Buka Tas untuk memakai barang.";
     refreshHud();
   }
-  /* ---- Combat grid Fase 4: 6x4, giliran pemain lalu musuh ---- */
+  /* ---- Combat grid Fase 4/5: gaya ES (AP, senjata, critical, meleset) ---- */
+  var WEAPONS = {
+    fist: { name: "Tinju", dmgMin: 6, dmgMax: 10, range: 1, apCost: 1 },
+    machete: { name: "Parang Tua", dmgMin: 10, dmgMax: 25, range: 1, apCost: 1 }
+  };
   function cheb(a, b) { return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)); }
-  function playerDmg(s) {
-    var base = 10 + (s.inventory.machete_01 ? 15 : 0);
-    return base + Math.floor(Math.random() * 7) - 3;
+  function hitChance(dist) { return Math.max(25, Math.min(97, 92 - dist * 4)); }
+  function rollCrit() { return Math.random() < 0.10; }
+  function weaponDmg(w) {
+    var dmg = w.dmgMin + Math.floor(Math.random() * (w.dmgMax - w.dmgMin + 1));
+    var crit = rollCrit();
+    if (crit) { dmg = Math.round(dmg * 1.5); }
+    return { dmg: dmg, crit: crit };
   }
   function openCombat(from) {
     var s = loadSave(); if (!s || combatOpen) { return; }
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, moved: false, over: false, lock: false };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, ap: 3, defending: false, weapon: (s.inventory && s.inventory.machete_01) ? "machete" : "fist", over: false, lock: false };
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
@@ -672,11 +680,12 @@
     $("combatSideHp").textContent = "HP " + e.hp;
     $("combatSideDmg").textContent = "Serangan " + e.dmgMin + "-" + e.dmgMax;
     $("btnCombatBack").classList.add("hidden");
+    $("combatItemList").classList.add("hidden");
     $("btnAttack").disabled = true;
     $("btnEndTurn").disabled = false;
     $("btnFlee").disabled = false;
     $("combatTurn").textContent = "Giliranmu";
-    $("combatLog").textContent = e.name + " menghadang! Kotak hijau tempatmu bisa bergerak, kotak putih musuh yang bisa diserang.";
+    $("combatLog").textContent = e.name + " menghadang! AP 3 per giliran: gerak 1 AP, serang 1 AP. Kotak hijau tempatmu bisa bergerak, kotak putih musuh yang bisa diserang.";
     AudioMan.playBgm("battle");
     renderCombat();
     refreshHud();
@@ -700,7 +709,7 @@
             if (!combat.over && adjacent) { cell.classList.add("attack"); }
             cell.textContent = "M";
           }
-          else if (!combat.over && !combat.moved && d > 0 && d <= 2) { cell.classList.add("reach"); }
+          else if (!combat.over && combat.ap >= 1 && d > 0 && d <= 2) { cell.classList.add("reach"); }
           cell.addEventListener("click", function () { combatMove(cx, cy); });
           grid.appendChild(cell);
         })(x, y);
@@ -711,62 +720,150 @@
     $("valCombatEnemy").textContent = Math.max(0, combat.ehp);
     $("barCombatEnemy").style.width = Math.max(0, combat.ehp / combat.enemy.hp * 100) + "%";
     $("combatSideHp").textContent = "HP " + Math.max(0, combat.ehp);
-    $("btnAttack").disabled = combat.over || combat.lock || cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) !== 1;
+    $("combatAp").textContent = combat.ap;
+    var hasMachete = !!(s.inventory && s.inventory.machete_01);
+    $("btnWeaponMachete").disabled = !hasMachete;
+    $("btnWeaponFist").classList.toggle("active", combat.weapon === "fist");
+    $("btnWeaponMachete").classList.toggle("active", combat.weapon === "machete");
+    var w = WEAPONS[combat.weapon] || WEAPONS.fist;
+    var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
+    $("btnAttack").disabled = combat.over || combat.lock || combat.ap < w.apCost || dist > w.range;
+    $("btnDefend").disabled = combat.over || combat.lock;
+    $("btnUseCombatItem").disabled = combat.over || combat.lock;
+    $("btnEndTurn").disabled = combat.over || combat.lock;
+    $("btnFlee").disabled = combat.over || combat.lock;
   }
   function combatMove(x, y) {
-    if (!combat || combat.over || combat.moved) { return; }
+    if (!combat || combat.over || combat.lock) { return; }
+    if (combat.ap < 1) { $("combatLog").textContent = "AP habis. Akhiri Putaran untuk giliran musuh."; return; }
     var d = cheb({ x: x, y: y }, { x: combat.px, y: combat.py });
     if (d === 0 || d > 2) { return; }
     if (x === combat.ex && y === combat.ey) { return; }
     combat.px = x; combat.py = y;
-    combat.moved = true;
+    combat.ap -= 1;
     AudioMan.sfx("click");
-    $("combatLog").textContent = "Kamu bergerak. Serang bila musuh bersebelahan, atau Akhiri Putaran.";
+    $("combatLog").textContent = "Kamu bergerak. AP tersisa " + combat.ap + ".";
     renderCombat();
+    if (combat.ap <= 0) { scheduleEnemyTurn(500); }
   }
   function playerAttack() {
     if (!combat || combat.over || combat.lock) { return; }
     var s = loadSave(); if (!s) { return; }
-    if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) !== 1) { return; }
+    var w = WEAPONS[combat.weapon] || WEAPONS.fist;
+    var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
+    if (dist > w.range) { return; }
+    if (combat.ap < w.apCost) { $("combatLog").textContent = "AP tidak cukup untuk menyerang."; return; }
     combat.lock = true;
-    var dmg = playerDmg(s);
-    combat.ehp -= dmg;
+    combat.ap -= w.apCost;
+    var hc = hitChance(dist);
+    if (Math.random() * 100 >= hc) {
+      AudioMan.sfx("swing");
+      $("combatLog").textContent = "Seranganmu dengan " + w.name + " meleset! (peluang kena " + hc + "%) AP tersisa " + combat.ap + ".";
+      combat.lock = false;
+      renderCombat();
+      if (combat.ap <= 0) { scheduleEnemyTurn(500); }
+      return;
+    }
+    var r = weaponDmg(w);
+    combat.ehp -= r.dmg;
     AudioMan.sfx("swing");
     setTimeout(function () { AudioMan.sfx("hit"); }, 120);
+    combat.lock = false;
     if (combat.ehp <= 0) { endCombat(true); return; }
-    $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + ", damage " + dmg + ". HP musuh " + Math.max(0, combat.ehp) + ".";
+    $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
     renderCombat();
-    setTimeout(enemyTurn, 500);
+    if (combat.ap <= 0) { scheduleEnemyTurn(500); }
+  }
+  function playerDefend() {
+    if (!combat || combat.over || combat.lock) { return; }
+    combat.defending = true;
+    combat.ap = 0;
+    $("combatLog").textContent = "Kamu bertahan. Damage musuh giliran ini jadi setengah.";
+    renderCombat();
+    scheduleEnemyTurn(400);
+  }
+  function toggleCombatItems() {
+    var list = $("combatItemList");
+    if (!list.classList.contains("hidden")) { list.classList.add("hidden"); return; }
+    renderCombatItems();
+    list.classList.remove("hidden");
+  }
+  function renderCombatItems() {
+    var s = loadSave(); if (!s) { return; }
+    var list = $("combatItemList");
+    list.innerHTML = "";
+    var ids = Object.keys(s.inventory);
+    var any = false;
+    for (var i = 0; i < ids.length; i++) {
+      (function (id) {
+        var it = ITEMS[id];
+        if (!it || it.type !== "consumable" || !s.inventory[id]) { return; }
+        any = true;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "combat-item-btn";
+        b.textContent = it.name + " x" + s.inventory[id];
+        b.addEventListener("click", function () { useCombatItem(id); });
+        list.appendChild(b);
+      })(ids[i]);
+    }
+    if (!any) { list.innerHTML = '<div class="combat-item-empty">Tidak ada barang yang bisa dipakai.</div>'; }
+  }
+  function useCombatItem(id) {
+    if (!combat || combat.over || combat.lock) { return; }
+    var s = loadSave(); if (!s || !s.inventory[id]) { return; }
+    var it = ITEMS[id]; if (!it || it.type !== "consumable") { return; }
+    useItem(id);
+    $("combatItemList").classList.add("hidden");
+    combat.ap = 0;
+    $("combatLog").textContent = "Kamu memakai " + it.name + ".";
+    renderCombat();
+    scheduleEnemyTurn(400);
+  }
+  function scheduleEnemyTurn(delay) {
+    if (!combat || combat.over || combat.enemyPending) { return; }
+    combat.enemyPending = true;
+    setTimeout(function () { if (combat) { combat.enemyPending = false; } enemyTurn(); }, delay);
   }
   function enemyTurn() {
-    if (!combat || combat.over) { return; }
-    var s = loadSave(); if (!s) { return; }
+    if (!combat || combat.over || combat.lock) { return; }
+    combat.lock = true;
+    $("combatTurn").textContent = "Giliran musuh";
+    var s = loadSave(); if (!s) { combat.lock = false; return; }
     var dx = s.hp > 0 ? (combat.px > combat.ex ? 1 : combat.px < combat.ex ? -1 : 0) : 0;
     var dy = combat.py > combat.ey ? 1 : combat.py < combat.ey ? -1 : 0;
     if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) > 1) {
       combat.ex += dx; combat.ey += dy;
     }
     if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1) {
-      var dmg = combat.enemy.dmgMin + Math.floor(Math.random() * (combat.enemy.dmgMax - combat.enemy.dmgMin + 1));
-      s.hp = clamp(s.hp - dmg);
-      AudioMan.sfx("hit");
-      saveGame(s);
-      refreshHud();
-      if (s.hp <= 0) { endCombat(false); return; }
-      $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + ". Giliranmu lagi.";
+      var hc = hitChance(1);
+      if (Math.random() * 100 >= hc) {
+        AudioMan.sfx("swing");
+        $("combatLog").textContent = "Serangan " + combat.enemy.name + " meleset!";
+      } else {
+        var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
+        var dmg = r.dmg;
+        if (combat.defending) { dmg = Math.max(1, Math.round(dmg * 0.5)); }
+        s.hp = clamp(s.hp - dmg);
+        AudioMan.sfx("hit");
+        saveGame(s);
+        refreshHud();
+        if (s.hp <= 0) { endCombat(false); return; }
+        $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (r.crit ? " — CRITICAL!" : "") + (combat.defending ? " (ditahan setengah)" : "") + ". Giliranmu lagi.";
+      }
     } else {
       $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
     }
-    combat.moved = false;
+    combat.ap = 3;
+    combat.defending = false;
     combat.lock = false;
     $("combatTurn").textContent = "Giliranmu";
     renderCombat();
   }
   function endPlayerTurn() {
     if (!combat || combat.over || combat.lock) { return; }
-    combat.lock = true;
     $("combatTurn").textContent = "Giliran musuh";
-    setTimeout(enemyTurn, 400);
+    scheduleEnemyTurn(400);
   }
   function fleeCombat() {
     if (!combat || combat.over) { return; }
@@ -774,19 +871,21 @@
       combat.over = true;
       $("combatLog").textContent = "Kamu berhasil lari dari " + combat.enemy.name + ".";
       $("btnCombatBack").classList.remove("hidden");
-      $("btnAttack").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
+      $("btnAttack").disabled = true; $("btnDefend").disabled = true; $("btnUseCombatItem").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
       AudioMan.playBgm("main");
     } else {
       $("combatLog").textContent = "Gagal lari! " + combat.enemy.name + " menyerangmu.";
-      setTimeout(enemyTurn, 400);
+      scheduleEnemyTurn(400);
     }
   }
   function endCombat(win) {
     var s = loadSave(); if (!s || !combat) { return; }
     combat.over = true;
-    $("btnAttack").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
+    $("btnAttack").disabled = true; $("btnDefend").disabled = true; $("btnUseCombatItem").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
     if (win) {
       gainXp(s, combat.enemy.xp);
+      var rupiah = 50 + Math.floor(Math.random() * 101);
+      s.rupiah = (s.rupiah || 0) + rupiah;
       var table = LOOT_TABLES[s.poi] || LOOT_TABLES.alun;
       var reward = pickWeighted(table);
       if (!s.inventory[reward]) { s.inventory[reward] = 0; }
@@ -795,8 +894,8 @@
       AudioMan.sfx("victory");
       AudioMan.playBgm("main");
       var it = ITEMS[reward];
-      $("combatLog").textContent = "Menang! " + combat.enemy.name + " kalah. +" + combat.enemy.xp + " XP, dapat " + (it ? it.name : "barang") + ".";
-      log("Menang melawan " + combat.enemy.name + ". +" + combat.enemy.xp + " XP.");
+      $("combatLog").textContent = "Menang! " + combat.enemy.name + " kalah. +" + combat.enemy.xp + " XP, +Rp" + rupiah + ", dapat " + (it ? it.name : "barang") + ".";
+      log("Menang melawan " + combat.enemy.name + ". +" + combat.enemy.xp + " XP, +Rp" + rupiah + ".");
     } else {
       s.hp = 20;
       saveGame(s);
@@ -838,6 +937,10 @@
       if (e.target && e.target.closest && e.target.closest("button")) { AudioMan.unlock(); AudioMan.sfx("click"); }
     });
     $("btnAttack").addEventListener("click", playerAttack);
+    $("btnDefend").addEventListener("click", playerDefend);
+    $("btnUseCombatItem").addEventListener("click", toggleCombatItems);
+    $("btnWeaponFist").addEventListener("click", function () { if (combat && !combat.over) { combat.weapon = "fist"; renderCombat(); } });
+    $("btnWeaponMachete").addEventListener("click", function () { if (combat && !combat.over) { combat.weapon = "machete"; renderCombat(); } });
     $("btnEndTurn").addEventListener("click", endPlayerTurn);
     $("btnFlee").addEventListener("click", fleeCombat);
     $("btnCombatBack").addEventListener("click", closeCombat);

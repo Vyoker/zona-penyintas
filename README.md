@@ -18,7 +18,7 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Masuk lokasi: Cari untuk mencari barang dengan timer 15 detik, atau Berburu untuk melawan musuh di grid pertarungan
 - Tas penyintas dengan kategori barang, halaman, dan panel karakter dengan level dan pengalaman
 - Tampilan loot dan tas yang ringkas: grid barang di kiri, panel lokasi dan karakter di kanan, bar navigasi di bawah
-- Pertarungan grid 7x7 turn-based melawan Gagak Bandung, Serigala Cikapundung, atau Tawon Besi (musuh acak; kotak hijau untuk bergerak, kotak putih untuk menyerang), dengan gerakan, serangan, dan lari; musuh bisa muncul saat berjalan di peta atau setelah Cari (35%)
+- Pertarungan grid 7x7 ala Extinct Survival: AP 3 per giliran, senjata Tinju dan Parang Tua, critical 10% (damage x1,5), peluang kena 92 - jarak x 4, Bertahan (damage musuh setengah), Pakai Item di tengah combat, hadiah menang Rupiah + XP + barang; musuh Gagak Bandung, Serigala Cikapundung, atau Tawon Besi (acak), bisa muncul saat berjalan di peta atau setelah Cari (35%)
 - Musik latar dan efek suara, plus video intro saat aplikasi dibuka, lalu logo Zona Penyintas (fade in/out 4 detik) dan loading menu sekitar 12 detik
 - Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
 - Save lokal yang tersimpan di perangkat

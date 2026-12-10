@@ -45,15 +45,17 @@
   <section id="menu" class="screen hidden">
     <header>
       <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
-      <div class="ver">v0.1.6 — Bandung</div>
+      <div class="ver">v0.1.7 — Bandung</div>
     </header>
-    <div class="menu-grid">
+    <div class="menu-box">
       <div class="panel settings">
         <h3>Pengaturan</h3>
-        <label>Bahasa <b>Bahasa Indonesia</b></label>
-        <label>Suara efek <button class="tog" data-set="sfx" type="button">Nyala</button></label>
-        <label>Musik <button class="tog" data-set="music" type="button">Nyala</button></label>
-        <label>Server <button class="tog" data-set="server" type="button">Online</button></label>
+        <div class="settings-grid">
+          <div class="set-cell"><span>Bahasa</span><b>Bahasa Indonesia</b></div>
+          <div class="set-cell"><span>Suara efek</span><button class="tog" data-set="sfx" type="button">Nyala</button></div>
+          <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>
+          <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
+        </div>
       </div>
       <div class="panel main-menu">
         <button id="btnContinue" type="button" disabled>Lanjutkan</button>
@@ -212,11 +214,19 @@
         <h2 id="combatSideName">Musuh</h2>
         <p id="combatSideDesc"></p>
         <div class="combat-stats"><span id="combatSideHp">HP 0</span><span id="combatSideDmg">Serangan 0-0</span></div>
+        <div class="combat-ap">AP: <b id="combatAp">3</b> / 3</div>
+        <div class="combat-weapons">
+          <button id="btnWeaponFist" type="button" class="weapon-btn active">Tinju</button>
+          <button id="btnWeaponMachete" type="button" class="weapon-btn">Parang Tua</button>
+        </div>
         <div class="combat-actions">
           <button id="btnAttack" type="button">Serang</button>
+          <button id="btnDefend" type="button">Bertahan</button>
+          <button id="btnUseCombatItem" type="button">Pakai Item</button>
           <button id="btnEndTurn" type="button">Akhiri Putaran</button>
           <button id="btnFlee" type="button">Lari</button>
         </div>
+        <div id="combatItemList" class="combat-items hidden"></div>
         <button id="btnCombatBack" type="button" class="hidden">Kembali ke Lokasi</button>
       </aside>
     </div>
