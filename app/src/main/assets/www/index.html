@@ -9,8 +9,14 @@
 <body>
 <div id="app">
 
+  <!-- INTRO VIDEO -->
+  <section id="intro" class="screen">
+    <video id="introVideo" src="videos/intro-vyokerdev.webm" autoplay playsinline preload="auto"></video>
+    <div class="intro-hint">Ketuk untuk lanjut</div>
+  </section>
+
   <!-- LOADING -->
-  <section id="loading" class="screen">
+  <section id="loading" class="screen hidden">
     <div class="load-bar"><div id="loadFill"></div></div>
     <div id="loadPct">0%</div>
     <div class="paper-map">
@@ -34,7 +40,7 @@
   <section id="menu" class="screen hidden">
     <header>
       <h1>ZONA PENYINTAS</h1>
-      <div class="ver">v0.1.3 — Bandung</div>
+      <div class="ver">v0.1.4 — Bandung</div>
     </header>
     <div class="menu-grid">
       <div class="panel settings">
@@ -177,6 +183,42 @@
     <div class="bottomnav">
       <button type="button" data-nav="map">Peta</button>
       <button type="button" data-nav="bag" class="active">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
+    </div>
+  </section>
+
+  <!-- COMBAT - FASE 4 -->
+  <section id="combat" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b>Pertarungan</b><span id="combatEnemyName">Gagak Karat</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span>HP Kamu</span><div class="bar"><div id="barCombatHp"></div></div><b id="valCombatHp">100</b></div>
+        <div class="stat"><span>HP Musuh</span><div class="bar"><div id="barCombatEnemy"></div></div><b id="valCombatEnemy">40</b></div>
+      </div>
+      <div class="hud-right"><span id="combatTurn">Giliranmu</span></div>
+    </div>
+    <div class="combat-body">
+      <div class="combat-main">
+        <div class="combat-grid" id="combatGrid"></div>
+        <div class="combat-foot"><p id="combatLog">Gagak Karat menghadang! Ketuk kotak di sekitarmu untuk bergerak.</p></div>
+      </div>
+      <aside class="combat-side">
+        <h2 id="combatSideName">Gagak Karat</h2>
+        <p id="combatSideDesc">Burung besi berkarat yang mengintai reruntuhan Bandung. Paruhnya tajam, matanya merah.</p>
+        <div class="combat-stats"><span id="combatSideHp">HP 40</span><span id="combatSideDmg">Serangan 6-10</span></div>
+        <div class="combat-actions">
+          <button id="btnAttack" type="button">Serang</button>
+          <button id="btnEndTurn" type="button">Akhiri Putaran</button>
+          <button id="btnFlee" type="button">Lari</button>
+        </div>
+        <button id="btnCombatBack" type="button" class="hidden">Kembali ke Lokasi</button>
+      </aside>
+    </div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map">Peta</button>
+      <button type="button" data-nav="bag">Tas</button>
       <button type="button" data-nav="profile">Profil</button>
       <button type="button" disabled>Camp</button>
       <button type="button" data-nav="menu">Menu</button>

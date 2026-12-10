@@ -18,5 +18,7 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Masuk lokasi untuk mencari barang: Cari, Kumpulkan, dan Belah Kayu, dengan timer 15 detik
 - Tas penyintas dengan kategori barang, halaman, dan panel karakter dengan level dan pengalaman
 - Tampilan loot dan tas yang ringkas: grid barang di kiri, panel lokasi dan karakter di kanan, bar navigasi di bawah
+- Pertarungan grid turn-based melawan Gagak Karat setelah mencari barang, dengan gerakan, serangan, dan lari
+- Musik latar dan efek suara, plus video intro saat aplikasi dibuka
 - Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
 - Save lokal yang tersimpan di perangkat
