@@ -650,11 +650,30 @@
     $("lootLog").textContent = "Semua barang masuk tas. Buka Tas untuk memakai barang.";
     refreshHud();
   }
-  /* ---- Combat grid Fase 4/5: gaya ES (AP, senjata, critical, meleset) ---- */
+  /* ---- Combat ala ES battle (battle-engine.js): AP 10, BFS 1 AP/petak, senjata, critical, meleset, terrain ---- */
+  var COMBAT_COLS = 7, COMBAT_ROWS = 7, MAX_AP = 10;
+  var ENEMIES = [
+    { name: "Gagak Bandung", hp: 35, dmgMin: 5, dmgMax: 9, xp: 20, img: null, letter: "G", desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
+    { name: "Serigala Cikapundung", hp: 50, dmgMin: 8, dmgMax: 12, xp: 30, img: "images/enemies-serigala.webp", letter: "S", desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
+    { name: "Tawon Besi", hp: 25, dmgMin: 10, dmgMax: 14, xp: 25, img: null, letter: "T", desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." }
+  ];
+  function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
   var WEAPONS = {
     fist: { name: "Tinju", dmgMin: 6, dmgMax: 10, range: 1, apCost: 1 },
-    machete: { name: "Parang Tua", dmgMin: 10, dmgMax: 25, range: 1, apCost: 1 }
+    machete: { name: "Parang Tua", dmgMin: 10, dmgMax: 25, range: 1, apCost: 2 }
   };
+  var TILE_ICONS = {
+    tree: '<svg viewBox="0 0 24 24"><path d="M12 3 L18 13 H14 L19 19 H5 L10 13 H6 Z" fill="#3f5a26"/><rect x="11" y="19" width="2.5" height="3" fill="#5c4a28"/></svg>',
+    rock: '<svg viewBox="0 0 24 24"><path d="M4 18 L8 8 L14 6 L20 14 L17 19 Z" fill="#6e6252"/></svg>',
+    stump: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="7" ry="3" fill="#a8895c"/><path d="M5 8 L5 18 Q12 21 19 18 L19 8 Z" fill="#7a5f38"/></svg>',
+    bush: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5" fill="#4a6b2f"/><circle cx="15" cy="12" r="6" fill="#557a33"/><circle cx="12" cy="17" r="5" fill="#3f5a26"/></svg>'
+  };
+  var SVG_RUN = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="13" cy="4" r="2" fill="#4a3a1e"/><path d="M13 7 L10 12 L12 15 L11 21 M13 7 L16 10 L19 9 M10 12 L6 14 M12 15 L16 19 L17 21" stroke="#4a3a1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SVG_SHIELD = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 L20 5 V11 C20 17 16 21 12 22 C8 21 4 17 4 11 V5 Z" fill="#4a3a1e"/></svg>';
+  var SVG_BAG = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 2 h6 v3 H9 Z M7 6 h10 v3 H7 Z M8 9 h8 l-1 12 a1 1 0 0 1 -1 1 H10 a1 1 0 0 1 -1 -1 Z" fill="#4a3a1e"/></svg>';
+  var combatOpen = false;
+  var combat = null;
+  var combatReturn = "loot";
   function cheb(a, b) { return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)); }
   function hitChance(dist) { return Math.max(25, Math.min(97, 92 - dist * 4)); }
   function rollCrit() { return Math.random() < 0.10; }
@@ -664,120 +683,282 @@
     if (crit) { dmg = Math.round(dmg * 1.5); }
     return { dmg: dmg, crit: crit };
   }
+  function tileAt(x, y) { return combat.tiles[y * COMBAT_COLS + x]; }
+  function tileBlocked(x, y) {
+    var t = tileAt(x, y);
+    return t.type === "tree" || t.type === "rock" || t.type === "stump";
+  }
+  function bfsFrom(sx, sy, maxCost) {
+    var dist = {}, prev = {};
+    var q = [{ x: sx, y: sy }];
+    dist[sx + "," + sy] = 0;
+    while (q.length) {
+      var c = q.shift();
+      var d = dist[c.x + "," + c.y];
+      if (d >= maxCost) { continue; }
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var i = 0; i < 4; i++) {
+        var nx = c.x + dirs[i][0], ny = c.y + dirs[i][1];
+        if (nx < 0 || ny < 0 || nx >= COMBAT_COLS || ny >= COMBAT_ROWS) { continue; }
+        var k = nx + "," + ny;
+        if (dist[k] !== undefined) { continue; }
+        if (tileBlocked(nx, ny)) { continue; }
+        if (nx === combat.ex && ny === combat.ey) { continue; }
+        dist[k] = d + 1; prev[k] = c.x + "," + c.y;
+        q.push({ x: nx, y: ny });
+      }
+    }
+    return { dist: dist, prev: prev };
+  }
+  function genTiles() {
+    var tiles = [];
+    for (var y = 0; y < COMBAT_ROWS; y++) {
+      for (var x = 0; x < COMBAT_COLS; x++) { tiles.push({ x: x, y: y, type: "empty" }); }
+    }
+    var blocking = ["tree", "rock", "stump"];
+    var placed = 0, guard = 0;
+    while (placed < 8 && guard < 200) {
+      guard++;
+      var rx = Math.floor(Math.random() * COMBAT_COLS), ry = Math.floor(Math.random() * COMBAT_ROWS);
+      if ((rx === 0 && ry === 6) || (rx === 6 && ry === 0)) { continue; }
+      var t = tiles[ry * COMBAT_COLS + rx];
+      if (t.type !== "empty") { continue; }
+      t.type = blocking[Math.floor(Math.random() * blocking.length)];
+      placed++;
+    }
+    var bushes = 0; guard = 0;
+    while (bushes < 4 && guard < 200) {
+      guard++;
+      var bx = Math.floor(Math.random() * COMBAT_COLS), by = Math.floor(Math.random() * COMBAT_ROWS);
+      if ((bx === 0 && by === 6) || (bx === 6 && by === 0)) { continue; }
+      var bt = tiles[by * COMBAT_COLS + bx];
+      if (bt.type !== "empty") { continue; }
+      bt.type = "bush"; bushes++;
+    }
+    return tiles;
+  }
   function openCombat(from) {
     var s = loadSave(); if (!s || combatOpen) { return; }
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, ap: 3, defending: false, weapon: (s.inventory && s.inventory.machete_01) ? "machete" : "fist", over: false, lock: false };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: 0, ap: MAX_AP, maxAp: MAX_AP, defending: false, weapon: (s.inventory && s.inventory.machete_01) ? "machete" : "fist", pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null };
+    combat.tiles = genTiles();
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("combat").classList.remove("hidden");
-    $("combatEnemyName").textContent = e.name;
-    $("combatSideName").textContent = e.name;
-    $("combatSideDesc").textContent = e.desc;
-    $("combatSideHp").textContent = "HP " + e.hp;
-    $("combatSideDmg").textContent = "Serangan " + e.dmgMin + "-" + e.dmgMax;
+    $("banner").classList.add("hidden");
     $("btnCombatBack").classList.add("hidden");
     $("combatItemList").classList.add("hidden");
-    $("btnAttack").disabled = true;
-    $("btnEndTurn").disabled = false;
-    $("btnFlee").disabled = false;
-    $("combatTurn").textContent = "Giliranmu";
-    $("combatLog").textContent = e.name + " menghadang! AP 3 per giliran: gerak 1 AP, serang 1 AP. Kotak hijau tempatmu bisa bergerak, kotak putih musuh yang bisa diserang.";
+    $("combatLog").textContent = e.name + " menghadang! Pilih Pindah atau senjata di kiri, lalu ketuk petak tujuan.";
     AudioMan.playBgm("battle");
     renderCombat();
     refreshHud();
   }
+  function setTurnTag(isPlayer) {
+    var tag = $("turnTag");
+    tag.textContent = isPlayer ? "Giliranmu" : "Giliran Musuh";
+    tag.classList.toggle("enemyTurn", !isPlayer);
+  }
+  function showFloat(x, y, text, cls) {
+    var wrap = $("boardWrap"), board = $("board");
+    var cell = board.children[y * COMBAT_COLS + x];
+    if (!wrap || !cell) { return; }
+    var wr = wrap.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+    var f = document.createElement("div");
+    f.className = "dmgFloat" + (cls ? " " + cls : "");
+    f.textContent = text;
+    f.style.left = (cr.left - wr.left + cr.width / 2) + "px";
+    f.style.top = (cr.top - wr.top + cr.height / 2) + "px";
+    wrap.appendChild(f);
+    setTimeout(function () { if (f.parentNode) { f.parentNode.removeChild(f); } }, 1000);
+  }
   function renderCombat() {
     var s = loadSave(); if (!s || !combat) { return; }
-    var grid = $("combatGrid");
-    grid.innerHTML = "";
-    var adjacent = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1;
-    for (var y = 0; y < 7; y++) {
-      for (var x = 0; x < 7; x++) {
+    $("pName").textContent = s.name || "Penyintas";
+    $("hpFill").style.width = Math.max(0, s.hp) + "%";
+    $("hpVal").textContent = Math.max(0, s.hp) + "/100";
+    $("armFill").style.width = "0%";
+    $("armVal").textContent = "0";
+    var pips = $("apPips");
+    pips.innerHTML = "";
+    for (var i = 0; i < combat.maxAp; i++) {
+      var pip = document.createElement("span");
+      pip.className = "pip" + (i < combat.ap ? " filled" : "");
+      pip.innerHTML = '<span class="apDot"></span>';
+      pips.appendChild(pip);
+    }
+    if (combat.over) { $("turnTag").textContent = "Selesai"; }
+    else { setTurnTag(!combat.lock); }
+    renderActions();
+    renderEnemyStrip();
+    renderBoard();
+    $("fleeBtn").classList.toggle("disabled", combat.over || combat.lock);
+    $("endTurnBtn").classList.toggle("disabled", combat.over || combat.lock);
+  }
+  function renderActions() {
+    var row = $("actionRow");
+    row.innerHTML = "";
+    var s = loadSave(); if (!s || !combat) { return; }
+    var dis = combat.over || combat.lock;
+    function actCard(opts) {
+      var btn = document.createElement("div");
+      btn.className = "actBtn" + (opts.active ? " active" : "") + (opts.disabled ? " disabled" : "");
+      var stats = opts.stats.map(function (t) { return "<span>" + t + "</span>"; }).join("");
+      btn.innerHTML = '<div class="apBadge">' + opts.apCost + ' AP</div><div class="actBody"><div class="actIcon">' + opts.icon + '</div><div class="actMeta"><div class="lbl">' + opts.name + '</div><div class="actStats">' + stats + '</div></div></div>';
+      btn.addEventListener("click", opts.onClick);
+      row.appendChild(btn);
+      return btn;
+    }
+    actCard({ name: "Pindah", icon: SVG_RUN, apCost: 1, stats: ["1 AP/petak"], active: combat.pendingAction === "move", disabled: dis || combat.ap < 1, onClick: function () {
+      if (dis || combat.ap < 1) { return; }
+      combat.pendingAction = combat.pendingAction === "move" ? null : "move";
+      renderCombat();
+    }});
+    ["fist", "machete"].forEach(function (key) {
+      var w = WEAPONS[key];
+      var has = key === "fist" || !!(s.inventory && s.inventory.machete_01);
+      var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
+      var hc = hitChance(dist);
+      var statList = [w.dmgMin + "–" + w.dmgMax, dist <= w.range ? hc + "% kena" : "di luar jangkauan"];
+      actCard({ name: w.name, icon: key === "machete" ? '<img src="images/items/machete.webp" alt="Parang Tua">' : "<b>T</b>", apCost: w.apCost, stats: statList, active: combat.pendingAction === key, disabled: dis || !has || combat.ap < w.apCost, onClick: function () {
+        if (dis || !has || combat.ap < w.apCost) { return; }
+        combat.weapon = key;
+        combat.pendingAction = combat.pendingAction === key ? null : key;
+        renderCombat();
+      }});
+    });
+    actCard({ name: "Bertahan", icon: SVG_SHIELD, apCost: 0, stats: ["damage setengah"], active: false, disabled: dis, onClick: function () { playerDefend(); } });
+    actCard({ name: "Pakai Item", icon: SVG_BAG, apCost: 0, stats: ["consumable"], active: false, disabled: dis, onClick: function () { toggleCombatItems(); } });
+  }
+  function renderEnemyStrip() {
+    var strip = $("enemyStrip");
+    strip.innerHTML = "";
+    if (!combat) { return; }
+    var e = combat.enemy;
+    var card = document.createElement("div");
+    card.className = "eCard" + ((!combat.over && combat.pendingAction && combat.pendingAction !== "move") ? " targetable" : "");
+    var iconHtml = e.img ? '<img src="' + e.img + '" alt="' + e.name + '">' : e.letter;
+    card.innerHTML = '<div class="eIcon">' + iconHtml + '</div><div class="eBody"><div class="eName">' + e.name + '</div><div class="eHpTrack"><div class="eHpFill" style="width:' + Math.max(0, combat.ehp / e.hp * 100) + '%"></div></div><div class="eHpVal">' + Math.max(0, combat.ehp) + '/' + e.hp + '</div><div class="eMeta"><span>DEF 0</span><span class="dmg">Serangan ' + e.dmgMin + '-' + e.dmgMax + '</span></div></div>';
+    card.addEventListener("click", function () {
+      if (!combat || combat.over || combat.lock) { return; }
+      if (combat.pendingAction && combat.pendingAction !== "move") { playerAttack(); }
+    });
+    strip.appendChild(card);
+  }
+  function renderBoard() {
+    var board = $("board");
+    board.innerHTML = "";
+    if (!combat) { return; }
+    var s = loadSave();
+    var moveSet = {};
+    if (combat.pendingAction === "move" && !combat.over && !combat.lock) {
+      var bfs = bfsFrom(combat.px, combat.py, combat.ap);
+      moveSet = bfs.dist;
+    }
+    var atkRange = 0;
+    if (combat.pendingAction && combat.pendingAction !== "move" && !combat.over && !combat.lock) {
+      var w = WEAPONS[combat.pendingAction] || WEAPONS.fist;
+      atkRange = w.range;
+    }
+    for (var y = 0; y < COMBAT_ROWS; y++) {
+      for (var x = 0; x < COMBAT_COLS; x++) {
         (function (cx, cy) {
+          var t = tileAt(cx, cy);
           var cell = document.createElement("div");
-          cell.className = "combat-cell";
+          cell.className = "tile" + (tileBlocked(cx, cy) ? " blocked" : "");
+          if (TILE_ICONS[t.type]) { cell.innerHTML = TILE_ICONS[t.type]; }
+          if (moveSet[cx + "," + cy] !== undefined && !(cx === combat.px && cy === combat.py)) { cell.classList.add("moveHint"); }
           var isPlayer = combat.px === cx && combat.py === cy;
           var isEnemy = combat.ex === cx && combat.ey === cy;
-          var d = cheb({ x: cx, y: cy }, { x: combat.px, y: combat.py });
-          if (isPlayer) { cell.classList.add("player"); cell.textContent = "P"; }
-          else if (isEnemy) {
-            cell.classList.add("enemy");
-            if (!combat.over && adjacent) { cell.classList.add("attack"); }
-            cell.textContent = "M";
+          if (atkRange > 0 && !isEnemy) {
+            var d = cheb({ x: cx, y: cy }, { x: combat.px, y: combat.py });
+            if (d <= atkRange && d > 0) { cell.classList.add("atkHint"); }
           }
-          else if (!combat.over && combat.ap >= 1 && d > 0 && d <= 2) { cell.classList.add("reach"); }
-          cell.addEventListener("click", function () { combatMove(cx, cy); });
-          grid.appendChild(cell);
+          if (isPlayer || isEnemy) {
+            var tok = document.createElement("div");
+            tok.className = "unitTok " + (isPlayer ? "playerTok" : "enemyTok");
+            if (isEnemy && atkRange > 0 && cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) <= atkRange) { tok.classList.add("selectedTarget"); }
+            if (combat.flashCell && combat.flashCell.x === cx && combat.flashCell.y === cy) { tok.classList.add("hitFlash"); }
+            if (isPlayer) {
+              tok.innerHTML = '<img src="images/character/paperdoll.webp" alt="Penyintas">';
+            } else {
+              var e = combat.enemy;
+              tok.innerHTML = e.img ? '<img src="' + e.img + '" alt="' + e.name + '">' : e.letter;
+            }
+            var hp = document.createElement("div");
+            hp.className = "miniHp";
+            var pct = isPlayer ? Math.max(0, s.hp) : Math.max(0, combat.ehp / combat.enemy.hp * 100);
+            hp.innerHTML = '<i style="width:' + pct + '%"></i>';
+            tok.appendChild(hp);
+            cell.appendChild(tok);
+          }
+          cell.addEventListener("click", function () { onTileClick(cx, cy); });
+          board.appendChild(cell);
         })(x, y);
       }
     }
-    $("valCombatHp").textContent = s.hp;
-    $("barCombatHp").style.width = s.hp + "%";
-    $("valCombatEnemy").textContent = Math.max(0, combat.ehp);
-    $("barCombatEnemy").style.width = Math.max(0, combat.ehp / combat.enemy.hp * 100) + "%";
-    $("combatSideHp").textContent = "HP " + Math.max(0, combat.ehp);
-    $("combatAp").textContent = combat.ap;
-    var hasMachete = !!(s.inventory && s.inventory.machete_01);
-    $("btnWeaponMachete").disabled = !hasMachete;
-    $("btnWeaponFist").classList.toggle("active", combat.weapon === "fist");
-    $("btnWeaponMachete").classList.toggle("active", combat.weapon === "machete");
-    var w = WEAPONS[combat.weapon] || WEAPONS.fist;
-    var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
-    $("btnAttack").disabled = combat.over || combat.lock || combat.ap < w.apCost || dist > w.range;
-    $("btnDefend").disabled = combat.over || combat.lock;
-    $("btnUseCombatItem").disabled = combat.over || combat.lock;
-    $("btnEndTurn").disabled = combat.over || combat.lock;
-    $("btnFlee").disabled = combat.over || combat.lock;
+    if (combat.flashCell) {
+      setTimeout(function () { if (combat) { combat.flashCell = null; } }, 400);
+    }
   }
-  function combatMove(x, y) {
+  function onTileClick(x, y) {
     if (!combat || combat.over || combat.lock) { return; }
-    if (combat.ap < 1) { $("combatLog").textContent = "AP habis. Akhiri Putaran untuk giliran musuh."; return; }
-    var d = cheb({ x: x, y: y }, { x: combat.px, y: combat.py });
-    if (d === 0 || d > 2) { return; }
-    if (x === combat.ex && y === combat.ey) { return; }
-    combat.px = x; combat.py = y;
-    combat.ap -= 1;
-    AudioMan.sfx("click");
-    $("combatLog").textContent = "Kamu bergerak. AP tersisa " + combat.ap + ".";
-    renderCombat();
-    if (combat.ap <= 0) { scheduleEnemyTurn(500); }
+    if (combat.pendingAction === "move") {
+      var bfs = bfsFrom(combat.px, combat.py, combat.ap);
+      var cost = bfs.dist[x + "," + y];
+      if (cost === undefined || cost === 0) { return; }
+      combat.px = x; combat.py = y;
+      combat.ap -= cost;
+      combat.acted = true;
+      combat.pendingAction = null;
+      AudioMan.sfx("click");
+      $("combatLog").textContent = "Kamu bergerak. AP tersisa " + combat.ap + ".";
+      renderCombat();
+      return;
+    }
+    if (combat.pendingAction && combat.pendingAction !== "move") {
+      if (x === combat.ex && y === combat.ey) { playerAttack(); }
+      return;
+    }
   }
   function playerAttack() {
     if (!combat || combat.over || combat.lock) { return; }
     var s = loadSave(); if (!s) { return; }
     var w = WEAPONS[combat.weapon] || WEAPONS.fist;
     var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
-    if (dist > w.range) { return; }
+    if (dist > w.range) { $("combatLog").textContent = "Di luar jangkauan — mendekat dulu."; return; }
     if (combat.ap < w.apCost) { $("combatLog").textContent = "AP tidak cukup untuk menyerang."; return; }
     combat.lock = true;
     combat.ap -= w.apCost;
+    combat.acted = true;
+    combat.pendingAction = null;
     var hc = hitChance(dist);
     if (Math.random() * 100 >= hc) {
+      showFloat(combat.ex, combat.ey, "MISS", "miss");
       AudioMan.sfx("swing");
       $("combatLog").textContent = "Seranganmu dengan " + w.name + " meleset! (peluang kena " + hc + "%) AP tersisa " + combat.ap + ".";
       combat.lock = false;
       renderCombat();
-      if (combat.ap <= 0) { scheduleEnemyTurn(500); }
       return;
     }
     var r = weaponDmg(w);
-    combat.ehp -= r.dmg;
+    combat.ehp = Math.max(0, combat.ehp - r.dmg);
+    combat.flashCell = { x: combat.ex, y: combat.ey };
+    showFloat(combat.ex, combat.ey, (r.crit ? "CRITICAL " : "") + "-" + r.dmg, r.crit ? "crit" : "");
     AudioMan.sfx("swing");
     setTimeout(function () { AudioMan.sfx("hit"); }, 120);
     combat.lock = false;
     if (combat.ehp <= 0) { endCombat(true); return; }
     $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
     renderCombat();
-    if (combat.ap <= 0) { scheduleEnemyTurn(500); }
   }
   function playerDefend() {
     if (!combat || combat.over || combat.lock) { return; }
     combat.defending = true;
-    combat.ap = 0;
+    combat.acted = true;
+    combat.pendingAction = null;
     $("combatLog").textContent = "Kamu bertahan. Damage musuh giliran ini jadi setengah.";
     renderCombat();
     scheduleEnemyTurn(400);
@@ -815,7 +996,8 @@
     var it = ITEMS[id]; if (!it || it.type !== "consumable") { return; }
     useItem(id);
     $("combatItemList").classList.add("hidden");
-    combat.ap = 0;
+    combat.acted = true;
+    combat.pendingAction = null;
     $("combatLog").textContent = "Kamu memakai " + it.name + ".";
     renderCombat();
     scheduleEnemyTurn(400);
@@ -828,51 +1010,69 @@
   function enemyTurn() {
     if (!combat || combat.over || combat.lock) { return; }
     combat.lock = true;
-    $("combatTurn").textContent = "Giliran musuh";
-    var s = loadSave(); if (!s) { combat.lock = false; return; }
-    var dx = s.hp > 0 ? (combat.px > combat.ex ? 1 : combat.px < combat.ex ? -1 : 0) : 0;
-    var dy = combat.py > combat.ey ? 1 : combat.py < combat.ey ? -1 : 0;
-    if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) > 1) {
-      combat.ex += dx; combat.ey += dy;
-    }
-    if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1) {
-      var hc = hitChance(1);
-      if (Math.random() * 100 >= hc) {
-        AudioMan.sfx("swing");
-        $("combatLog").textContent = "Serangan " + combat.enemy.name + " meleset!";
-      } else {
-        var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
-        var dmg = r.dmg;
-        if (combat.defending) { dmg = Math.max(1, Math.round(dmg * 0.5)); }
-        s.hp = clamp(s.hp - dmg);
-        AudioMan.sfx("hit");
-        saveGame(s);
-        refreshHud();
-        if (s.hp <= 0) { endCombat(false); return; }
-        $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (r.crit ? " — CRITICAL!" : "") + (combat.defending ? " (ditahan setengah)" : "") + ". Giliranmu lagi.";
-      }
-    } else {
-      $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
-    }
-    combat.ap = 3;
-    combat.defending = false;
-    combat.lock = false;
-    $("combatTurn").textContent = "Giliranmu";
+    setTurnTag(false);
     renderCombat();
+    var bfs = bfsFrom(combat.ex, combat.ey, 3);
+    var best = null, bestD = cheb({ x: combat.ex, y: combat.ey }, { x: combat.px, y: combat.py });
+    for (var k in bfs.dist) {
+      var parts = k.split(",");
+      var nx = parseInt(parts[0], 10), ny = parseInt(parts[1], 10);
+      if (nx === combat.px && ny === combat.py) { continue; }
+      var d = cheb({ x: nx, y: ny }, { x: combat.px, y: combat.py });
+      if (d < bestD) { bestD = d; best = { x: nx, y: ny }; }
+    }
+    if (best) { combat.ex = best.x; combat.ey = best.y; }
+    renderCombat();
+    setTimeout(function () {
+      if (!combat || combat.over) { combat.lock = false; return; }
+      if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1) {
+        var hc = hitChance(1);
+        if (Math.random() * 100 >= hc) {
+          showFloat(combat.px, combat.py, "MISS", "miss");
+          AudioMan.sfx("swing");
+          $("combatLog").textContent = "Serangan " + combat.enemy.name + " meleset!";
+        } else {
+          var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
+          var dmg = r.dmg;
+          if (combat.defending) { dmg = Math.max(1, Math.round(dmg * 0.5)); }
+          var s = loadSave(); if (s) {
+            s.hp = clamp(s.hp - dmg);
+            saveGame(s);
+            refreshHud();
+          }
+          combat.flashCell = { x: combat.px, y: combat.py };
+          showFloat(combat.px, combat.py, (r.crit ? "CRITICAL " : "") + "-" + dmg, r.crit ? "crit" : "");
+          AudioMan.sfx("hit");
+          if (s && s.hp <= 0) { endCombat(false); return; }
+          $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (r.crit ? " — CRITICAL!" : "") + (combat.defending ? " (ditahan setengah)" : "") + ". Giliranmu lagi.";
+        }
+      } else {
+        $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
+      }
+      var gain = combat.acted ? 1 : 2;
+      combat.ap = Math.min(MAX_AP, combat.ap + gain);
+      combat.acted = false;
+      combat.defending = false;
+      combat.lock = false;
+      setTurnTag(true);
+      renderCombat();
+    }, 450);
   }
   function endPlayerTurn() {
     if (!combat || combat.over || combat.lock) { return; }
-    $("combatTurn").textContent = "Giliran musuh";
+    setTurnTag(false);
     scheduleEnemyTurn(400);
   }
   function fleeCombat() {
-    if (!combat || combat.over) { return; }
+    if (!combat || combat.over || combat.lock) { return; }
     if (Math.random() < 0.5) {
       combat.over = true;
+      $("banner").textContent = "Berhasil Kabur";
+      $("banner").classList.remove("hidden");
       $("combatLog").textContent = "Kamu berhasil lari dari " + combat.enemy.name + ".";
       $("btnCombatBack").classList.remove("hidden");
-      $("btnAttack").disabled = true; $("btnDefend").disabled = true; $("btnUseCombatItem").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
       AudioMan.playBgm("main");
+      renderCombat();
     } else {
       $("combatLog").textContent = "Gagal lari! " + combat.enemy.name + " menyerangmu.";
       scheduleEnemyTurn(400);
@@ -881,7 +1081,7 @@
   function endCombat(win) {
     var s = loadSave(); if (!s || !combat) { return; }
     combat.over = true;
-    $("btnAttack").disabled = true; $("btnDefend").disabled = true; $("btnUseCombatItem").disabled = true; $("btnEndTurn").disabled = true; $("btnFlee").disabled = true;
+    combat.lock = false;
     if (win) {
       gainXp(s, combat.enemy.xp);
       var rupiah = 50 + Math.floor(Math.random() * 101);
@@ -894,6 +1094,8 @@
       AudioMan.sfx("victory");
       AudioMan.playBgm("main");
       var it = ITEMS[reward];
+      $("banner").textContent = "Menang!";
+      $("banner").classList.remove("hidden");
       $("combatLog").textContent = "Menang! " + combat.enemy.name + " kalah. +" + combat.enemy.xp + " XP, +Rp" + rupiah + ", dapat " + (it ? it.name : "barang") + ".";
       log("Menang melawan " + combat.enemy.name + ". +" + combat.enemy.xp + " XP, +Rp" + rupiah + ".");
     } else {
@@ -901,6 +1103,8 @@
       saveGame(s);
       AudioMan.sfx("defeat");
       AudioMan.playBgm("main");
+      $("banner").textContent = "Kalah...";
+      $("banner").classList.remove("hidden");
       $("combatLog").textContent = "Kamu pingsan... Seseorang menyeretmu kembali ke jalan. HP jadi 20.";
       log("Kalah melawan " + combat.enemy.name + ". Kamu pingsan, HP jadi 20.");
     }
@@ -936,13 +1140,8 @@
     document.addEventListener("click", function (e) {
       if (e.target && e.target.closest && e.target.closest("button")) { AudioMan.unlock(); AudioMan.sfx("click"); }
     });
-    $("btnAttack").addEventListener("click", playerAttack);
-    $("btnDefend").addEventListener("click", playerDefend);
-    $("btnUseCombatItem").addEventListener("click", toggleCombatItems);
-    $("btnWeaponFist").addEventListener("click", function () { if (combat && !combat.over) { combat.weapon = "fist"; renderCombat(); } });
-    $("btnWeaponMachete").addEventListener("click", function () { if (combat && !combat.over) { combat.weapon = "machete"; renderCombat(); } });
-    $("btnEndTurn").addEventListener("click", endPlayerTurn);
-    $("btnFlee").addEventListener("click", fleeCombat);
+    $("endTurnBtn").addEventListener("click", endPlayerTurn);
+    $("fleeBtn").addEventListener("click", fleeCombat);
     $("btnCombatBack").addEventListener("click", closeCombat);
     var navs = document.querySelectorAll("[data-nav]");
     for (var n = 0; n < navs.length; n++) {
@@ -999,17 +1198,17 @@
   }
   function runLoading() {
     $("tipText").textContent = tips[Math.floor(Math.random() * tips.length)];
-    var pct = 0, step = 0;
-    var timer = setInterval(function () {
-      pct += 0.75; /* ~12 detik total (dulu ~2 detik, ditambah 10 detik) */
-      if (pct > 100) { pct = 100; }
-      $("loadFill").style.height = pct + "%";
+    var DURATION = 12000; /* ~12 detik total (dulu ~2 detik, ditambah 10 detik) */
+    var start = performance.now();
+    function frame(now) {
+      var t = Math.min(1, (now - start) / DURATION);
+      var pct = Math.round(t * 100);
       $("loadFill").style.width = pct + "%";
       $("loadPct").textContent = pct + "%";
-      var idx = Math.min(steps.length - 1, Math.floor(pct / 25));
-      if (idx !== step) { step = idx; $("loadStep").textContent = steps[step]; }
-      if (pct >= 100) {
-        clearInterval(timer);
+      var idx = Math.min(steps.length - 1, Math.floor(t * steps.length));
+      $("loadStep").textContent = steps[idx];
+      if (t < 1) { requestAnimationFrame(frame); }
+      else {
         setTimeout(function () {
           $("loading").classList.add("hidden");
           $("menu").classList.remove("hidden");
@@ -1017,7 +1216,8 @@
           refreshToggles();
         }, 250);
       }
-    }, 90);
+    }
+    requestAnimationFrame(frame);
   }
   function startIntro() {
     var intro = $("intro"), vid = $("introVideo");

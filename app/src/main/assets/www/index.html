@@ -22,14 +22,11 @@
 
   <!-- LOADING -->
   <section id="loading" class="screen hidden">
-    <div class="load-bar"><div id="loadFill"></div></div>
-    <div id="loadPct">0%</div>
     <div class="paper-map">
       <h2>PETA BANDUNG</h2>
       <svg viewBox="0 0 640 360" aria-label="Peta kertas Bandung">
         <path class="route" d="M40 300 C 160 240 220 260 320 180 S 480 120 600 80" fill="none" stroke="#d1543f" stroke-width="3" stroke-dasharray="8 6"/>
         <path class="route route2" d="M80 60 C 200 120 360 100 560 200" fill="none" stroke="#d1543f" stroke-width="2" stroke-dasharray="6 6" opacity="0.7"/>
-        <circle class="load-dot" r="7" fill="#ff8c2e"><animateMotion dur="3s" repeatCount="indefinite" path="M40 300 C 160 240 220 260 320 180 S 480 120 600 80"/></circle>
         <circle class="pin" cx="320" cy="180" r="10" fill="#d1543f"/><text x="320" y="155" text-anchor="middle">ALUN-ALUN</text>
         <circle class="pin" cx="180" cy="220" r="7" fill="#d1543f"/><text x="180" y="245" text-anchor="middle">ASIA-AFRIKA</text>
         <circle class="pin" cx="460" cy="130" r="7" fill="#d1543f"/><text x="460" y="112" text-anchor="middle">GEDUNG SATE</text>
@@ -38,14 +35,18 @@
       </svg>
       <p class="map-note">Bandung, dua puluh tahun setelah keruntuhan. Jalan masih ada, yang lewat sudah tidak sama.</p>
     </div>
-    <div class="tips"><span>TIPS</span><p id="tipText"></p><p id="loadStep">Memulai…</p></div>
+    <div class="load-bottom">
+      <div class="load-bar"><div id="loadFill"></div></div>
+      <div class="load-row"><span id="loadPct">0%</span><span id="loadStep">Memulai…</span></div>
+      <div class="tips"><span>TIPS</span><p id="tipText"></p></div>
+    </div>
   </section>
 
   <!-- MENU UTAMA -->
   <section id="menu" class="screen hidden">
     <header>
       <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
-      <div class="ver">v0.1.7 — Bandung</div>
+      <div class="ver">v0.1.9 — Bandung</div>
     </header>
     <div class="menu-box">
       <div class="panel settings">
@@ -195,47 +196,39 @@
     </div>
   </section>
 
-  <!-- COMBAT - FASE 4 -->
+  <!-- COMBAT - FASE 4/5 (UI ala ES battle) -->
   <section id="combat" class="screen hidden">
-    <div class="hud">
-      <div class="hud-left"><b>Pertarungan</b><span id="combatEnemyName">Musuh</span></div>
-      <div class="hud-stats">
-        <div class="stat"><span>HP Kamu</span><div class="bar"><div id="barCombatHp"></div></div><b id="valCombatHp">100</b></div>
-        <div class="stat"><span>HP Musuh</span><div class="bar"><div id="barCombatEnemy"></div></div><b id="valCombatEnemy">0</b></div>
-      </div>
-      <div class="hud-right"><span id="combatTurn">Giliranmu</span></div>
-    </div>
-    <div class="combat-body">
-      <div class="combat-main">
-        <div class="combat-grid" id="combatGrid"></div>
-        <div class="combat-foot"><p id="combatLog">Musuh menghadang! Ketuk kotak hijau untuk bergerak.</p></div>
-      </div>
-      <aside class="combat-side">
-        <h2 id="combatSideName">Musuh</h2>
-        <p id="combatSideDesc"></p>
-        <div class="combat-stats"><span id="combatSideHp">HP 0</span><span id="combatSideDmg">Serangan 0-0</span></div>
-        <div class="combat-ap">AP: <b id="combatAp">3</b> / 3</div>
-        <div class="combat-weapons">
-          <button id="btnWeaponFist" type="button" class="weapon-btn active">Tinju</button>
-          <button id="btnWeaponMachete" type="button" class="weapon-btn">Parang Tua</button>
+    <div id="battle-layout">
+      <aside id="battle-side">
+        <div id="topbar" class="drk-panel">
+          <div id="pAvatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+          <div id="pInfo">
+            <div id="pName">Penyintas</div>
+            <div class="barRow"><span class="barLabel">HP</span><div class="barTrack"><div class="barFill hp" id="hpFill"></div></div><span class="barVal" id="hpVal">100/100</span></div>
+            <div class="barRow"><span class="barLabel">DEF</span><div class="barTrack"><div class="barFill arm" id="armFill"></div></div><span class="barVal" id="armVal">0</span></div>
+            <div id="apPips"></div>
+          </div>
         </div>
-        <div class="combat-actions">
-          <button id="btnAttack" type="button">Serang</button>
-          <button id="btnDefend" type="button">Bertahan</button>
-          <button id="btnUseCombatItem" type="button">Pakai Item</button>
-          <button id="btnEndTurn" type="button">Akhiri Putaran</button>
-          <button id="btnFlee" type="button">Lari</button>
-        </div>
+        <div id="turnTag">Giliranmu</div>
+        <div id="actionRow"></div>
         <div id="combatItemList" class="combat-items hidden"></div>
-        <button id="btnCombatBack" type="button" class="hidden">Kembali ke Lokasi</button>
+      </aside>
+      <div id="boardWrap">
+        <div id="board"></div>
+        <div id="banner" class="hidden"></div>
+      </div>
+      <aside id="battle-foes">
+        <div class="foes-title">MUSUH</div>
+        <div id="enemyStrip"></div>
       </aside>
     </div>
-    <div class="bottomnav">
-      <button type="button" data-nav="map">Peta</button>
-      <button type="button" data-nav="bag">Tas</button>
-      <button type="button" data-nav="profile">Profil</button>
-      <button type="button" disabled>Camp</button>
-      <button type="button" data-nav="menu">Menu</button>
+    <div id="dock">
+      <p id="combatLog">Musuh menghadang!</p>
+      <div id="bottomRow">
+        <div id="fleeBtn">Kabur</div>
+        <div id="endTurnBtn">Akhiri Putaran</div>
+      </div>
+      <button id="btnCombatBack" type="button" class="hidden">Kembali ke Lokasi</button>
     </div>
   </section>
 
