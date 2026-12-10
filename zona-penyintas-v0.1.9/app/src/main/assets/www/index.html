@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Zona Penyintas</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- INTRO VIDEO -->
+  <section id="intro" class="screen">
+    <video id="introVideo" src="videos/intro-vyokerdev.webm" autoplay playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate" x-webkit-airplay="deny"></video>
+    <div class="intro-hint">Ketuk untuk lanjut</div>
+  </section>
+
+  <!-- LOGO SETELAH INTRO -->
+  <section id="logoScreen" class="screen hidden">
+    <img id="logoImg" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
+  </section>
+
+  <!-- LOADING -->
+  <section id="loading" class="screen hidden">
+    <div class="paper-map">
+      <h2>PETA BANDUNG</h2>
+      <svg viewBox="0 0 640 360" aria-label="Peta kertas Bandung">
+        <path class="route" d="M40 300 C 160 240 220 260 320 180 S 480 120 600 80" fill="none" stroke="#d1543f" stroke-width="3" stroke-dasharray="8 6"/>
+        <path class="route route2" d="M80 60 C 200 120 360 100 560 200" fill="none" stroke="#d1543f" stroke-width="2" stroke-dasharray="6 6" opacity="0.7"/>
+        <circle class="pin" cx="320" cy="180" r="10" fill="#d1543f"/><text x="320" y="155" text-anchor="middle">ALUN-ALUN</text>
+        <circle class="pin" cx="180" cy="220" r="7" fill="#d1543f"/><text x="180" y="245" text-anchor="middle">ASIA-AFRIKA</text>
+        <circle class="pin" cx="460" cy="130" r="7" fill="#d1543f"/><text x="460" y="112" text-anchor="middle">GEDUNG SATE</text>
+        <circle class="pin" cx="520" cy="240" r="7" fill="#d1543f"/><text x="520" y="265" text-anchor="middle">PASAR BARU</text>
+        <circle class="pin" cx="120" cy="110" r="7" fill="#d1543f"/><text x="120" y="92" text-anchor="middle">STASIUN</text>
+      </svg>
+      <p class="map-note">Bandung, dua puluh tahun setelah keruntuhan. Jalan masih ada, yang lewat sudah tidak sama.</p>
+    </div>
+    <div class="load-bottom">
+      <div class="load-bar"><div id="loadFill"></div></div>
+      <div class="load-row"><span id="loadPct">0%</span><span id="loadStep">Memulai…</span></div>
+      <div class="tips"><span>TIPS</span><p id="tipText"></p></div>
+    </div>
+  </section>
+
+  <!-- MENU UTAMA -->
+  <section id="menu" class="screen hidden">
+    <header>
+      <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
+      <div class="ver">v0.1.9 — Bandung</div>
+    </header>
+    <div class="menu-box">
+      <div class="panel settings">
+        <h3>Pengaturan</h3>
+        <div class="settings-grid">
+          <div class="set-cell"><span>Bahasa</span><b>Bahasa Indonesia</b></div>
+          <div class="set-cell"><span>Suara efek</span><button class="tog" data-set="sfx" type="button">Nyala</button></div>
+          <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>
+          <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
+        </div>
+      </div>
+      <div class="panel main-menu">
+        <button id="btnContinue" type="button" disabled>Lanjutkan</button>
+        <button id="btnNew" type="button">Permainan Baru</button>
+        <button id="btnProfile" type="button">Profil</button>
+        <button id="btnAuth" type="button">Otorisasi</button>
+      </div>
+    </div>
+    <footer>Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</footer>
+  </section>
+
+  <!-- PETA -->
+  <section id="map" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b id="hudName">Penyintas</b><span id="hudLoc">Alun-Alun Bandung</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span>HP</span><div class="bar"><div id="barHp"></div></div><b id="valHp">100</b></div>
+        <div class="stat"><span>Lapar</span><div class="bar"><div id="barHunger"></div></div><b id="valHunger">100</b></div>
+        <div class="stat"><span>Haus</span><div class="bar"><div id="barThirst"></div></div><b id="valThirst">100</b></div>
+        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy"></div></div><b id="valEnergy">100</b></div>
+      </div>
+      <div class="hud-right">
+        <span id="hudMoney">Rp500</span><span id="hudClock">Hari 1 — 08:00</span>
+        <button id="btnGlobe" type="button">Peta Dunia</button>
+        <button id="btnRest" type="button">Istirahat</button>
+      </div>
+    </div>
+    <div class="subhud">
+      <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad"></div></div><b id="valRad">0</b></div>
+      <span id="hudFuel">Bensin 0 L</span><span id="hudInv">Tas: 0 barang</span><span id="hudXp">Lv 1 — XP 0/100</span>
+    </div>
+    <div class="map-wrap" id="mapWrap">
+      <svg id="mapSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Peta Bandung">
+        <path d="M8 82 C 28 66 38 70 52 50 S 78 34 96 22" fill="none" stroke="#6b5636" stroke-width="0.7" stroke-dasharray="2 1.4"/>
+        <path d="M14 16 C 34 32 58 28 90 54" fill="none" stroke="#6b5636" stroke-width="0.5" stroke-dasharray="1.6 1.4" opacity="0.7"/>
+        <circle id="globeCircle" cx="50" cy="50" r="46" fill="none" stroke="#ff8c2e" stroke-width="0.6" style="display:none"/>
+      </svg>
+      <div id="poiLayer"></div>
+      <div id="playerMarker" title="Penyintas">P</div>
+      <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
+    </div>
+    <div class="travel" id="travelPanel">
+      <div class="travel-info"><b id="travelTitle">Pilih lokasi di peta</b><p id="travelDesc">Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.</p></div>
+      <div class="travel-meta" id="travelMeta"></div>
+      <div class="travel-actions">
+        <button id="btnWalk" type="button" disabled>Jalan Kaki</button>
+        <button id="btnEnter" type="button" disabled>Masuk Lokasi</button>
+      </div>
+    </div>
+    <div class="map-log" id="mapLog">Selamat datang di Bandung. Kamu berada di Alun-Alun Bandung.</div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map" class="active">Peta</button>
+      <button type="button" data-nav="bag">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
+    </div>
+  </section>
+
+  <!-- LOOT -->
+  <section id="loot" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b id="lootHudName">Penyintas</b><span id="lootTitle">Gedung Sate</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span>HP</span><div class="bar"><div id="barHp2"></div></div><b id="valHp2">100</b></div>
+        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy2"></div></div><b id="valEnergy2">100</b></div>
+        <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad2"></div></div><b id="valRad2">0</b></div>
+      </div>
+      <div class="hud-right"><span id="lootFuel">Bensin 0 L</span><button id="btnLootBack" type="button">Kembali</button></div>
+    </div>
+    <div class="loot-body">
+      <div class="loot-left">
+        <div class="timer-wrap hidden" id="timerWrap">
+          <div id="timerNum">15</div><div class="bar big"><div id="timerFill"></div></div>
+          <button id="btnCancelLoot" type="button">Batal</button>
+        </div>
+        <div class="loot-grid" id="lootGrid"></div>
+        <div class="loot-foot">
+          <button id="btnTakeAll" type="button" disabled>Ambil Semua</button>
+          <p id="lootLog">Pilih Cari untuk mencari barang, atau Berburu untuk melawan musuh.</p>
+        </div>
+      </div>
+      <aside class="loot-side">
+        <div class="char-frame"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <h2 id="lootTitleSide">Gedung Sate</h2>
+        <p id="lootDesc"></p>
+        <h3>Kesempatan menemukan</h3>
+        <div class="possible" id="possibleLoot"></div>
+        <div class="loot-stats"><span id="lootRad">Radiasi 0</span><span id="lootEnergy">Energi 100</span></div>
+        <div class="loot-actions">
+          <button id="btnSearch" type="button">Cari</button>
+          <button id="btnHunt" type="button">Berburu</button>
+        </div>
+      </aside>
+    </div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map">Peta</button>
+      <button type="button" data-nav="bag">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
+    </div>
+  </section>
+
+  <!-- TAS / INVENTARIS -->
+  <section id="bag" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b>Tas</b><span id="bagCount">0 barang</span></div>
+      <div class="hud-right"><span id="bagWeight">Tas: 0 barang</span><button id="btnBagBack" type="button">Kembali</button></div>
+    </div>
+    <div class="bag-body">
+      <div class="bag-cats">
+        <button type="button" data-cat="all" class="active">Semua</button>
+        <button type="button" data-cat="food">Perbekalan</button>
+        <button type="button" data-cat="med">Obat</button>
+        <button type="button" data-cat="gear">Perlengkapan</button>
+        <button type="button" data-cat="mat">Bahan</button>
+      </div>
+      <div class="bag-main">
+        <div class="bag-grid" id="bagGrid"></div>
+        <div class="bag-page"><button id="bagPrev" type="button">&lt;</button><span id="bagPageInfo">1/1</span><button id="bagNext" type="button">&gt;</button></div>
+      </div>
+      <aside class="char-panel">
+        <div class="char-frame big"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <div id="charLevel">Lv 1</div>
+        <div class="bar"><div id="charXpFill"></div></div>
+        <span id="charXpText">Pengalaman: 0/100</span>
+        <div id="charStats"></div>
+      </aside>
+    </div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map">Peta</button>
+      <button type="button" data-nav="bag" class="active">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
+    </div>
+  </section>
+
+  <!-- COMBAT - FASE 4/5 (UI ala ES battle) -->
+  <section id="combat" class="screen hidden">
+    <div id="battle-layout">
+      <aside id="battle-side">
+        <div id="topbar" class="drk-panel">
+          <div id="pAvatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+          <div id="pInfo">
+            <div id="pName">Penyintas</div>
+            <div class="barRow"><span class="barLabel">HP</span><div class="barTrack"><div class="barFill hp" id="hpFill"></div></div><span class="barVal" id="hpVal">100/100</span></div>
+            <div class="barRow"><span class="barLabel">DEF</span><div class="barTrack"><div class="barFill arm" id="armFill"></div></div><span class="barVal" id="armVal">0</span></div>
+            <div id="apPips"></div>
+          </div>
+        </div>
+        <div id="turnTag">Giliranmu</div>
+        <div id="actionRow"></div>
+        <div id="combatItemList" class="combat-items hidden"></div>
+      </aside>
+      <div id="boardWrap">
+        <div id="board"></div>
+        <div id="banner" class="hidden"></div>
+      </div>
+      <aside id="battle-foes">
+        <div class="foes-title">MUSUH</div>
+        <div id="enemyStrip"></div>
+      </aside>
+    </div>
+    <div id="dock">
+      <p id="combatLog">Musuh menghadang!</p>
+      <div id="bottomRow">
+        <div id="fleeBtn">Kabur</div>
+        <div id="endTurnBtn">Akhiri Putaran</div>
+      </div>
+      <button id="btnCombatBack" type="button" class="hidden">Kembali ke Lokasi</button>
+    </div>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal" class="hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <button id="modalClose" type="button">Tutup</button>
+    </div>
+  </div>
+
+</div>
+<script src="js/game.js"></script>
+</body>
+</html>
