@@ -4,15 +4,15 @@
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   var POIS = [
     { id: "alun", name: "Alun-Alun Bandung", x: 50, y: 55, desc: "Lapangan kota yang kini jadi titik kumpul penyintas. Rumput liar menutup ubin, tapi masih aman untuk beristirahat sejenak.", rad: 0 },
-    { id: "asia", name: "Asia-Afrika", x: 34, y: 66, desc: "Jalan bersejarah di tengah kota. Toko-toko tua di sisinya masih menyimpan barang yang bisa dipakai.", rad: 0 },
-    { id: "sate", name: "Gedung Sate", x: 66, y: 34, desc: "Gedung putih bermenara tusuk sate, kini jadi penanda arah dari kejauhan. Banyak yang mencari perlindungan di sekitarnya.", rad: 2 },
-    { id: "pasar", name: "Pasar Baru", x: 72, y: 62, desc: "Pasar besar yang dulu ramai. Kios-kios roboh, tapi bahan makanan dan perlengkapan masih bisa ditemukan di sela puing.", rad: 1 },
-    { id: "stasiun", name: "Stasiun Bandung", x: 28, y: 30, desc: "Stasiun kereta yang berhenti beroperasi. Gerbong kosong jadi tempat berteduh saat hujan.", rad: 2 },
-    { id: "spbu", name: "SPBU Pasirkaliki", x: 23, y: 38, desc: "Pom bensin di jalan Pasirkaliki. Tangki bawah tanahnya kadang masih menyimpan bensin, tapi baunya menyengat.", rad: 1 },
-    { id: "apotek", name: "Apotek Asia-Afrika", x: 42, y: 76, desc: "Apotek tua di jalan Asia-Afrika. Rak obatnya berantakan, tapi perban dan obat masih bisa ditemukan.", rad: 1 },
-    { id: "bunker", name: "Bunker Inti Pertahanan", x: 74, y: 43, desc: "Bunker pertahanan yang terkunci rapat. Di dalamnya tersimpan perlengkapan militer — dan radiasi yang lebih tinggi.", rad: 3 },
+    { id: "asia", name: "Asia-Afrika", x: 31, y: 62, desc: "Jalan bersejarah di tengah kota. Toko-toko tua di sisinya masih menyimpan barang yang bisa dipakai.", rad: 0 },
+    { id: "sate", name: "Gedung Sate", x: 63, y: 28, desc: "Gedung putih bermenara tusuk sate, kini jadi penanda arah dari kejauhan. Banyak yang mencari perlindungan di sekitarnya.", rad: 2 },
+    { id: "pasar", name: "Pasar Baru", x: 69, y: 66, desc: "Pasar besar yang dulu ramai. Kios-kios roboh, tapi bahan makanan dan perlengkapan masih bisa ditemukan di sela puing.", rad: 1 },
+    { id: "stasiun", name: "Stasiun Bandung", x: 31, y: 24, desc: "Stasiun kereta yang berhenti beroperasi. Gerbong kosong jadi tempat berteduh saat hujan.", rad: 2 },
+    { id: "spbu", name: "SPBU Pasirkaliki", x: 19, y: 42, desc: "Pom bensin di jalan Pasirkaliki. Tangki bawah tanahnya kadang masih menyimpan bensin, tapi baunya menyengat.", rad: 1 },
+    { id: "apotek", name: "Apotek Asia-Afrika", x: 44, y: 80, desc: "Apotek tua di jalan Asia-Afrika. Rak obatnya berantakan, tapi perban dan obat masih bisa ditemukan.", rad: 1 },
+    { id: "bunker", name: "Bunker Inti Pertahanan", x: 77, y: 38, desc: "Bunker pertahanan yang terkunci rapat. Di dalamnya tersimpan perlengkapan militer — dan radiasi yang lebih tinggi.", rad: 3 },
     { id: "hutan", name: "Hutan Lembang", x: 48, y: 11, desc: "Hutan pinus di utara Bandung. Kayu dan tanaman obat melimpah, tapi binatang liar juga berkeliaran.", rad: 0 },
-    { id: "terminal", name: "Terminal Cicaheum", x: 83, y: 51, desc: "Terminal bus timur Bandung. Bus-bus mangkrak jadi tempat berlindung para penyintas yang lewat.", rad: 1 }
+    { id: "terminal", name: "Terminal Cicaheum", x: 87, y: 54, desc: "Terminal bus timur Bandung. Bus-bus mangkrak jadi tempat berlindung para penyintas yang lewat.", rad: 1 }
   ];
   var ITEMS = {
     machete_01: { name: "Parang Tua", icon: "machete.webp", type: "weapon", effect: {"damage": 15}, desc: "Parang berkarat tapi masih tajam. Senjata andalan di hutan Kalimantan." },
@@ -496,16 +496,13 @@
     refreshHud();
     log("Memakai " + it.name + ".");
     if (!$("bag").classList.contains("hidden")) { renderBag(); }
-    renderQuickUse();
   }
-  var profileReturn = "map";
   function openProfile() {
     var s = loadSave();
     if (!s) {
       openModal("Profil", "<p>Belum ada penyintas. Buat Permainan Baru dulu, lalu profilmu muncul di sini.</p>");
       return;
     }
-    profileReturn = !$("menu").classList.contains("hidden") ? "menu" : "map";
     $("menu").classList.add("hidden");
     $("loading").classList.add("hidden");
     $("map").classList.add("hidden");
@@ -631,35 +628,6 @@
     renderDashboard();
     startDashSlides();
     refreshHud();
-  }
-  /* Quick-use kanan peta: 3 consumable teratas dari tas. */
-  function renderQuickUse() {
-    var box = $("quickUse"); if (!box) { return; }
-    var s = loadSave();
-    box.innerHTML = "";
-    var ids = [];
-    if (s) {
-      ids = Object.keys(s.inventory).filter(function (id) { return ITEMS[id] && ITEMS[id].type === "consumable" && s.inventory[id] > 0; });
-      ids.sort(function (a, b) { return s.inventory[b] - s.inventory[a]; });
-      ids = ids.slice(0, 3);
-    }
-    for (var i = 0; i < 3; i++) {
-      (function (id) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        if (!id) {
-          btn.className = "quick-item empty";
-          btn.title = "Slot kosong";
-          btn.innerHTML = '<span class="quick-count">0</span>';
-        } else {
-          btn.className = "quick-item";
-          btn.title = ITEMS[id].name;
-          btn.innerHTML = '<img src="images/items/' + ITEMS[id].icon + '" alt="' + ITEMS[id].name + '"><span class="quick-count">' + s.inventory[id] + "</span>";
-          btn.addEventListener("click", function () { useItem(id); });
-        }
-        box.appendChild(btn);
-      })(ids[i] || null);
-    }
   }
 
   /* ============ FASE 5: CAMP + PET ============ */
@@ -787,8 +755,74 @@
     $("btnEnter").disabled = true;
     renderPois();
     placePlayer();
-    renderQuickUse();
+    applyMapView();
     refreshHud();
+  }
+  /* Zoom peta cubit dua jari + geser satu jari (tanpa tombol).
+     Dunia (#mapWorld) membesar; kotak POI + marker karakter ukuran tetap
+     lewat counter-scale --invz. */
+  var mapView = { z: 1, tx: 0, ty: 0 };
+  var suppressMapClick = false;
+  function applyMapView() {
+    var wrap = $("mapWrap");
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) { return; }
+    mapView.z = Math.min(2.5, Math.max(1, mapView.z));
+    mapView.tx = Math.min(0, Math.max(w * (1 - mapView.z), mapView.tx));
+    mapView.ty = Math.min(0, Math.max(h * (1 - mapView.z), mapView.ty));
+    $("mapWorld").style.transform = "translate(" + mapView.tx + "px," + mapView.ty + "px) scale(" + mapView.z + ")";
+    wrap.style.setProperty("--invz", String(1 / mapView.z));
+  }
+  function bindMapTouch() {
+    var wrap = $("mapWrap");
+    var ts = null;
+    wrap.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2) {
+        var a = e.touches[0], b = e.touches[1];
+        ts = { mode: "pinch", dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: mapView.z,
+               cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2, tx: mapView.tx, ty: mapView.ty, moved: true };
+      } else if (e.touches.length === 1) {
+        ts = { mode: "pan", x: e.touches[0].clientX, y: e.touches[0].clientY, tx: mapView.tx, ty: mapView.ty, moved: false };
+      }
+    }, { passive: true });
+    wrap.addEventListener("touchmove", function (e) {
+      if (!ts) { return; }
+      var rect = wrap.getBoundingClientRect();
+      if (ts.mode === "pinch" && e.touches.length === 2) {
+        var a = e.touches[0], b = e.touches[1];
+        var dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        var nz = Math.min(2.5, Math.max(1, ts.z * dist / ts.dist));
+        var px = ts.cx - rect.left, py = ts.cy - rect.top;
+        var wx = (px - ts.tx) / ts.z, wy = (py - ts.ty) / ts.z;
+        mapView.z = nz;
+        mapView.tx = px - wx * nz;
+        mapView.ty = py - wy * nz;
+        applyMapView();
+        e.preventDefault();
+      } else if (ts.mode === "pan" && e.touches.length === 1 && mapView.z > 1) {
+        var dx = e.touches[0].clientX - ts.x, dy = e.touches[0].clientY - ts.y;
+        if (Math.abs(dx) + Math.abs(dy) > 6) { ts.moved = true; }
+        mapView.tx = ts.tx + dx;
+        mapView.ty = ts.ty + dy;
+        applyMapView();
+        if (ts.moved) { e.preventDefault(); }
+      }
+    }, { passive: false });
+    function endTouch(e) {
+      if (ts && ts.moved) {
+        suppressMapClick = true;
+        setTimeout(function () { suppressMapClick = false; }, 350);
+      }
+      if (e.touches.length === 0) { ts = null; }
+      else if (e.touches.length === 1) {
+        ts = { mode: "pan", x: e.touches[0].clientX, y: e.touches[0].clientY, tx: mapView.tx, ty: mapView.ty, moved: true };
+      }
+    }
+    wrap.addEventListener("touchend", endTouch);
+    wrap.addEventListener("touchcancel", endTouch);
+    wrap.addEventListener("click", function (e) {
+      if (suppressMapClick) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
   }
   function openLoot() {
     var s = loadSave(); if (!s) { return; }
@@ -1547,11 +1581,11 @@
 
   /* ============ FASE 6: DASHBOARD ============ */
   var DASH_SLIDES = [
-    { id: "topup", title: "Top Up Kredit", sub: "Isi kredit via Google Play Billing. Segera hadir." },
-    { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang." },
-    { id: "faksi", title: "Faksi", sub: "Pilih faksimu: Blue Tiger, Mojang Beauty, dan lainnya. Segera." },
-    { id: "pass", title: "Extinct Pass", sub: "Season Pass — trek gratis dan premium. Segera." },
-    { id: "camp", title: "Camp & Pet", sub: "Istirahat di markas, simpan barang, dan lihat pet-mu." }
+    { id: "topup", title: "Top Up Kredit", sub: "Isi kredit via Google Play Billing. Segera hadir.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
+    { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
+    { id: "faksi", title: "Faksi", sub: "Pilih faksimu: Blue Tiger, Mojang Beauty, dan lainnya. Segera.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
+    { id: "pass", title: "Extinct Pass", sub: "Season Pass — trek gratis dan premium. Segera.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
+    { id: "camp", title: "Camp & Pet", sub: "Istirahat di markas, simpan barang, dan lihat pet-mu.", bg: "url('images/character/paperdoll.webp') right 84px center/auto 100% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" }
   ];
   var dashSlideIdx = 0, dashSlideTimer = null;
   function todayStr() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
@@ -1569,6 +1603,7 @@
     var slideText = document.querySelector(".dash-slide-text");
     slideText.classList.add("fade");
     setTimeout(function () {
+      $("dashSlide").style.background = sl.bg;
       $("dashSlideTitle").textContent = sl.title;
       $("dashSlideSub").textContent = sub;
       $("dashSlideBtn").textContent = btnText;
@@ -1643,7 +1678,6 @@
     saveGame(s);
     AudioMan.sfx("coin");
     renderDaily();
-    renderQuickUse();
     refreshHud();
     log("Bantuan Harian Hari " + day + " diklaim: " + r.text + ".");
   }
@@ -1691,14 +1725,7 @@
     $("btnProfile").addEventListener("click", openProfile);
     $("floatDash").addEventListener("click", openDashboard);
     $("floatDaily").addEventListener("click", openDaily);
-    $("floatCamp").addEventListener("click", openCamp);
-    $("floatProfile").addEventListener("click", openProfile);
-    $("floatMenu").addEventListener("click", goToMenu);
-    $("btnDashBack").addEventListener("click", openMap);
-    $("btnProfileBack").addEventListener("click", function () {
-      $("profile").classList.add("hidden");
-      if (profileReturn === "menu") { goToMenu(); } else { openMap(); }
-    });
+    bindMapTouch();
     $("dailyClose").addEventListener("click", function () { $("daily").classList.add("hidden"); });
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });

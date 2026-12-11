@@ -445,9 +445,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .menu-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .menu-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,7,3,0.5), transparent 42%, transparent 68%, rgba(10,7,3,0.5)), linear-gradient(0deg, rgba(10,7,3,0.7), transparent 34%); }
 .menu-logo-big { position: absolute; left: 18px; top: 12px; width: 230px; max-width: 34vw; height: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.85)); animation: panelIn 0.5s ease both; }
-.menu-actions { position: absolute; right: 22px; top: 46%; transform: translateY(-50%); width: 244px; max-width: 40vw; display: flex; flex-direction: column; gap: 10px; animation: panelIn 0.5s ease both; }
-.menu-actions button { padding: 14px 14px 14px 18px; font-size: 17px; font-weight: bold; letter-spacing: 1px; text-align: left; }
-.menu-settings { position: absolute; right: 22px; bottom: 12px; display: flex; gap: 6px; }
+.menu-actions { position: absolute; right: 22px; top: 40%; transform: translateY(-50%); width: 244px; max-width: 40vw; display: flex; flex-direction: column; gap: 8px; z-index: 2; animation: panelIn 0.5s ease both; }
+.menu-actions button { padding: 12px 12px 12px 16px; font-size: 16px; font-weight: bold; letter-spacing: 1px; text-align: left; }
+.menu-settings { position: absolute; right: 22px; bottom: 12px; display: flex; gap: 6px; z-index: 1; }
 .menu-settings .set-cell { min-height: 0; padding: 6px 8px; gap: 3px; background: rgba(28,20,10,0.82); }
 .menu-settings .set-cell span { font-size: 10px; }
 .menu-settings .set-cell b { font-size: 12px; }
@@ -460,3 +460,29 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .menu-actions button { padding: 10px 10px 10px 14px; font-size: 15px; }
   .menu-save-note { display: none; }
 }
+
+/* ===== v0.2.7: rapikan UI (tanpa tombol double, zoom cubit, bingkai karakter) ===== */
+.hud-right { margin-left: auto; }
+/* Bar XP tidak boleh membengkak di kolom flex */
+.dash-player .bar, .prof-char .bar { flex: none; }
+/* Avatar dashboard: ukuran pasti, foto utuh di dalam bingkai */
+.dash-avatar { width: 104px; height: 149px; aspect-ratio: auto; position: relative; flex-shrink: 0; }
+.dash-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* Profil: karakter besar mengisi kolom, badge menempel di bingkai */
+.prof-char-img { width: 100%; position: relative; }
+.prof-char-img img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
+.prof-level-badge { left: 8px; bottom: 8px; }
+.prof-char > b, .prof-xpbar, .prof-char > span { flex-shrink: 0; }
+/* Floating ringkas semi-transparan, ikon di atas label di bawah */
+.float-btn { flex-direction: column; gap: 2px; width: 64px; padding: 7px 4px; font-size: 9px; text-align: center; background: linear-gradient(180deg, rgba(90,70,38,0.88), rgba(51,38,16,0.88)); }
+/* Peta zoom cubit: dunia membesar, kotak POI + marker ukuran tetap */
+.map-wrap { touch-action: none; }
+#mapWorld { position: absolute; inset: 0; transform-origin: 0 0; }
+#mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#poiLayer { position: absolute; inset: 0; }
+.poi { padding: 3px 5px; font-size: 9px; max-width: 86px; transform: translate(-50%, -50%) scale(var(--invz, 1)); }
+.poi small { font-size: 8px; }
+#playerMarker { transform: translate(-50%, -50%) scale(var(--invz, 1)); }
+/* Slide dashboard berlatar gambar/tekstur */
+.dash-slide { background: linear-gradient(160deg, #3d2d18, #241a0c); }
+.dash-slide-text { background: rgba(10,8,4,0.74); padding: 8px 10px; border: 1px solid rgba(232,194,106,0.4); }
