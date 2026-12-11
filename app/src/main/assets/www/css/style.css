@@ -632,3 +632,52 @@ button {
 #charLevel { color: var(--ink-head); }
 #charXpText { color: var(--ink-dim); }
 #charStats { color: var(--ink); }
+
+/* ===== v0.2.10: perbaikan poles (tengah panel krem bersih, tombol kecil metal) ===== */
+/* Tengah panel: tekstur kertas Extinct Survival (equipment-bg) agar teks gelap terbaca; bingkai rivet tetap.
+   Tanpa 'fill' + repeat stretch: tidak ada lagi garis pembagi hasil tiling. */
+.menu-box, .dash-player, .camp-panel, .camp-side, .loot-side, .char-panel,
+.modal-box, .daily-box, .prof-stats, .prof-equip, .settings-box {
+  background: linear-gradient(rgba(255,246,220,0.15), rgba(255,246,220,0.15)), url('../images/panels/equipment-bg.webp') center/cover no-repeat;
+  border-image: url('../images/ui/panel-frame.webp') 48 / 16px stretch;
+}
+.bag-cell, .loot-cell {
+  background: linear-gradient(rgba(255,246,220,0.15), rgba(255,246,220,0.15)), url('../images/panels/equipment-bg.webp') center/cover no-repeat;
+  border-image: url('../images/ui/panel-frame.webp') 48 / 8px stretch;
+}
+#actionRow .actBtn, .combat-item-btn, #endTurnBtn {
+  background: linear-gradient(rgba(255,246,220,0.15), rgba(255,246,220,0.15)), url('../images/panels/equipment-bg.webp') center/cover no-repeat;
+  border-image: url('../images/ui/panel-frame.webp') 48 / 8px stretch;
+}
+#actionRow .actBtn.active { background: linear-gradient(165deg, #f6e8c4, #ecd7a8); }
+/* Bar perjalanan kembali gelap (teks terang) */
+.travel {
+  background: var(--bg-solid); border: none; border-top: 2px solid var(--border-color);
+  border-image: none; color: var(--text-primary);
+}
+.travel-info b { color: var(--gold); }
+.travel-meta { color: var(--text-dim); }
+/* Tombol kecil: metal gradasi bersih, plat hanya untuk tombol besar */
+.bottomnav button, .bag-cats button, .hud-right button, #btnBagBack, #btnLootBack,
+#btnCampBack, .bag-page button, .store-row button, .bag-cell button,
+.travel-actions button, .redeem-row button, #btnCancelLoot {
+  background: linear-gradient(180deg, #5a4626 0%, #43331a 55%, #332610 100%);
+  border: 2px solid #14100a; border-image: none;
+  box-shadow: inset 0 1px 0 rgba(255,235,190,0.35), inset 0 -2px 0 rgba(0,0,0,0.45), 0 2px 5px rgba(0,0,0,0.5);
+  color: var(--text-primary);
+}
+.bottomnav button.active, .bag-cats button.active {
+  background: linear-gradient(180deg, #ffb054, #d97a1e); color: #14100a; text-shadow: none;
+}
+#btnWalk:not(:disabled) { background: linear-gradient(180deg, #ffb054, #d97a1e); color: #14100a; text-shadow: none; }
+#btnEnter:not(:disabled), #btnTakeAll:not(:disabled) {
+  background: linear-gradient(180deg, #7ec850, #4a8f2a); color: #0e1a06; text-shadow: none; border-image: none;
+}
+#btnTakeAll { border: 2px solid #14100a; }
+/* Menu: tombol lebih ramping agar tidak menimpa pengaturan */
+.menu-actions { top: 31%; gap: 6px; }
+.menu-actions button { border-width: 10px; border-image-width: 10px 12px; padding: 7px 10px 7px 14px; font-size: 15px; }
+/* Label di panel lebih tegas */
+.settings-audio > span, .settings-redeem > span { color: var(--ink); font-weight: bold; }
+.daily-card .daily-day { color: var(--ink); }
+.loot-stats, .camp-panel p { color: #54401f; }
