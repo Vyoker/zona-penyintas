@@ -7,33 +7,113 @@
     { id: "asia", name: "Asia-Afrika", x: 34, y: 66, desc: "Jalan bersejarah di tengah kota. Toko-toko tua di sisinya masih menyimpan barang yang bisa dipakai.", rad: 0 },
     { id: "sate", name: "Gedung Sate", x: 66, y: 34, desc: "Gedung putih bermenara tusuk sate, kini jadi penanda arah dari kejauhan. Banyak yang mencari perlindungan di sekitarnya.", rad: 2 },
     { id: "pasar", name: "Pasar Baru", x: 72, y: 62, desc: "Pasar besar yang dulu ramai. Kios-kios roboh, tapi bahan makanan dan perlengkapan masih bisa ditemukan di sela puing.", rad: 1 },
-    { id: "stasiun", name: "Stasiun Bandung", x: 28, y: 30, desc: "Stasiun kereta yang berhenti beroperasi. Gerbong kosong jadi tempat berteduh saat hujan.", rad: 2 }
+    { id: "stasiun", name: "Stasiun Bandung", x: 28, y: 30, desc: "Stasiun kereta yang berhenti beroperasi. Gerbong kosong jadi tempat berteduh saat hujan.", rad: 2 },
+    { id: "spbu", name: "SPBU Pasirkaliki", x: 23, y: 38, desc: "Pom bensin di jalan Pasirkaliki. Tangki bawah tanahnya kadang masih menyimpan bensin, tapi baunya menyengat.", rad: 1 },
+    { id: "apotek", name: "Apotek Asia-Afrika", x: 42, y: 76, desc: "Apotek tua di jalan Asia-Afrika. Rak obatnya berantakan, tapi perban dan obat masih bisa ditemukan.", rad: 1 },
+    { id: "bunker", name: "Bunker Inti Pertahanan", x: 74, y: 43, desc: "Bunker pertahanan yang terkunci rapat. Di dalamnya tersimpan perlengkapan militer — dan radiasi yang lebih tinggi.", rad: 3 },
+    { id: "hutan", name: "Hutan Lembang", x: 48, y: 11, desc: "Hutan pinus di utara Bandung. Kayu dan tanaman obat melimpah, tapi binatang liar juga berkeliaran.", rad: 0 },
+    { id: "terminal", name: "Terminal Cicaheum", x: 83, y: 51, desc: "Terminal bus timur Bandung. Bus-bus mangkrak jadi tempat berlindung para penyintas yang lewat.", rad: 1 }
   ];
   var ITEMS = {
-    canned_food_01: { name: "Makanan Kaleng", icon: "canned_food.webp", type: "consumable", effect: { hunger: 25 }, desc: "Kaleng tua tanpa label, tapi masih layak dimakan." },
-    water_bottle_01: { name: "Botol Air Bersih", icon: "water_bottle.webp", type: "consumable", effect: { thirst: 30 }, desc: "Air hasil saringan, masih bersih diminum." },
-    energy_drink_01: { name: "Minuman Energi", icon: "energy_drink.webp", type: "consumable", effect: { energy: 20 }, desc: "Minuman berenergi dari reruntuhan minimarket lama." },
-    bandage_01: { name: "Perban", icon: "bandage.webp", type: "consumable", effect: { health: 15 }, desc: "Perban bekas yang masih bersih, untuk luka ringan." },
-    first_aid_kit_01: { name: "Kit P3K", icon: "first_aid_kit.webp", type: "consumable", effect: { health: 40 }, desc: "Kotak P3K lengkap yang jarang ditemukan utuh." },
-    herbal_poultice: { name: "Tapal Herbal", icon: "herbal_poultice.webp", type: "consumable", effect: { health: 40 }, desc: "Ramuan herbal yang ditempelkan ke luka." },
-    field_ration: { name: "Ransum Lapangan", icon: "field_ration.webp", type: "consumable", effect: { hunger: 40, thirst: 10 }, desc: "Paket makanan kaleng dan air untuk perjalanan jauh." },
-    hunter_stew: { name: "Semur Pemburu", icon: "hunter_stew.webp", type: "consumable", effect: { hunger: 60, health: 20 }, desc: "Semur kental racikan pemburu rimba." },
-    sturdy_bandage: { name: "Perban Kuat", icon: "sturdy_bandage.webp", type: "consumable", effect: { health: 30 }, desc: "Perban yang diperkuat lapisan herbal." },
-    machete_01: { name: "Parang Tua", icon: "machete.webp", type: "weapon", effect: { damage: 15 }, desc: "Parang berkarat tapi masih tajam." },
+    machete_01: { name: "Parang Tua", icon: "machete.webp", type: "weapon", effect: {"damage": 15}, desc: "Parang berkarat tapi masih tajam. Senjata andalan di hutan Kalimantan." },
+    rusty_knife_01: { name: "Pisau Dapur Berkarat", icon: "rusty_knife.webp", type: "weapon", effect: {"damage": 8}, desc: "Pisau dapur biasa yang sudah berkarat. Lebih baik daripada tangan kosong." },
+    canned_food_01: { name: "Makanan Kaleng", icon: "canned_food.webp", type: "consumable", effect: {"hunger": 25}, desc: "Kaleng tua tanpa label, tapi masih layak dimakan." },
+    water_bottle_01: { name: "Botol Air Bersih", icon: "water_bottle.webp", type: "consumable", effect: {"thirst": 30}, desc: "Air hasil saringan dari stasiun pemurnian Surabaya Stronghold." },
+    energy_drink_01: { name: "Minuman Energi", icon: "energy_drink.webp", type: "consumable", effect: {"energy": 20}, desc: "Minuman berenergi langka, hasil temuan dari reruntuhan minimarket lama." },
+    bandage_01: { name: "Perban", icon: "bandage.webp", type: "consumable", effect: {"health": 15}, desc: "Perban bekas yang masih bersih, cukup untuk menutup luka ringan." },
+    first_aid_kit_01: { name: "Kit P3K", icon: "first_aid_kit.webp", type: "consumable", effect: {"health": 40}, desc: "Kotak P3K lengkap yang jarang ditemukan utuh. Menyembuhkan luka cukup parah." },
     scrap_metal: { name: "Besi Rongsokan", icon: "scrap_metal.webp", type: "material", effect: {}, desc: "Bahan dasar crafting untuk senjata dan perlengkapan." },
-    stone: { name: "Batu", icon: "stone.webp", type: "material", effect: {}, desc: "Batu keras, bahan dasar perkakas sederhana." },
-    wood_plank: { name: "Kayu", icon: "wood_plank.webp", type: "material", effect: {}, desc: "Potongan kayu dari reruntuhan." },
-    rope: { name: "Tali", icon: "rope.webp", type: "material", effect: {}, desc: "Tali kuat, berguna untuk crafting." },
+    stone: { name: "Batu", icon: "stone.webp", type: "material", effect: {}, desc: "Batu keras, bahan dasar untuk perkakas sederhana." },
+    wood_plank: { name: "Kayu", icon: "wood_plank.webp", type: "material", effect: {}, desc: "Potongan kayu dari reruntuhan atau hutan." },
+    rope: { name: "Tali", icon: "rope.webp", type: "material", effect: {}, desc: "Tali kuat, berguna untuk crafting dan perangkap." },
     herbs: { name: "Tanaman Obat", icon: "herbs.webp", type: "material", effect: {}, desc: "Tanaman liar yang bisa diramu jadi obat." },
-    bone: { name: "Tulang", icon: "bone.webp", type: "material", effect: {}, desc: "Tulang hewan buruan, bisa diolah jadi perkakas." },
-    spare_parts: { name: "Suku Cadang", icon: "spare_parts.webp", type: "material", effect: {}, desc: "Komponen bekas, berguna untuk crafting lanjutan." }
+    spare_parts: { name: "Suku Cadang", icon: "spare_parts.webp", type: "material", effect: {}, desc: "Komponen elektronik/mekanik bekas, berguna untuk crafting lanjutan." },
+    ragged_hat: { name: "Topi Lusuh", icon: "ragged_hat.webp", type: "armor", effect: {"defense": 3}, desc: "Topi kumal yang masih bisa melindungi kepala dari terik dan debu." },
+    scrap_helmet: { name: "Helm Rongsokan", icon: "scrap_helmet.webp", type: "armor", effect: {"defense": 8}, desc: "Helm proyek lama yang dimodifikasi seadanya, lumayan menahan benturan." },
+    torn_jacket: { name: "Jaket Compang-camping", icon: "torn_jacket.webp", type: "armor", effect: {"defense": 4}, desc: "Jaket bolong di beberapa tempat, tapi masih menahan gesekan." },
+    leather_vest: { name: "Rompi Kulit", icon: "leather_vest.webp", type: "armor", effect: {"defense": 15}, desc: "Rompi kulit tebal, peninggalan pemburu Kalimantan Wilds." },
+    ripped_pants: { name: "Celana Robek", icon: "ripped_pants.webp", type: "armor", effect: {"defense": 3}, desc: "Celana lapangan yang sudah robek di beberapa sisi, masih layak pakai." },
+    tin_shield: { name: "Perisai Seng", icon: "tin_shield.webp", type: "armor", effect: {"defense": 25}, desc: "Lempengan seng yang dibentuk jadi perisai darurat." },
+    fang_necklace: { name: "Kalung Taring", icon: "fang_necklace.webp", type: "armor", effect: {"defense": 10}, desc: "Kalung dari taring hewan buruan, dipercaya membawa keberuntungan kecil." },
+    bone: { name: "Tulang", icon: "bone.webp", type: "material", effect: {}, desc: "Tulang hewan buruan. Bisa dijual atau diolah jadi perkakas sederhana." },
+    dog_fang: { name: "Taring Anjing", icon: "dog_fang.webp", type: "material", effect: {}, desc: "Taring tajam dari anjing liar hasil buruan." },
+    wolf_fang: { name: "Taring Serigala", icon: "wolf_fang.webp", type: "material", effect: {}, desc: "Taring serigala yang kuat, lebih bernilai daripada taring anjing biasa." },
+    wolf_fur: { name: "Bulu Serigala", icon: "wolf_fur.webp", type: "material", effect: {}, desc: "Bulu tebal serigala, bisa diolah jadi pelapis pakaian penahan dingin." },
+    bear_fur: { name: "Bulu Beruang", icon: "bear_fur.webp", type: "material", effect: {}, desc: "Bulu beruang tebal, sulit didapat karena beruang jarang ditemui dan berbahaya diburu." },
+    snake_skin: { name: "Kulit Ular", icon: "snake_skin.webp", type: "material", effect: {}, desc: "Kulit ular yang kuat dan lentur, bahan baku aksesoris dan armor ringan." },
+    snake_venom: { name: "Bisa Ular", icon: "snake_venom.webp", type: "material", effect: {}, desc: "Bisa ular yang diambil dengan hati-hati. Berharga untuk crafting obat maupun dijual ke kolektor." },
+    bluetiger_claw_dagger: { name: "Cakar Harimau Biru", icon: "bluetiger_claw_dagger.webp", type: "weapon", effect: {"damage": 35}, desc: "Belati kembar berbentuk cakar, ditempa khusus anggota Blue Tiger. Gerakannya secepat terkaman di air." },
+    bluetiger_scale_armor: { name: "Zirah Sisik Air", icon: "bluetiger_scale_armor.webp", type: "armor", effect: {"defense": 40}, desc: "Zirah bersisik yang meniru kulit hewan air, ringan tapi menyerap benturan dengan baik." },
+    bluetiger_fang_charm: { name: "Taring Harimau Biru", icon: "bluetiger_fang_charm.webp", type: "armor", effect: {"defense": 15}, desc: "Jimat dari taring harimau biru legendaris, dipercaya memberi insting pemburu sejati." },
+    mojang_light_blade: { name: "Pedang Cahaya Mojang", icon: "mojang_light_blade.webp", type: "weapon", effect: {"damage": 25}, desc: "Pedang seimbang tanpa keberpihakan elemen, ditempa dengan filosofi Mojang Beauty tentang harmoni." },
+    mojang_balance_robe: { name: "Jubah Keseimbangan", icon: "mojang_balance_robe.webp", type: "armor", effect: {"defense": 30}, desc: "Jubah yang ditenun dari berbagai bahan berbeda, melambangkan penerimaan segala jalan hidup." },
+    mojang_gem_pendant: { name: "Permata Mojang", icon: "mojang_gem_pendant.webp", type: "armor", effect: {"defense": 10}, desc: "Permata warna-warni yang tidak terikat satu elemen, pusaka utama Mojang Beauty." },
+    seafire_ember_machete: { name: "Golok Bara Api", icon: "seafire_ember_machete.webp", type: "weapon", effect: {"damage": 38}, desc: "Golok yang matanya selalu terlihat membara, ditempa di tungku Seafire dengan panas ekstrem." },
+    seafire_magma_armor: { name: "Baju Zirah Magma", icon: "seafire_magma_armor.webp", type: "armor", effect: {"defense": 45}, desc: "Zirah bermotif retakan magma, dipakai anggota inti Seafire sebagai simbol kebangkitan dari abu." },
+    seafire_ember_pendant: { name: "Liontin Ember", icon: "seafire_ember_pendant.webp", type: "armor", effect: {"defense": 15}, desc: "Liontin berisi bara yang tak pernah padam, pusaka tertinggi faksi Seafire." },
+    vikingbonex_war_axe: { name: "Kapak Viking Bonex", icon: "vikingbonex_war_axe.webp", type: "weapon", effect: {"damage": 45}, desc: "Kapak perang berat khas Viking Bonex, mengandalkan tenaga mentah dibanding kecepatan." },
+    vikingbonex_steel_armor: { name: "Zirah Baja Viking", icon: "vikingbonex_steel_armor.webp", type: "armor", effect: {"defense": 45}, desc: "Zirah baja tebal yang jadi identitas Viking Bonex, mengutamakan pertahanan di atas segalanya." },
+    vikingbonex_power_bracer: { name: "Gelang Kekuatan Bonex", icon: "vikingbonex_power_bracer.webp", type: "armor", effect: {"defense": 15}, desc: "Gelang besi berat yang dipercaya menambah tenaga pemakainya, diwariskan turun-temurun di Viking Bonex." },
+    whiteghost_pure_dagger: { name: "Belati Murni", icon: "whiteghost_pure_dagger.webp", type: "weapon", effect: {"damage": 35}, desc: "Belati putih bersih tanpa noda karat, dijaga ketat oleh anggota White Ghost." },
+    whiteghost_sacred_robe: { name: "Jubah Putih Suci", icon: "whiteghost_sacred_robe.webp", type: "armor", effect: {"defense": 25}, desc: "Jubah putih yang selalu terlihat bersih meski dipakai bertarung, simbol kemurnian White Ghost." },
+    whiteghost_purity_necklace: { name: "Kalung Kemurnian", icon: "whiteghost_purity_necklace.webp", type: "armor", effect: {"defense": 10}, desc: "Kalung pusaka White Ghost, dipercaya menjaga pemakainya tetap murni dari pengaruh buruk dunia luar." },
+    pass_mythic_blade: { name: "Pisau Elite Pass", icon: "elite_parang.jpg", type: "weapon", effect: {"damage": 50}, desc: "Senjata puncak Elite Pass, cuma didapat pemain yang menuntaskan jalur premium sampai level maksimal." },
+    pass_mythic_armor: { name: "Zirah Elite Pass", icon: "elite_armor.jpg", type: "armor", effect: {"defense": 50}, desc: "Zirah eksklusif Elite Pass, lambang pemain yang benar-benar menuntaskan seluruh jalur premium." },
+    stone_axe: { name: "Kapak Batu", icon: "stone_axe.webp", type: "weapon", effect: {"damage": 10}, desc: "Kapak primitif dari batu asah dan gagang kayu. Kasar, tapi cukup untuk membelah kayu dan tengkorak." },
+    bone_dagger: { name: "Belati Tulang", icon: "bone_dagger.webp", type: "weapon", effect: {"damage": 18}, desc: "Belati yang diasah dari tulang paha binatang buas. Ringan, senyap, dan mematikan." },
+    wolf_fang_blade: { name: "Pisau Taring Serigala", icon: "wolf_fang_blade.webp", type: "weapon", effect: {"damage": 22}, desc: "Taring serigala liar yang dirangkai jadi pisau. Setiap goresannya membawa dendam rimba." },
+    scrap_sword: { name: "Pedang Besi Tua", icon: "scrap_sword.webp", type: "weapon", effect: {"damage": 20}, desc: "Pedang tempaan darurat dari besi rongsokan. Berat, tapi ayunannya menghancurkan." },
+    venom_dagger: { name: "Belati Bisa Ular", icon: "venom_dagger.webp", type: "weapon", effect: {"damage": 30}, desc: "Bilah logam tempa beralur bisa ular. Luka kecil darinya bisa jadi luka terakhir." },
+    reinforced_machete: { name: "Parang Baja Tempa", icon: "reinforced_machete.webp", type: "weapon", effect: {"damage": 33}, desc: "Parang yang ditempa ulang dari logam tempa pilihan. Senjata andalan para penyintas veteran." },
+    bone_chestguard: { name: "Pelindung Dada Tulang", icon: "bone_chestguard.webp", type: "armor", effect: {"defense": 12}, desc: "Rangkaian tulang yang diikat tali, melindungi dada dari cakaran dan tusukan." },
+    wolf_fur_cloak: { name: "Jubah Bulu Serigala", icon: "wolf_fur_cloak.webp", type: "armor", effect: {"defense": 14}, desc: "Jubah hangat dari bulu serigala. Melindungi dari dingin malam dan gigitan binatang." },
+    scrap_greaves: { name: "Pelindung Kaki Seng", icon: "scrap_greaves.webp", type: "armor", effect: {"defense": 10}, desc: "Lempengan seng yang dibentuk melindungi kaki. Berisik, tapi menyelamatkan nyawa." },
+    snakeskin_grips: { name: "Sarung Tangan Kulit Ular", icon: "snakeskin_grips.webp", type: "armor", effect: {"defense": 14}, desc: "Sarung tangan dari kulit samak bermotif ular. Cengkeraman mantap, perlindungan solid." },
+    reinforced_helmet: { name: "Helm Baja Tempa", icon: "reinforced_helmet.webp", type: "armor", effect: {"defense": 18}, desc: "Helm tempur dari logam tempa. Satu-satunya yang berdiri antara kepalamu dan pentungan bandit." },
+    bear_fur_armor: { name: "Zirah Bulu Beruang", icon: "bear_fur_armor.webp", type: "armor", effect: {"defense": 22}, desc: "Zirah tebal dari bulu beruang madu berlapis kulit samak. Hangat dan nyaris tak tertembus." },
+    riot_shield: { name: "Perisai Anti Huru-Hara", icon: "riot_shield.webp", type: "armor", effect: {"defense": 35}, desc: "Perisai polisi yang dipulung dari reruntuhan. Dinding berjalan bagi pemiliknya." },
+    herbal_poultice: { name: "Tapal Herbal", icon: "herbal_poultice.webp", type: "consumable", effect: {"health": 40}, desc: "Ramuan herbal yang ditumbuk dan ditempelkan ke luka. Menyembuhkan lebih cepat dari perban biasa." },
+    venom_antidote: { name: "Penawar Bisa", icon: "venom_antidote.webp", type: "consumable", effect: {"health": 25}, desc: "Cairan pahit dari racikan bisa ular dan herbal. Menetralkan racun dan menenangkan saraf." },
+    field_ration: { name: "Ransum Lapangan", icon: "field_ration.webp", type: "consumable", effect: {"hunger": 40, "thirst": 10}, desc: "Paket makanan kaleng dan air yang dikemas ulang untuk perjalanan jauh." },
+    sturdy_bandage: { name: "Perban Kuat", icon: "sturdy_bandage.webp", type: "consumable", effect: {"health": 30}, desc: "Perban biasa yang diperkuat lapisan herbal. Menutup luka dalam sekalipun." },
+    hunter_stew: { name: "Semur Pemburu", icon: "hunter_stew.webp", type: "consumable", effect: {"hunger": 60, "health": 20}, desc: "Semur kental racikan pemburu rimba. Mengenyangkan dan memulihkan tenaga yang terkuras." },
+    refined_metal: { name: "Logam Tempa", icon: "refined_metal.webp", type: "material", effect: {}, desc: "Besi rongsokan yang dilebur dan ditempa ulang. Bahan dasar peralatan kelas atas." },
+    treated_leather: { name: "Kulit Samak", icon: "treated_leather.webp", type: "material", effect: {}, desc: "Kulit yang disamak dengan ramuan herbal. Lentur, kuat, dan tahan air." },
+    bluetiger_vortex_spear: { name: "Tombak Pusaran Air", icon: "bluetiger_vortex_spear.webp", type: "weapon", effect: {"damage": 50}, desc: "Tombak pusaka Blue Tiger yang berputar seperti pusaran air saat diayunkan. Hanya untuk anggota rank Elite ke atas." },
+    bluetiger_king_crown: { name: "Mahkota Raja Harimau", icon: "bluetiger_king_crown.webp", type: "armor", effect: {"defense": 30}, desc: "Mahkota dari taring harimau purba. Legenda Blue Tiger mengatakan pemakainya mewarisi insting sang raja rimba." },
+    mojang_harmony_blade: { name: "Pedang Harmoni", icon: "mojang_harmony_blade.webp", type: "weapon", effect: {"damage": 48}, desc: "Pedang seimbang sempurna dari Mojang Beauty. Tidak berat di tangan, tidak ringan di medan perang." },
+    mojang_woven_greaves: { name: "Pelindung Tenun Mojang", icon: "mojang_woven_greaves.webp", type: "armor", effect: {"defense": 25}, desc: "Pelindung kaki dari tenunan legendaris Mojang Beauty, ditenun selama seratus hari oleh para penenun terbaik faksi." },
+    seafire_flame_sword: { name: "Pedang Api Menyala", icon: "seafire_flame_sword.webp", type: "weapon", effect: {"damage": 55}, desc: "Bilahnya membara seperti api yang membakar dunia lama. Warisan para pembakar pertama Seafire." },
+    seafire_eternal_helm: { name: "Helm Api Abadi", icon: "seafire_eternal_helm.webp", type: "armor", effect: {"defense": 32}, desc: "Helm yang ditempa di bara abadi Seafire. Konon apinya tidak pernah padam sejak hari The Great Collapse." },
+    vikingbonex_giant_axe: { name: "Kapak Raksasa Bonex", icon: "vikingbonex_giant_axe.webp", type: "weapon", effect: {"damage": 60}, desc: "Kapak perang seukuran manusia kecil. Hanya yang terkuat di Viking Bonex yang sanggup mengayunkannya." },
+    vikingbonex_giant_belt: { name: "Sabuk Raksasa Bonex", icon: "vikingbonex_giant_belt.webp", type: "armor", effect: {"defense": 30}, desc: "Sabuk perang dari kulit dan tulang raksasa rimba. Simbol kekuatan tertinggi di Viking Bonex." },
+    whiteghost_phantom_dagger: { name: "Belati Hantu Putih", icon: "whiteghost_phantom_dagger.webp", type: "weapon", effect: {"damage": 52}, desc: "Belati yang bergerak tanpa suara, seperti hantu yang menembus kabut. Senjata para pembersih White Ghost." },
+    whiteghost_sacred_mask: { name: "Topeng Hantu Suci", icon: "whiteghost_sacred_mask.webp", type: "armor", effect: {"defense": 28}, desc: "Topeng putih tanpa cela milik penjaga tertinggi White Ghost. Di baliknya, tidak ada yang tahu wajah aslinya." },
+    homemade_pistol: { name: "Homemade Pistol", icon: "homemade_pistol.webp", type: "weapon", effect: {"damage": 25}, desc: "Pistol rakitan dari pipa besi dan kayu. Kasar dan keras kepala, tapi tembakannya bicara lantang di jarak dekat." },
+    homemade_shotgun: { name: "Homemade Shotgun", icon: "homemade_shotgun.webp", type: "weapon", effect: {"damage": 35}, desc: "Shotgun laras ganda rakitan. Semburannya menyapu bersih masalah yang berani mendekat." },
+    homemade_rifle: { name: "Homemade Rifle", icon: "homemade_rifle.webp", type: "weapon", effect: {"damage": 50}, desc: "Rifle baut rakitan berbalut tali. Jangkauannya jauh untuk ukuran senjata bengkel darurat." },
+    homemade_sniper: { name: "Homemade Sniper", icon: "homemade_sniper.webp", type: "weapon", effect: {"damage": 90}, desc: "Rifle jarak jauh rakitan dengan bidikan teleskopik. Satu peluru, satu keputusan." },
+    factory_pistol: { name: "Pistol Pabrikan", icon: "factory_pistol.webp", type: "weapon", effect: {"damage": 50}, desc: "Pistol semi-otomatis buatan pabrik. Presisi dan keandalan yang tidak dimiliki senjata rakitan." },
+    factory_shotgun: { name: "Shotgun Pabrikan", icon: "factory_shotgun.webp", type: "weapon", effect: {"damage": 70}, desc: "Shotgun bawah-atas buatan pabrik dengan popor poles. Daya hancur jarak dekat kelas militer." },
+    factory_rifle: { name: "Rifle Pabrikan", icon: "factory_rifle.webp", type: "weapon", effect: {"damage": 100}, desc: "Rifle serbu buatan pabrik dengan perabot kayu oranye. Mesin perang yang terawat dan mematikan." },
+    factory_sniper: { name: "Sniper Pabrikan", icon: "factory_sniper.webp", type: "weapon", effect: {"damage": 180}, desc: "Rifle penembak runduk buatan pabrik berteropong. Senjata pamungkas: hampir tak ada yang selamat dari satu tembakannya." },
+    ammo_9mm: { name: "9mm Ammo", icon: "peluru_rakitan.webp", type: "material", effect: {}, desc: "Ammo 9mm rakitan untuk pistol. Satu kali racik menghasilkan 5 butir." },
+    ammo_556: { name: "5.56mm Ammo", icon: "peluru_rakitan.webp", type: "material", effect: {}, desc: "Ammo 5.56mm rakitan untuk rifle. Satu kali racik menghasilkan 5 butir." },
+    ammo_762: { name: "7.62mm Ammo", icon: "peluru_rakitan.webp", type: "material", effect: {}, desc: "Ammo 7.62mm rakitan untuk sniper. Satu kali racik menghasilkan 5 butir." },
+    ammo_12gauge: { name: "12 Gauge Ammo", icon: "selongsong_rakitan.webp", type: "material", effect: {}, desc: "Ammo 12 gauge rakitan untuk shotgun. Satu kali racik menghasilkan 3 butir." },
+    karhutla_fire_axe: { name: "Kapak Karhutla Api", icon: "karhutla_fire_axe.webp", type: "weapon", effect: {"damage": 50}, desc: "Kapak yang ditempa dari bara karhutla yang berhasil dipadamkan di Kalimantan. Hanya diberikan kepada yang menyelesaikan event karhutla sampai akhir, tidak dijual dan tidak bisa diracik." },
   };
   var LOOT_TABLES = {
-    alun: [["canned_food_01", 20], ["water_bottle_01", 20], ["herbs", 25], ["wood_plank", 20], ["bandage_01", 15], ["stone", 15]],
-    asia: [["scrap_metal", 30], ["rope", 20], ["water_bottle_01", 15], ["bandage_01", 10], ["machete_01", 5], ["spare_parts", 15]],
-    sate: [["first_aid_kit_01", 10], ["herbal_poultice", 15], ["herbs", 25], ["energy_drink_01", 15], ["sturdy_bandage", 15], ["bandage_01", 20]],
-    pasar: [["canned_food_01", 30], ["water_bottle_01", 20], ["field_ration", 15], ["hunter_stew", 5], ["energy_drink_01", 10], ["scrap_metal", 10]],
-    stasiun: [["wood_plank", 30], ["stone", 25], ["scrap_metal", 20], ["rope", 15], ["bone", 10], ["spare_parts", 10]]
+    alun: [["canned_food_01", 20], ["water_bottle_01", 20], ["herbs", 25], ["wood_plank", 20], ["bandage_01", 15], ["stone", 15], ["ragged_hat", 8], ["torn_jacket", 6]],
+    asia: [["scrap_metal", 30], ["rope", 20], ["water_bottle_01", 15], ["bandage_01", 10], ["machete_01", 5], ["spare_parts", 15], ["rusty_knife_01", 5], ["scrap_helmet", 5]],
+    sate: [["first_aid_kit_01", 10], ["herbal_poultice", 15], ["herbs", 25], ["energy_drink_01", 15], ["sturdy_bandage", 15], ["bandage_01", 20], ["wolf_fur_cloak", 5], ["fang_necklace", 5]],
+    pasar: [["canned_food_01", 30], ["water_bottle_01", 20], ["field_ration", 15], ["hunter_stew", 5], ["energy_drink_01", 10], ["scrap_metal", 10], ["scrap_sword", 4], ["ripped_pants", 8], ["leather_vest", 4]],
+    stasiun: [["wood_plank", 30], ["stone", 25], ["scrap_metal", 20], ["rope", 15], ["bone", 10], ["spare_parts", 10], ["stone_axe", 5], ["bone_chestguard", 4]],
+    spbu: [["scrap_metal", 25], ["spare_parts", 20], ["rope", 15], ["wood_plank", 15], ["energy_drink_01", 10], ["ragged_hat", 10], ["stone", 10]],
+    apotek: [["bandage_01", 20], ["first_aid_kit_01", 10], ["herbal_poultice", 15], ["sturdy_bandage", 15], ["venom_antidote", 10], ["herbs", 20], ["water_bottle_01", 10]],
+    bunker: [["reinforced_machete", 5], ["bone_dagger", 10], ["scrap_helmet", 10], ["leather_vest", 8], ["tin_shield", 8], ["first_aid_kit_01", 10], ["scrap_metal", 20], ["spare_parts", 15]],
+    hutan: [["wood_plank", 25], ["herbs", 20], ["bone", 15], ["wolf_fur", 10], ["bear_fur", 5], ["stone", 15], ["canned_food_01", 10]],
+    terminal: [["canned_food_01", 20], ["water_bottle_01", 20], ["scrap_metal", 20], ["rope", 15], ["field_ration", 10], ["energy_drink_01", 10], ["torn_jacket", 5]]
   };
   var tips = [
     "Air bersih lebih berharga dari peluru saat haus menyerang.",
@@ -158,12 +238,14 @@
   var bagCat = "all";
   var bagPage = 0;
   var bagReturn = "map";
+  /* Kategori tas berbasis tipe item (bukan daftar id), supaya 87 item
+     ES langsung masuk kategori yang benar. */
   var CATS = {
     all: function () { return true; },
-    food: function (id) { return ["canned_food_01", "water_bottle_01", "energy_drink_01", "field_ration", "hunter_stew"].indexOf(id) >= 0; },
-    med: function (id) { return ["bandage_01", "first_aid_kit_01", "herbal_poultice", "sturdy_bandage", "herbs"].indexOf(id) >= 0; },
-    gear: function (id) { return ["machete_01", "rope"].indexOf(id) >= 0; },
-    mat: function (id) { return ["scrap_metal", "stone", "wood_plank", "bone", "spare_parts"].indexOf(id) >= 0; }
+    food: function (id) { var it = ITEMS[id]; return it && it.type === "consumable" && (it.effect.hunger || it.effect.thirst || it.effect.energy); },
+    med: function (id) { var it = ITEMS[id]; return it && ((it.type === "consumable" && it.effect.health) || id === "herbs"); },
+    gear: function (id) { var it = ITEMS[id]; return it && (it.type === "weapon" || it.type === "armor"); },
+    mat: function (id) { var it = ITEMS[id]; return it && it.type === "material"; }
   };
 
   function $(id) { return document.getElementById(id); }
@@ -177,7 +259,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {} };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, armor: null }, campStorage: {}, pet: { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, premium: { pet: false }, lastDaily: null };
   }
   function loadSave() {
     var s = null;
@@ -185,6 +267,23 @@
     if (!s) { return null; }
     var d = defaultSave();
     for (var k in d) { if (s[k] === undefined) { s[k] = d[k]; } }
+    /* Migrasi v0.2.3 (ala ES: senjata masuk battle dari slot equip):
+       save lama belum punya equipment — buat slotnya, dan kalau sudah
+       punya parang di tas, langsung dipasang supaya battle tidak
+       kehilangan senjata. Save baru yang sengaja melepas senjata
+       (weapon null) tidak dipasang ulang. */
+    if (!s.equipment) {
+      s.equipment = { weapon: null, armor: null };
+      if (s.inventory && s.inventory.machete_01) { s.equipment.weapon = "machete_01"; }
+    }
+    if (s.equipment.armor === undefined) { s.equipment.armor = null; }
+    if (s.lastDaily === undefined) { s.lastDaily = null; }
+    /* Migrasi v0.2.4 (Fase 5: camp + pet): simpanan camp, data pet,
+       dan flag premium. Pet TERKUNCI secara default — buka kunci
+       lewat Play Store nanti (keputusan Alfi, 11 Des 2026). */
+    if (s.campStorage === undefined) { s.campStorage = {}; }
+    if (!s.pet) { s.pet = { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }; }
+    if (!s.premium) { s.premium = { pet: false }; }
     return s;
   }
   function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -242,11 +341,23 @@
     $("bagCount").textContent = invCount(s) + " barang";
     $("bagWeight").textContent = "Tas: " + invCount(s) + " barang";
   }
+  /* Marker karakter di peta: mockup karakter ber-armor bila ada file
+     mockup-nya; kalau tidak ada, pakai karakter default (paperdoll). */
+  function playerMarkerImage() {
+    var s = loadSave();
+    if (s && s.equipment && s.equipment.armor) {
+      var it = ITEMS[s.equipment.armor];
+      if (it && it.mockup) { return "images/character/" + it.mockup; }
+    }
+    return "images/character/paperdoll.webp";
+  }
   function placePlayer() {
     var s = loadSave(); if (!s) { return; }
     var p = poiById(s.poi);
     $("playerMarker").style.left = p.x + "%";
     $("playerMarker").style.top = p.y + "%";
+    var img = $("playerMarkerImg");
+    if (img) { img.src = playerMarkerImage(); }
   }
   function renderPois() {
     var s = loadSave(); if (!s) { return; }
@@ -289,6 +400,7 @@
     if (e.health) { parts.push("HP +" + e.health); }
     if (e.energy) { parts.push("Energi +" + e.energy); }
     if (e.damage) { parts.push("Damage " + e.damage); }
+    if (e.defense) { parts.push("DEF +" + e.defense); }
     return parts.join(", ");
   }
   function openBag(from) {
@@ -297,7 +409,9 @@
     $("map").classList.add("hidden");
     $("loot").classList.add("hidden");
     $("menu").classList.add("hidden");
+    $("camp").classList.add("hidden");
     $("bag").classList.remove("hidden");
+    stopDashSlides();
     bagPage = 0;
     renderBag();
     refreshHud();
@@ -318,10 +432,20 @@
       (function (id) {
         var it = ITEMS[id];
         var canUse = it.type === "consumable";
+        var isWeapon = it.type === "weapon";
+        var isFirearm = isWeapon && FIREARMS[id];
+        var isArmor = it.type === "armor";
+        var isEquipped = (isWeapon && s.equipment && s.equipment.weapon === id) || (isArmor && s.equipment && s.equipment.armor === id);
         var cell = document.createElement("div");
         cell.className = "bag-cell";
-        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span><br><button type="button"' + (canUse ? "" : " disabled") + '>' + (canUse ? "Pakai" : "Simpan") + "</button>";
-        cell.querySelector("button").addEventListener("click", function () { useItem(id); });
+        var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
+        if (isFirearm) { label = "Simpan"; }
+        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + (isEquipped ? " • Terpasang" : "") + (isFirearm ? " • butuh amunisi" : "") + '</span><br><button type="button"' + ((canUse || (isWeapon && !isFirearm) || isArmor) ? "" : " disabled") + '>' + label + "</button>";
+        cell.querySelector("button").addEventListener("click", function () {
+          if (isWeapon) { toggleEquipWeapon(id); }
+          else if (isArmor) { toggleEquipArmor(id); }
+          else { useItem(id); }
+        });
         grid.appendChild(cell);
       })(keys[i]);
     }
@@ -332,6 +456,27 @@
     for (var j = 0; j < btns.length; j++) {
       btns[j].classList.toggle("active", btns[j].getAttribute("data-cat") === bagCat);
     }
+  }
+  /* Slot senjata ala ES (p.equipment.weapon): hanya senjata yang
+     terpasang yang masuk battle. Ketuk lagi untuk melepas. */
+  function toggleEquipWeapon(id) {
+    var s = loadSave(); if (!s || !s.inventory[id]) { return; }
+    if (!s.equipment) { s.equipment = { weapon: null, armor: null }; }
+    s.equipment.weapon = (s.equipment.weapon === id) ? null : id;
+    saveGame(s);
+    AudioMan.sfx("click");
+    log(s.equipment.weapon ? ITEMS[id].name + " terpasang." : ITEMS[id].name + " dilepas.");
+    if (!$("bag").classList.contains("hidden")) { renderBag(); }
+  }
+  function toggleEquipArmor(id) {
+    var s = loadSave(); if (!s || !s.inventory[id]) { return; }
+    if (!s.equipment) { s.equipment = { weapon: null, armor: null }; }
+    s.equipment.armor = (s.equipment.armor === id) ? null : id;
+    saveGame(s);
+    AudioMan.sfx("click");
+    log(s.equipment.armor ? ITEMS[id].name + " terpasang." : ITEMS[id].name + " dilepas.");
+    if (!$("bag").classList.contains("hidden")) { renderBag(); }
+    placePlayer();
   }
   function useItem(id) {
     var s = loadSave(); if (!s || !s.inventory[id]) { return; }
@@ -401,8 +546,100 @@
     $("map").classList.add("hidden");
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
+    $("camp").classList.add("hidden");
     $("menu").classList.remove("hidden");
     refreshContinue();
+    renderDashboard();
+    startDashSlides();
+  }
+
+  /* ============ FASE 5: CAMP + PET ============ */
+  function isPetUnlocked(s) { return !!(s && s.premium && s.premium.pet); }
+  function petDmg(pet) {
+    var lv = (pet && pet.level) || 1;
+    return { min: 3 + lv, max: 7 + lv };
+  }
+  function openCamp() {
+    var s = loadSave(); if (!s) { return; }
+    $("menu").classList.add("hidden");
+    $("loading").classList.add("hidden");
+    $("map").classList.add("hidden");
+    $("loot").classList.add("hidden");
+    $("bag").classList.add("hidden");
+    $("camp").classList.remove("hidden");
+    stopDashSlides();
+    renderCamp();
+    refreshHud();
+  }
+  function renderCamp() {
+    var s = loadSave(); if (!s) { return; }
+    $("valHp3").textContent = s.hp; $("barHp3").style.width = s.hp + "%";
+    $("valEnergy3").textContent = s.energy; $("barEnergy3").style.width = s.energy + "%";
+    $("valRad3").textContent = s.radiation; $("barRad3").style.width = s.radiation + "%";
+    $("campClock").textContent = fmtClock(s);
+    /* Simpanan: tas <-> camp, pindah seluruh tumpukan per ketuk. */
+    var bagList = $("storeBagList"), campList = $("storeCampList");
+    bagList.innerHTML = ""; campList.innerHTML = "";
+    var bagIds = Object.keys(s.inventory).filter(function (id) { return ITEMS[id] && s.inventory[id] > 0; });
+    if (bagIds.length === 0) { bagList.innerHTML = '<div class="store-empty">Tas kosong.</div>'; }
+    bagIds.forEach(function (id) {
+      var it = ITEMS[id];
+      var row = document.createElement("div");
+      row.className = "store-row";
+      row.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + ' x' + s.inventory[id] + '</b><button type="button">Simpan</button>';
+      row.querySelector("button").addEventListener("click", function () { storeItem(id); });
+      bagList.appendChild(row);
+    });
+    var campIds = Object.keys(s.campStorage).filter(function (id) { return ITEMS[id] && s.campStorage[id] > 0; });
+    if (campIds.length === 0) { campList.innerHTML = '<div class="store-empty">Belum ada simpanan.</div>'; }
+    campIds.forEach(function (id) {
+      var it = ITEMS[id];
+      var row = document.createElement("div");
+      row.className = "store-row";
+      row.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + ' x' + s.campStorage[id] + '</b><button type="button">Ambil</button>';
+      row.querySelector("button").addEventListener("click", function () { takeItem(id); });
+      campList.appendChild(row);
+    });
+    /* Pet: terkunci = fitur premium (Play Store, nanti). */
+    var panel = $("petPanel");
+    if (!isPetUnlocked(s)) {
+      panel.innerHTML = '<div class="pet-locked"><b>PET TERKUNCI</b><p>Sistem pet adalah fitur premium. Buka kunci lewat Play Store.</p><button type="button" disabled>Buka Kunci — Segera</button></div>';
+    } else {
+      var d = petDmg(s.pet);
+      var pct = Math.min(100, Math.round(s.pet.xp / s.pet.xpToNext * 100));
+      panel.innerHTML = '<div class="pet-card"><div class="pet-name">' + s.pet.name + '</div><p>Level ' + s.pet.level + ' — ikut bertarung otomatis di akhir giliranmu bila musuh bersebelahan.</p><div class="bar"><div style="width:' + pct + '%"></div></div><p>EXP: ' + s.pet.xp + '/' + s.pet.xpToNext + ' — Serangan: ' + d.min + '–' + d.max + '</p></div>';
+    }
+  }
+  function restAtCamp() {
+    var s = loadSave(); if (!s) { return; }
+    s.hp = 100; s.energy = 100;
+    s.radiation = clamp(s.radiation - 10);
+    s.hunger = clamp(s.hunger - 5); s.thirst = clamp(s.thirst - 5);
+    addMinutes(s, 120);
+    saveGame(s);
+    AudioMan.sfx("heal");
+    refreshHud();
+    renderCamp();
+    $("campRestLog").textContent = "Istirahat 2 jam di camp. HP dan energi pulih penuh, radiasi " + s.radiation + ".";
+    log("Istirahat di camp 2 jam. HP dan energi pulih penuh.");
+  }
+  function storeItem(id) {
+    var s = loadSave(); if (!s || !s.inventory[id]) { return; }
+    if (!s.campStorage[id]) { s.campStorage[id] = 0; }
+    s.campStorage[id] += s.inventory[id];
+    delete s.inventory[id];
+    saveGame(s);
+    AudioMan.sfx("coin");
+    renderCamp();
+  }
+  function takeItem(id) {
+    var s = loadSave(); if (!s || !s.campStorage[id]) { return; }
+    if (!s.inventory[id]) { s.inventory[id] = 0; }
+    s.inventory[id] += s.campStorage[id];
+    delete s.campStorage[id];
+    saveGame(s);
+    AudioMan.sfx("coin");
+    renderCamp();
   }
   function renderPossibleLoot() {
     var s = loadSave(); if (!s) { return; }
@@ -426,7 +663,9 @@
     $("loading").classList.add("hidden");
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
+    $("camp").classList.add("hidden");
     $("map").classList.remove("hidden");
+    stopDashSlides();
     selectedPoi = null;
     $("travelTitle").textContent = "Pilih lokasi di peta";
     $("travelDesc").textContent = "Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.";
@@ -442,7 +681,9 @@
     var p = poiById(s.poi);
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
+    $("camp").classList.add("hidden");
     $("loot").classList.remove("hidden");
+    stopDashSlides();
     $("lootTitle").textContent = p.name;
     $("lootTitleSide").textContent = p.name;
     $("lootDesc").textContent = p.desc;
@@ -543,6 +784,9 @@
     for (var i = 0; i < n; i++) { add(pickWeighted(table), 1 + Math.floor(Math.random() * 2)); }
     if ((p.id === "stasiun" || p.id === "pasar") && Math.random() < 0.4) {
       lootFuelGain = 1 + Math.floor(Math.random() * 2);
+    }
+    if (p.id === "spbu" && Math.random() < 0.6) {
+      lootFuelGain = 2 + Math.floor(Math.random() * 2);
     }
     for (var k in out) { list.push({ id: k, qty: out[k] }); }
     return list;
@@ -655,13 +899,36 @@
   var ENEMIES = [
     { name: "Gagak Bandung", hp: 35, dmgMin: 5, dmgMax: 9, xp: 20, img: null, letter: "G", desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
     { name: "Serigala Cikapundung", hp: 50, dmgMin: 8, dmgMax: 12, xp: 30, img: "images/enemies-serigala.webp", letter: "S", desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
-    { name: "Tawon Besi", hp: 25, dmgMin: 10, dmgMax: 14, xp: 25, img: null, letter: "T", desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." }
+    { name: "Tawon Besi", hp: 25, dmgMin: 10, dmgMax: 14, xp: 25, img: null, letter: "T", desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." },
+    /* Musuh tambahan dari ES (nama + gambar asli ES, stat ala ZP).
+       Gambar boss ES (Behemoth, Tiran, Raja Pasar Gelap, dst.) sudah
+       ikut tersalin ke images/enemies/ untuk fase berikutnya. */
+    { name: "Anjing Liar", hp: 30, dmgMin: 6, dmgMax: 10, xp: 22, img: "images/enemies/anjing_liar.webp", letter: "A", desc: "Anjing liar yang menggeram di antara puing. Gigitannya cepat." },
+    { name: "Babi Hutan", hp: 45, dmgMin: 7, dmgMax: 11, xp: 28, img: "images/enemies/babi_hutan.webp", letter: "B", desc: "Babi hutan besar dari lereng Lembang. Serudukannya berat." },
+    { name: "Ular Berbisa", hp: 28, dmgMin: 9, dmgMax: 13, xp: 26, img: "images/enemies/ular.webp", letter: "U", desc: "Ular berbisa yang melingkar di semak. Patukannya beracun." },
+    { name: "Preman Pasar", hp: 55, dmgMin: 8, dmgMax: 13, xp: 32, img: "images/enemies/preman_pasar.webp", letter: "P", desc: "Preman pasar gelap yang memalak penyintas. Tinjunya keras." },
+    { name: "Bandit Jakarta", hp: 60, dmgMin: 10, dmgMax: 15, xp: 35, img: "images/enemies/bandit_jakarta.webp", letter: "J", desc: "Bandit bersenjata dari jalanan Jakarta. Gerakannya licik." },
+    { name: "Pemburu Suku", hp: 48, dmgMin: 9, dmgMax: 14, xp: 30, img: "images/enemies/pemburu_suku.webp", letter: "S", desc: "Pemburu suku rimba yang mengintai dari bayangan." },
+    { name: "Beruang", hp: 80, dmgMin: 12, dmgMax: 18, xp: 45, img: "images/enemies/beruang.webp", letter: "N", desc: "Beruang besar dari hutan. Cakarnya bisa merobek baja." },
+    { name: "Macan Kumbang", hp: 65, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." }
   ];
   function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
-  var WEAPONS = {
-    fist: { name: "Tinju", dmgMin: 6, dmgMax: 10, range: 1, apCost: 1 },
-    machete: { name: "Parang Tua", dmgMin: 10, dmgMax: 25, range: 1, apCost: 2 }
-  };
+  /* Senjata api ES belum bisa dipakai di battle (butuh sistem amunisi);
+     senjatanya tetap tersimpan di tas sebagai koleksi. */
+  var FIREARMS = { homemade_pistol: 1, homemade_shotgun: 1, homemade_rifle: 1, homemade_sniper: 1, factory_pistol: 1, factory_shotgun: 1, factory_rifle: 1, factory_sniper: 1 };
+  function isMeleeWeapon(id) { var it = ITEMS[id]; return !!(it && it.type === "weapon" && !FIREARMS[id]); }
+  /* Damage battle dari data item ES: min = dmg-5, max = dmg+10
+     (Parang Tua dmg 15 -> 10-25, sama seperti v0.2.3). AP 2 untuk
+     senjata berat (dmg >= 25) dan Parang Tua, sisanya 1 AP. */
+  function weaponFor(key) {
+    if (key === "fist" || !ITEMS[key]) { return { name: "Tinju", dmgMin: 6, dmgMax: 10, range: 1, apCost: 1 }; }
+    var dmg = (ITEMS[key].effect && ITEMS[key].effect.damage) || 10;
+    return { name: ITEMS[key].name, dmgMin: Math.max(1, dmg - 5), dmgMax: dmg + 10, range: 1, apCost: key === "machete_01" ? 2 : (dmg >= 25 ? 2 : 1) };
+  }
+  function armorDef(s) {
+    var a = s && s.equipment && s.equipment.armor;
+    return (a && ITEMS[a] && ITEMS[a].effect && ITEMS[a].effect.defense) || 0;
+  }
   var TILE_ICONS = {
     tree: '<svg viewBox="0 0 24 24"><path d="M12 3 L18 13 H14 L19 19 H5 L10 13 H6 Z" fill="#3f5a26"/><rect x="11" y="19" width="2.5" height="3" fill="#5c4a28"/></svg>',
     rock: '<svg viewBox="0 0 24 24"><path d="M4 18 L8 8 L14 6 L20 14 L17 19 Z" fill="#6e6252"/></svg>',
@@ -669,7 +936,6 @@
     bush: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5" fill="#4a6b2f"/><circle cx="15" cy="12" r="6" fill="#557a33"/><circle cx="12" cy="17" r="5" fill="#3f5a26"/></svg>'
   };
   var SVG_RUN = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="13" cy="4" r="2" fill="#4a3a1e"/><path d="M13 7 L10 12 L12 15 L11 21 M13 7 L16 10 L19 9 M10 12 L6 14 M12 15 L16 19 L17 21" stroke="#4a3a1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var SVG_SHIELD = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 L20 5 V11 C20 17 16 21 12 22 C8 21 4 17 4 11 V5 Z" fill="#4a3a1e"/></svg>';
   var SVG_BAG = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 2 h6 v3 H9 Z M7 6 h10 v3 H7 Z M8 9 h8 l-1 12 a1 1 0 0 1 -1 1 H10 a1 1 0 0 1 -1 -1 Z" fill="#4a3a1e"/></svg>';
   var combatOpen = false;
   var combat = null;
@@ -742,7 +1008,7 @@
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: 0, ap: MAX_AP, maxAp: MAX_AP, defending: false, weapon: (s.inventory && s.inventory.machete_01) ? "machete" : "fist", pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && isMeleeWeapon(s.equipment.weapon)) ? s.equipment.weapon : "fist", pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null, petX: 1, petY: 6, petActive: isPetUnlocked(s) };
     combat.tiles = genTiles();
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
@@ -779,8 +1045,8 @@
     $("pName").textContent = s.name || "Penyintas";
     $("hpFill").style.width = Math.max(0, s.hp) + "%";
     $("hpVal").textContent = Math.max(0, s.hp) + "/100";
-    $("armFill").style.width = "0%";
-    $("armVal").textContent = "0";
+    $("armFill").style.width = Math.min(100, combat.parmor * 2) + "%";
+    $("armVal").textContent = combat.parmor;
     var pips = $("apPips");
     pips.innerHTML = "";
     for (var i = 0; i < combat.maxAp; i++) {
@@ -816,20 +1082,22 @@
       combat.pendingAction = combat.pendingAction === "move" ? null : "move";
       renderCombat();
     }});
-    ["fist", "machete"].forEach(function (key) {
-      var w = WEAPONS[key];
-      var has = key === "fist" || !!(s.inventory && s.inventory.machete_01);
+    /* Ala ES: battle hanya menampilkan senjata yang terpasang
+       (equipment.weapon). Tidak ada senjata = Tinju. Senjata yang
+       hanya tersimpan di tas tidak muncul di sini. */
+    (function () {
+      var key = combat.weapon || "fist";
+      var w = weaponFor(key);
       var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
       var hc = hitChance(dist);
       var statList = [w.dmgMin + "–" + w.dmgMax, dist <= w.range ? hc + "% kena" : "di luar jangkauan"];
-      actCard({ name: w.name, icon: key === "machete" ? '<img src="images/items/machete.webp" alt="Parang Tua">' : "<b>T</b>", apCost: w.apCost, stats: statList, active: combat.pendingAction === key, disabled: dis || !has || combat.ap < w.apCost, onClick: function () {
-        if (dis || !has || combat.ap < w.apCost) { return; }
+      actCard({ name: w.name, icon: key === "fist" ? "<b>T</b>" : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost, onClick: function () {
+        if (dis || combat.ap < w.apCost) { return; }
         combat.weapon = key;
         combat.pendingAction = combat.pendingAction === key ? null : key;
         renderCombat();
       }});
-    });
-    actCard({ name: "Bertahan", icon: SVG_SHIELD, apCost: 0, stats: ["damage setengah"], active: false, disabled: dis, onClick: function () { playerDefend(); } });
+    })();
     actCard({ name: "Pakai Item", icon: SVG_BAG, apCost: 0, stats: ["consumable"], active: false, disabled: dis, onClick: function () { toggleCombatItems(); } });
   }
   function renderEnemyStrip() {
@@ -859,7 +1127,7 @@
     }
     var atkRange = 0;
     if (combat.pendingAction && combat.pendingAction !== "move" && !combat.over && !combat.lock) {
-      var w = WEAPONS[combat.pendingAction] || WEAPONS.fist;
+      var w = weaponFor(combat.pendingAction);
       atkRange = w.range;
     }
     for (var y = 0; y < COMBAT_ROWS; y++) {
@@ -894,6 +1162,14 @@
             tok.appendChild(hp);
             cell.appendChild(tok);
           }
+          /* Token pet (hijau, sekutu): mengikuti pemain, tidak bisa diserang. */
+          if (combat.petActive && combat.petX === cx && combat.petY === cy && !isPlayer && !isEnemy) {
+            var petTok = document.createElement("div");
+            petTok.className = "unitTok petTok";
+            petTok.textContent = "A";
+            petTok.title = "Pet";
+            cell.appendChild(petTok);
+          }
           cell.addEventListener("click", function () { onTileClick(cx, cy); });
           board.appendChild(cell);
         })(x, y);
@@ -909,6 +1185,8 @@
       var bfs = bfsFrom(combat.px, combat.py, combat.ap);
       var cost = bfs.dist[x + "," + y];
       if (cost === undefined || cost === 0) { return; }
+      /* Pet mengikuti: pindah ke petak lama pemain. */
+      if (combat.petActive) { combat.petX = combat.px; combat.petY = combat.py; }
       combat.px = x; combat.py = y;
       combat.ap -= cost;
       combat.acted = true;
@@ -926,7 +1204,7 @@
   function playerAttack() {
     if (!combat || combat.over || combat.lock) { return; }
     var s = loadSave(); if (!s) { return; }
-    var w = WEAPONS[combat.weapon] || WEAPONS.fist;
+    var w = weaponFor(combat.weapon);
     var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
     if (dist > w.range) { $("combatLog").textContent = "Di luar jangkauan — mendekat dulu."; return; }
     if (combat.ap < w.apCost) { $("combatLog").textContent = "AP tidak cukup untuk menyerang."; return; }
@@ -953,15 +1231,6 @@
     if (combat.ehp <= 0) { endCombat(true); return; }
     $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
     renderCombat();
-  }
-  function playerDefend() {
-    if (!combat || combat.over || combat.lock) { return; }
-    combat.defending = true;
-    combat.acted = true;
-    combat.pendingAction = null;
-    $("combatLog").textContent = "Kamu bertahan. Damage musuh giliran ini jadi setengah.";
-    renderCombat();
-    scheduleEnemyTurn(400);
   }
   function toggleCombatItems() {
     var list = $("combatItemList");
@@ -1000,7 +1269,8 @@
     combat.pendingAction = null;
     $("combatLog").textContent = "Kamu memakai " + it.name + ".";
     renderCombat();
-    scheduleEnemyTurn(400);
+    petAttack();
+    if (!combat.over) { scheduleEnemyTurn(400); }
   }
   function scheduleEnemyTurn(delay) {
     if (!combat || combat.over || combat.enemyPending) { return; }
@@ -1033,8 +1303,8 @@
           $("combatLog").textContent = "Serangan " + combat.enemy.name + " meleset!";
         } else {
           var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
-          var dmg = r.dmg;
-          if (combat.defending) { dmg = Math.max(1, Math.round(dmg * 0.5)); }
+          var raw = r.dmg;
+          var dmg = Math.max(1, raw - combat.parmor);
           var s = loadSave(); if (s) {
             s.hp = clamp(s.hp - dmg);
             saveGame(s);
@@ -1044,7 +1314,7 @@
           showFloat(combat.px, combat.py, (r.crit ? "CRITICAL " : "") + "-" + dmg, r.crit ? "crit" : "");
           AudioMan.sfx("hit");
           if (s && s.hp <= 0) { endCombat(false); return; }
-          $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (r.crit ? " — CRITICAL!" : "") + (combat.defending ? " (ditahan setengah)" : "") + ". Giliranmu lagi.";
+          $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (combat.parmor > 0 ? " (armor menahan " + (raw - dmg) + ")" : "") + (r.crit ? " — CRITICAL!" : "") + ". Giliranmu lagi.";
         }
       } else {
         $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
@@ -1052,16 +1322,32 @@
       var gain = combat.acted ? 1 : 2;
       combat.ap = Math.min(MAX_AP, combat.ap + gain);
       combat.acted = false;
-      combat.defending = false;
       combat.lock = false;
       setTurnTag(true);
       renderCombat();
     }, 450);
   }
+  /* Pet menyerang otomatis di akhir giliran pemain bila musuh
+     bersebelahan (jarak Chebyshev 1). Pet tidak bisa diserang balik. */
+  function petAttack() {
+    if (!combat || combat.over || combat.lock || !combat.petActive) { return; }
+    var s = loadSave(); if (!s || !s.pet) { return; }
+    if (cheb({ x: combat.petX, y: combat.petY }, { x: combat.ex, y: combat.ey }) !== 1) { return; }
+    var d = petDmg(s.pet);
+    var dmg = d.min + Math.floor(Math.random() * (d.max - d.min + 1));
+    combat.ehp = Math.max(0, combat.ehp - dmg);
+    combat.flashCell = { x: combat.ex, y: combat.ey };
+    showFloat(combat.ex, combat.ey, "-" + dmg, "");
+    AudioMan.sfx("hit");
+    if (combat.ehp <= 0) { endCombat(true); return; }
+    $("combatLog").textContent = s.pet.name + " menyerang " + combat.enemy.name + ", damage " + dmg + ". HP musuh " + Math.max(0, combat.ehp) + ".";
+    renderCombat();
+  }
   function endPlayerTurn() {
     if (!combat || combat.over || combat.lock) { return; }
     setTurnTag(false);
-    scheduleEnemyTurn(400);
+    petAttack();
+    if (!combat.over) { scheduleEnemyTurn(400); }
   }
   function fleeCombat() {
     if (!combat || combat.over || combat.lock) { return; }
@@ -1090,6 +1376,16 @@
       var reward = pickWeighted(table);
       if (!s.inventory[reward]) { s.inventory[reward] = 0; }
       s.inventory[reward] += 1;
+      /* Pet ikut dapat EXP tiap menang (+10), naik level per 50 x level. */
+      if (isPetUnlocked(s) && s.pet) {
+        s.pet.xp += 10;
+        while (s.pet.xp >= s.pet.xpToNext) {
+          s.pet.xp -= s.pet.xpToNext;
+          s.pet.level += 1;
+          s.pet.xpToNext = 50 * s.pet.level;
+          log(s.pet.name + " naik level! Sekarang Lv " + s.pet.level + ".");
+        }
+      }
       saveGame(s);
       AudioMan.sfx("victory");
       AudioMan.playBgm("main");
@@ -1099,14 +1395,19 @@
       $("combatLog").textContent = "Menang! " + combat.enemy.name + " kalah. +" + combat.enemy.xp + " XP, +Rp" + rupiah + ", dapat " + (it ? it.name : "barang") + ".";
       log("Menang melawan " + combat.enemy.name + ". +" + combat.enemy.xp + " XP, +Rp" + rupiah + ".");
     } else {
+      /* Penalti kalah ala ES (applyBattleResult): -5% dari kebutuhan
+         naik level, dipotong dari progres EXP saat ini (tidak minus).
+         HP tetap 20 (angka ZP, bukan 15 ala ES). */
+      var expLost = Math.floor((s.xpToNext || 100) * 0.05);
+      s.xp = Math.max(0, (s.xp || 0) - expLost);
       s.hp = 20;
       saveGame(s);
       AudioMan.sfx("defeat");
       AudioMan.playBgm("main");
       $("banner").textContent = "Kalah...";
       $("banner").classList.remove("hidden");
-      $("combatLog").textContent = "Kamu pingsan... Seseorang menyeretmu kembali ke jalan. HP jadi 20.";
-      log("Kalah melawan " + combat.enemy.name + ". Kamu pingsan, HP jadi 20.");
+      $("combatLog").textContent = "Kamu pingsan... Seseorang menyeretmu kembali ke jalan. HP jadi 20, -" + expLost + " EXP.";
+      log("Kalah melawan " + combat.enemy.name + ". Kamu pingsan, HP jadi 20, -" + expLost + " EXP.");
     }
     refreshHud();
     renderCombat();
@@ -1126,6 +1427,92 @@
     var s = loadSave(); if (!s) { return; }
     $("loot").classList.remove("hidden");
     refreshHud();
+  }
+
+  /* ============ FASE 6: DASHBOARD ============ */
+  var DASH_SLIDES = [
+    { id: "topup", title: "Top Up Kredit", sub: "Isi kredit via Google Play Billing. Segera hadir." },
+    { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang." },
+    { id: "faksi", title: "Faksi", sub: "Pilih faksimu: Blue Tiger, Mojang Beauty, dan lainnya. Segera." },
+    { id: "pass", title: "Extinct Pass", sub: "Season Pass — trek gratis dan premium. Segera." },
+    { id: "camp", title: "Camp & Pet", sub: "Istirahat di markas, simpan barang, dan lihat pet-mu." }
+  ];
+  var dashSlideIdx = 0, dashSlideTimer = null;
+  function todayStr() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function showDashSlide(i) {
+    dashSlideIdx = i;
+    var sl = DASH_SLIDES[i];
+    $("dashSlideTitle").textContent = sl.title;
+    var sub = sl.sub;
+    if (sl.id === "daily") {
+      var s = loadSave();
+      var claimed = !!(s && s.lastDaily === todayStr());
+      sub = claimed ? "Hadiah harian sudah diklaim hari ini. Kembali besok." : "Klaim hadiah harianmu: Rp200 + 1 barang.";
+      $("dashSlideBtn").textContent = claimed ? "Diklaim" : "Klaim";
+      $("dashSlideBtn").disabled = claimed;
+    } else {
+      $("dashSlideBtn").textContent = sl.id === "camp" ? "Buka Camp" : "Buka";
+      $("dashSlideBtn").disabled = false;
+    }
+    $("dashSlideSub").textContent = sub;
+    var dots = $("dashDots").querySelectorAll("i");
+    for (var d = 0; d < dots.length; d++) { dots[d].classList.toggle("on", d === i); }
+  }
+  function startDashSlides() {
+    stopDashSlides();
+    dashSlideTimer = setInterval(function () { showDashSlide((dashSlideIdx + 1) % DASH_SLIDES.length); }, 4500);
+  }
+  function stopDashSlides() { if (dashSlideTimer) { clearInterval(dashSlideTimer); dashSlideTimer = null; } }
+  function claimDaily() {
+    var s = loadSave(); if (!s) { return; }
+    if (s.lastDaily === todayStr()) { return; }
+    var pool = ["canned_food_01", "water_bottle_01", "bandage_01", "energy_drink_01"];
+    var item = pool[Math.floor(Math.random() * pool.length)];
+    s.rupiah += 200;
+    if (!s.inventory[item]) { s.inventory[item] = 0; }
+    s.inventory[item] += 1;
+    s.lastDaily = todayStr();
+    saveGame(s);
+    AudioMan.sfx("coin");
+    renderDashboard();
+    log("Hadiah harian diklaim: +Rp200 dan 1x " + ITEMS[item].name + ".");
+  }
+  function dashSlideAction() {
+    var sl = DASH_SLIDES[dashSlideIdx];
+    if (sl.id === "daily") { claimDaily(); return; }
+    if (sl.id === "camp") { if (loadSave()) { openCamp(); } return; }
+    $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
+  }
+  function renderDashboard() {
+    var s = loadSave();
+    var dots = $("dashDots");
+    if (dots.children.length === 0) {
+      for (var i = 0; i < DASH_SLIDES.length; i++) {
+        (function (idx) {
+          var dot = document.createElement("i");
+          dot.addEventListener("click", function () { showDashSlide(idx); });
+          dots.appendChild(dot);
+        })(i);
+      }
+    }
+    if (!s) {
+      $("dashName").textContent = "Penyintas";
+      $("dashLevel").textContent = "Lv 1";
+      $("dashXpFill").style.width = "0%";
+      $("dashXpText").textContent = "Pengalaman: 0/100";
+      $("dashStats").innerHTML = "Belum ada save. Buat permainan baru.";
+      $("dashEquip").innerHTML = "";
+    } else {
+      $("dashName").textContent = s.name;
+      $("dashLevel").textContent = "Lv " + s.level;
+      $("dashXpFill").style.width = Math.min(100, Math.round(s.xp / s.xpToNext * 100)) + "%";
+      $("dashXpText").textContent = "Pengalaman: " + s.xp + "/" + s.xpToNext;
+      $("dashStats").innerHTML = "HP: <b>" + s.hp + "</b> — Energi: <b>" + s.energy + "</b> — Radiasi: <b>" + s.radiation + "</b><br>Rupiah: <b>Rp" + s.rupiah + "</b> — " + fmtClock(s) + "<br>Lokasi: <b>" + s.location + "</b>";
+      var w = s.equipment && s.equipment.weapon ? ITEMS[s.equipment.weapon] : null;
+      var a = s.equipment && s.equipment.armor ? ITEMS[s.equipment.armor] : null;
+      $("dashEquip").innerHTML = "Senjata: <b>" + (w ? w.name : "Tinju") + "</b><br>Armor: <b>" + (a ? a.name : "—") + "</b>";
+    }
+    showDashSlide(dashSlideIdx);
   }
 
   function bind() {
@@ -1150,6 +1537,7 @@
         var target = this.getAttribute("data-nav");
         if (target === "map") { if (!lootTimer) { openMap(); } }
         else if (target === "bag") { openBag(); }
+        else if (target === "camp") { openCamp(); }
         else if (target === "profile") { showProfile(); }
         else if (target === "menu") { goToMenu(); }
       });
@@ -1158,6 +1546,13 @@
       $("bag").classList.add("hidden");
       if (bagReturn === "loot") { $("loot").classList.remove("hidden"); } else { openMap(); }
     });
+    $("btnCampRest").addEventListener("click", restAtCamp);
+    $("btnCampBack").addEventListener("click", function () {
+      $("camp").classList.add("hidden");
+      openMap();
+    });
+    $("dashSlide").addEventListener("click", dashSlideAction);
+    $("dashSlideBtn").addEventListener("click", function (e) { e.stopPropagation(); dashSlideAction(); });
     var cats = document.querySelectorAll(".bag-cats button");
     for (var c = 0; c < cats.length; c++) {
       cats[c].addEventListener("click", function () {
@@ -1214,6 +1609,8 @@
           $("menu").classList.remove("hidden");
           refreshContinue();
           refreshToggles();
+          renderDashboard();
+          startDashSlides();
         }, 250);
       }
     }

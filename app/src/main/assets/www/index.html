@@ -42,27 +42,43 @@
     </div>
   </section>
 
-  <!-- MENU UTAMA -->
+  <!-- DASHBOARD - FASE 6 (hub utama ala ES DashHome) -->
   <section id="menu" class="screen hidden">
     <header>
       <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
-      <div class="ver">v0.2.2 — Bandung</div>
+      <div class="ver">v0.2.5 — Bandung</div>
     </header>
-    <div class="menu-box">
-      <div class="panel settings">
-        <h3>Pengaturan</h3>
+    <div class="dash-body">
+      <div class="dash-player">
+        <div class="dash-avatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <b id="dashName">Penyintas</b>
+        <span id="dashLevel">Lv 1</span>
+        <div class="bar"><div id="dashXpFill"></div></div>
+        <span id="dashXpText">Pengalaman: 0/100</span>
+        <div class="dash-stats" id="dashStats"></div>
+        <div class="dash-equip" id="dashEquip"></div>
+      </div>
+      <div class="dash-main">
+        <div class="dash-slide" id="dashSlide">
+          <div class="dash-slide-text"><b id="dashSlideTitle">Top Up Kredit</b><span id="dashSlideSub">Isi kredit via Google Play Billing. Segera hadir.</span></div>
+          <button id="dashSlideBtn" type="button">Buka</button>
+        </div>
+        <div class="dash-dots" id="dashDots"></div>
+        <div class="dash-pass">
+          <div class="dash-pass-text"><b>EXTINCT PASS</b><span>Season Pass — trek gratis dan premium. Segera.</span></div>
+        </div>
+      </div>
+      <div class="dash-actions panel">
+        <button id="btnContinue" type="button" disabled>Lanjutkan</button>
+        <button id="btnNew" type="button">Permainan Baru</button>
+        <button id="btnProfile" type="button">Profil</button>
+        <button id="btnAuth" type="button">Otorisasi</button>
         <div class="settings-grid">
           <div class="set-cell"><span>Bahasa</span><b>Bahasa Indonesia</b></div>
           <div class="set-cell"><span>Suara efek</span><button class="tog" data-set="sfx" type="button">Nyala</button></div>
           <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>
           <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
         </div>
-      </div>
-      <div class="panel main-menu">
-        <button id="btnContinue" type="button" disabled>Lanjutkan</button>
-        <button id="btnNew" type="button">Permainan Baru</button>
-        <button id="btnProfile" type="button">Profil</button>
-        <button id="btnAuth" type="button">Otorisasi</button>
       </div>
     </div>
     <footer>Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</footer>
@@ -95,7 +111,7 @@
         <circle id="globeCircle" cx="50" cy="50" r="46" fill="none" stroke="#ff8c2e" stroke-width="0.6" style="display:none"/>
       </svg>
       <div id="poiLayer"></div>
-      <div id="playerMarker" title="Penyintas">P</div>
+      <div id="playerMarker" title="Penyintas"><img id="playerMarkerImg" src="images/character/paperdoll.webp" alt="Penyintas"></div>
       <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
     </div>
     <div class="travel" id="travelPanel">
@@ -111,7 +127,7 @@
       <button type="button" data-nav="map" class="active">Peta</button>
       <button type="button" data-nav="bag">Tas</button>
       <button type="button" data-nav="profile">Profil</button>
-      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="camp">Camp</button>
       <button type="button" data-nav="menu">Menu</button>
     </div>
   </section>
@@ -156,7 +172,7 @@
       <button type="button" data-nav="map">Peta</button>
       <button type="button" data-nav="bag">Tas</button>
       <button type="button" data-nav="profile">Profil</button>
-      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="camp">Camp</button>
       <button type="button" data-nav="menu">Menu</button>
     </div>
   </section>
@@ -191,7 +207,49 @@
       <button type="button" data-nav="map">Peta</button>
       <button type="button" data-nav="bag" class="active">Tas</button>
       <button type="button" data-nav="profile">Profil</button>
-      <button type="button" disabled>Camp</button>
+      <button type="button" data-nav="camp">Camp</button>
+      <button type="button" data-nav="menu">Menu</button>
+    </div>
+  </section>
+
+  <!-- CAMP - FASE 5 (markas + simpanan + pet premium) -->
+  <section id="camp" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b>Camp</b><span>Markas Penyintas — Bandung</span></div>
+      <div class="hud-stats">
+        <div class="stat"><span>HP</span><div class="bar"><div id="barHp3"></div></div><b id="valHp3">100</b></div>
+        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy3"></div></div><b id="valEnergy3">100</b></div>
+        <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad3"></div></div><b id="valRad3">0</b></div>
+      </div>
+      <div class="hud-right"><span id="campClock">Hari 1 — 08:00</span><button id="btnCampBack" type="button">Kembali</button></div>
+    </div>
+    <div class="camp-body">
+      <div class="camp-left">
+        <div class="camp-panel">
+          <h3>Istirahat di Camp</h3>
+          <p>Tidur 2 jam di markas. HP dan energi pulih penuh, radiasi -10. Lapar -5, haus -5.</p>
+          <button id="btnCampRest" type="button">Istirahat 2 Jam</button>
+          <p id="campRestLog" class="camp-log"></p>
+        </div>
+        <div class="camp-panel">
+          <h3>Simpanan Camp</h3>
+          <p>Barang yang disimpan di camp aman dan tidak membebani tas. Ketuk Simpan untuk memindahkan seluruh tumpukan dari tas, Ambil untuk mengambilnya kembali.</p>
+          <div class="store-cols">
+            <div class="store-col"><h4>Tas</h4><div id="storeBagList" class="store-list"></div></div>
+            <div class="store-col"><h4>Camp</h4><div id="storeCampList" class="store-list"></div></div>
+          </div>
+        </div>
+      </div>
+      <aside class="camp-side">
+        <h3>Pet</h3>
+        <div id="petPanel"></div>
+      </aside>
+    </div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map">Peta</button>
+      <button type="button" data-nav="bag">Tas</button>
+      <button type="button" data-nav="profile">Profil</button>
+      <button type="button" data-nav="camp" class="active">Camp</button>
       <button type="button" data-nav="menu">Menu</button>
     </div>
   </section>
