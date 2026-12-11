@@ -753,11 +753,11 @@ button {
 .nav-rad b { font-size: 11px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
 
 /* ===== v0.2.13 sprite bangunan POI ===== */
-.poi.poi-sprite { background: none; border: none; padding: 0; max-width: none; width: 118px; transform: translate(-50%, -84%) scale(var(--invz, 1)); display: flex; flex-direction: column; align-items: center; z-index: 1; }
-.poi-img { width: 118px; height: auto; display: block; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.55)); transition: transform 0.18s ease, filter 0.18s ease; }
-.poi-alun .poi-img { width: 126px; }
-.poi-hutan .poi-img { width: 98px; }
-.poi-apotek .poi-img { width: 72px; }
+.poi.poi-sprite { background: transparent; border: none; border-image: none; box-shadow: none; outline: none; -webkit-tap-highlight-color: transparent; padding: 0; max-width: none; width: 72px; transform: translate(-50%, -75%) scale(var(--invz, 1)); display: flex; flex-direction: column; align-items: center; z-index: 1; }
+.poi-img { width: 72px; height: auto; display: block; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.55)); transition: transform 0.18s ease, filter 0.18s ease; }
+.poi-alun .poi-img { width: 80px; }
+.poi-hutan .poi-img { width: 60px; }
+.poi-apotek .poi-img { width: 48px; }
 .poi-label { margin-top: -7px; background: rgba(20,14,8,0.85); border: 1px solid var(--border-color); color: var(--text-primary); padding: 2px 6px; font-size: 9px; font-weight: bold; line-height: 1.15; text-align: center; border-radius: 3px; white-space: nowrap; }
 .poi-label small { display: block; color: var(--gold); font-size: 8px; font-weight: normal; }
 .poi-sprite.selected { z-index: 3; }

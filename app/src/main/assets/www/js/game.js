@@ -5,13 +5,13 @@
   var POIS = [
     { id: "alun", name: "Alun-Alun Bandung", x: 50, y: 55, desc: "Lapangan kota yang kini jadi titik kumpul penyintas. Rumput liar menutup ubin, tapi masih aman untuk beristirahat sejenak.", rad: 0 },
     { id: "asia", name: "Asia-Afrika", x: 31, y: 62, desc: "Jalan bersejarah di tengah kota. Toko-toko tua di sisinya masih menyimpan barang yang bisa dipakai.", rad: 0 },
-    { id: "sate", name: "Gedung Sate", x: 63, y: 28, desc: "Gedung putih bermenara tusuk sate, kini jadi penanda arah dari kejauhan. Banyak yang mencari perlindungan di sekitarnya.", rad: 2 },
-    { id: "pasar", name: "Pasar Baru", x: 69, y: 66, desc: "Pasar besar yang dulu ramai. Kios-kios roboh, tapi bahan makanan dan perlengkapan masih bisa ditemukan di sela puing.", rad: 1 },
-    { id: "stasiun", name: "Stasiun Bandung", x: 31, y: 24, desc: "Stasiun kereta yang berhenti beroperasi. Gerbong kosong jadi tempat berteduh saat hujan.", rad: 2 },
+    { id: "sate", name: "Gedung Sate", x: 63, y: 30, desc: "Gedung putih bermenara tusuk sate, kini jadi penanda arah dari kejauhan. Banyak yang mencari perlindungan di sekitarnya.", rad: 2 },
+    { id: "pasar", name: "Pasar Baru", x: 69, y: 68, desc: "Pasar besar yang dulu ramai. Kios-kios roboh, tapi bahan makanan dan perlengkapan masih bisa ditemukan di sela puing.", rad: 1 },
+    { id: "stasiun", name: "Stasiun Bandung", x: 31, y: 27, desc: "Stasiun kereta yang berhenti beroperasi. Gerbong kosong jadi tempat berteduh saat hujan.", rad: 2 },
     { id: "spbu", name: "SPBU Pasirkaliki", x: 19, y: 42, desc: "Pom bensin di jalan Pasirkaliki. Tangki bawah tanahnya kadang masih menyimpan bensin, tapi baunya menyengat.", rad: 1 },
-    { id: "apotek", name: "Apotek Asia-Afrika", x: 44, y: 80, desc: "Apotek tua di jalan Asia-Afrika. Rak obatnya berantakan, tapi perban dan obat masih bisa ditemukan.", rad: 1 },
+    { id: "apotek", name: "Apotek Asia-Afrika", x: 44, y: 82, desc: "Apotek tua di jalan Asia-Afrika. Rak obatnya berantakan, tapi perban dan obat masih bisa ditemukan.", rad: 1 },
     { id: "bunker", name: "Bunker Inti Pertahanan", x: 77, y: 38, desc: "Bunker pertahanan yang terkunci rapat. Di dalamnya tersimpan perlengkapan militer — dan radiasi yang lebih tinggi.", rad: 3 },
-    { id: "hutan", name: "Hutan Lembang", x: 48, y: 11, desc: "Hutan pinus di utara Bandung. Kayu dan tanaman obat melimpah, tapi binatang liar juga berkeliaran.", rad: 0 },
+    { id: "hutan", name: "Hutan Lembang", x: 48, y: 22, desc: "Hutan pinus di utara Bandung. Kayu dan tanaman obat melimpah, tapi binatang liar juga berkeliaran.", rad: 0 },
     { id: "terminal", name: "Terminal Cicaheum", x: 87, y: 54, desc: "Terminal bus timur Bandung. Bus-bus mangkrak jadi tempat berlindung para penyintas yang lewat.", rad: 1 }
   ];
   var ITEMS = {
