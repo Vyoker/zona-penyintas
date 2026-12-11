@@ -1242,7 +1242,7 @@
       var btn = document.createElement("div");
       btn.className = "actBtn" + (opts.active ? " active" : "") + (opts.disabled ? " disabled" : "");
       var stats = opts.stats.map(function (t) { return "<span>" + t + "</span>"; }).join("");
-      btn.innerHTML = (opts.apCost === null ? '' : '<div class="apBadge">' + opts.apCost + ' AP</div>') +<div class="actBody"><div class="actIcon">' + opts.icon + '</div><div class="actMeta"><div class="lbl">' + opts.name + '</div><div class="actStats">' + stats + '</div></div></div>';
+      btn.innerHTML = (opts.apCost === null ? '' : '<div class="apBadge">' + opts.apCost + ' AP</div>') + '<div class="actBody"><div class="actIcon">' + opts.icon + '</div><div class="actMeta"><div class="lbl">' + opts.name + '</div><div class="actStats">' + stats + '</div></div></div>';
       btn.addEventListener("click", opts.onClick);
       row.appendChild(btn);
       return btn;
