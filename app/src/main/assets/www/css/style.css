@@ -532,3 +532,103 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .redeem-row input { flex: 1; min-width: 0; background: #171208; border: 2px solid var(--border-color); color: var(--text-primary); padding: 9px 10px; font-size: 14px; }
 .redeem-row button { padding: 9px 16px; font-weight: bold; }
 #redeemMsg { font-size: 12px; color: var(--accent-orange); min-height: 14px; }
+
+/* ===== v0.2.9: tekstur lukisan (plat tombol + panel parchment, teks dibalik gelap) ===== */
+:root { --ink: #33250f; --ink-dim: #6b543a; --ink-gold: #8a5a00; --ink-red: #9c2b1b; --ink-head: #5a3a10; }
+/* Tombol plat metal lukisan (9-slice: sudut+sekrup utuh, tengah memanjang) */
+button {
+  background: none;
+  border: 10px solid transparent;
+  border-image: url('../images/ui/btn-plate.webp') 42 45 fill / 10px 12px stretch;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  color: var(--text-primary);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+/* Tombol aksen oranye terbakar */
+#btnContinue:not(:disabled), #btnWalk:not(:disabled), #btnEnter:not(:disabled),
+#btnSearch:not(:disabled), #btnHunt:not(:disabled), #btnTakeAll:not(:disabled),
+#btnCombatBack, #modalClose, .bottomnav button.active, .bag-cats button.active,
+.daily-card button.daily-state, .dash-slide button {
+  background: none;
+  border-image-source: url('../images/ui/btn-plate-accent.webp');
+  color: #fff7e8;
+}
+/* Tombol kecil: bingkai plat lebih tipis */
+.bag-cell button, .store-row button, .bag-page button, .hud-right button,
+#btnBagBack, #btnLootBack, #btnCancelLoot, .travel-actions button, .redeem-row button {
+  border-width: 6px; border-image-width: 6px 8px;
+}
+.bottomnav button { border-width: 8px; border-image-width: 8px 10px; }
+.float-btn { border-width: 8px; border-image-width: 8px 10px; width: 68px; background: none; }
+.menu-actions button { border-width: 12px; border-image-width: 12px 14px; padding: 9px 10px 9px 14px; }
+/* Pengecualian: tombol bulat, toggle, kabur, kartu POI tetap gaya lama */
+.tog, .float-circle, #dailyClose, #settingsClose, #fleeBtn, .poi, .quick-item, #btnGlobe { border-image: none; text-shadow: none; }
+.tog { border: none; }
+.float-circle, #dailyClose, #settingsClose { border: 2px solid #14100a; background: linear-gradient(180deg, #5a4626, #332610); color: var(--text-primary); }
+.poi { border: 2px solid var(--border-color); }
+.poi.current { border-color: var(--accent-orange); }
+.poi.selected { border-color: var(--accent-red); }
+/* Kartu aksi combat: bingkai parchment tipis */
+#actionRow .actBtn, .combat-item-btn, #endTurnBtn {
+  background: none; border: 8px solid transparent;
+  border-image: url('../images/ui/panel-frame.webp') 48 fill / 8px stretch;
+  color: #3a2f1c; text-shadow: none;
+}
+#actionRow .actBtn.active { background: none; }
+/* Panel parchment terang berbingkai metal rivet */
+.menu-box, .dash-player, .camp-panel, .camp-side, .loot-side, .char-panel,
+.modal-box, .daily-box, .prof-stats, .prof-equip, .settings-box {
+  background: none;
+  border: 16px solid transparent;
+  border-image: url('../images/ui/panel-frame.webp') 48 fill / 16px round;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+  color: var(--ink);
+}
+.travel {
+  background: none; border: 10px solid transparent;
+  border-image: url('../images/ui/panel-frame.webp') 48 fill / 10px round;
+  color: var(--ink);
+}
+/* Sel grid jadi kartu parchment */
+.bag-cell, .loot-cell {
+  background: none; border: 8px solid transparent;
+  border-image: url('../images/ui/panel-frame.webp') 48 fill / 8px stretch;
+  color: var(--ink);
+}
+.bag-cell span, .loot-cell span { color: var(--ink-gold); }
+.loot-cell p, .loot-cell.empty { color: var(--ink-dim); }
+/* Teks dibalik: gelap di atas parchment */
+.dash-player b { color: var(--ink); }
+.dash-player span { color: var(--ink-dim); }
+.dash-stats { color: var(--ink); }
+.dash-equip { color: var(--ink-gold); border-top-color: rgba(90,58,16,0.4); }
+.dash-avatar { border-color: var(--ink-head); }
+.camp-panel h3, .camp-panel h4, .camp-side h3, .loot-side h2, .loot-side h3,
+.prof-stats h3, .prof-equip h3, .modal-box h3, .daily-box h3, .settings-box h3 { color: var(--ink-head); }
+.camp-panel p { color: var(--ink-dim); }
+.camp-log { color: var(--ink) !important; }
+.loot-stats { color: var(--ink-dim); }
+.possible img { background: rgba(255,248,225,0.4); border-color: #8a744d; }
+.travel-info b { color: var(--ink-head); }
+.travel-meta { color: var(--ink-dim); }
+.prof-stats .prof-row { border-bottom-color: rgba(90,58,16,0.3); }
+.prof-stats .prof-row b { color: var(--ink-gold); }
+.equip-slot { background: rgba(255,248,225,0.35); border-color: #8a744d; }
+.equip-slot .slot-label { color: var(--ink-dim); }
+.equip-slot .slot-name { color: var(--ink); }
+.store-row { background: rgba(255,248,225,0.35); border-color: #8a744d; color: var(--ink); }
+.store-empty { color: var(--ink-dim); }
+.daily-card { background: rgba(255,248,225,0.35); border: 2px solid #8a744d; box-shadow: none; }
+.daily-card .daily-day { color: var(--ink-dim); }
+.daily-card .daily-reward { color: var(--ink); }
+.daily-card.claimed .daily-state, .daily-check { color: #3f7a1e; }
+.daily-card.today { border-color: var(--ink-gold); box-shadow: 0 0 12px rgba(138,90,0,0.5); }
+.daily-card.locked .daily-state { color: var(--ink-dim); }
+.settings-audio > span, .settings-redeem > span { color: var(--ink-dim); }
+.settings-audio .set-cell { background: rgba(255,248,225,0.35); border-color: #8a744d; }
+.settings-audio .set-cell span { color: var(--ink-dim); }
+.redeem-row input, .modal-box input { background: #f3e5c3; border-color: #8a744d; color: var(--ink); }
+#redeemMsg { color: var(--ink-red); }
+#charLevel { color: var(--ink-head); }
+#charXpText { color: var(--ink-dim); }
+#charStats { color: var(--ink); }
