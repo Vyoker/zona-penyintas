@@ -751,3 +751,19 @@ button {
   padding: 7px 2px 6px; font-size: 11px; gap: 1px;
 }
 .nav-rad b { font-size: 11px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+
+/* ===== v0.2.13 sprite bangunan POI ===== */
+.poi.poi-sprite { background: none; border: none; padding: 0; max-width: none; width: 118px; transform: translate(-50%, -84%) scale(var(--invz, 1)); display: flex; flex-direction: column; align-items: center; z-index: 1; }
+.poi-img { width: 118px; height: auto; display: block; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.55)); transition: transform 0.18s ease, filter 0.18s ease; }
+.poi-alun .poi-img { width: 126px; }
+.poi-hutan .poi-img { width: 98px; }
+.poi-apotek .poi-img { width: 72px; }
+.poi-label { margin-top: -7px; background: rgba(20,14,8,0.85); border: 1px solid var(--border-color); color: var(--text-primary); padding: 2px 6px; font-size: 9px; font-weight: bold; line-height: 1.15; text-align: center; border-radius: 3px; white-space: nowrap; }
+.poi-label small { display: block; color: var(--gold); font-size: 8px; font-weight: normal; }
+.poi-sprite.selected { z-index: 3; }
+.poi-sprite.selected .poi-img { transform: scale(1.15) translateY(-3px); filter: drop-shadow(0 0 10px rgba(255,140,46,0.9)) drop-shadow(0 5px 5px rgba(0,0,0,0.55)); }
+.poi-sprite.selected .poi-label { border-color: var(--accent-red); }
+.poi-sprite.current { z-index: 3; }
+.poi-sprite.current .poi-label { background: var(--accent-orange); color: #14100a; }
+.poi-sprite.current .poi-label small { color: #14100a; }
+#playerMarker { z-index: 4; }

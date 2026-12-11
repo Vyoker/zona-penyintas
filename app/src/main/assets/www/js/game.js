@@ -382,10 +382,10 @@
       (function (p) {
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "poi" + (p.id === s.poi ? " current" : "") + (selectedPoi && selectedPoi.id === p.id ? " selected" : "");
+        b.className = "poi poi-sprite poi-" + p.id + (p.id === s.poi ? " current" : "") + (selectedPoi && selectedPoi.id === p.id ? " selected" : "");
         b.style.left = p.x + "%"; b.style.top = p.y + "%";
         var label = p.id === s.poi ? "Kamu di sini" : distKm(cur, p) + " km";
-        b.innerHTML = p.name + "<small>" + label + "</small>";
+        b.innerHTML = '<img class="poi-img" src="images/poi/' + p.id + '.webp" alt=""><span class="poi-label">' + p.name + "<small>" + label + "</small></span>";
         b.addEventListener("click", function () { selectPoi(p); });
         layer.appendChild(b);
       })(POIS[i]);
