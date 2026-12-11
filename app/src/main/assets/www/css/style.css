@@ -198,11 +198,11 @@ button { font-family: inherit; cursor: pointer; }
 /* Logo di menu utama */
 .menu-logo { width: 120px; max-width: 30vw; height: auto; display: block; margin: 0 auto 2px; }
 .intro-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 11px; color: var(--text-dim); letter-spacing: 2px; animation: fadein 1s ease infinite alternate; }
-/* Combat - UI ala ES battle (battle-dayr.css) */
-#combat { background: #0e0c07; }
-#battle-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr) 170px; gap: 6px; padding: 6px; }
-#battle-side { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
-#battle-foes { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+/* Combat - UI ala ES battle (battle-dayr.css), field fullscreen + panel floating */
+#combat { background: #0e0c07; position: relative; overflow: hidden; }
+.float-panel { position: absolute; z-index: 5; }
+#battle-side { left: 8px; top: 8px; width: 200px; display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+#battle-foes { right: 8px; top: 8px; width: 170px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .foes-title { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #a89a72; text-align: center; padding: 4px 0; text-transform: uppercase; }
 .drk-panel { background: radial-gradient(circle at 6px 6px, rgba(255,255,255,0.09) 2px, transparent 2.5px), radial-gradient(circle at calc(100% - 6px) 6px, rgba(255,255,255,0.09) 2px, transparent 2.5px), linear-gradient(180deg, #2c2718 0%, #1e1b11 100%); border: 1px solid #5c5138; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.5); }
 #topbar { display: flex; gap: 8px; align-items: flex-start; padding: 8px; }
@@ -223,14 +223,14 @@ button { font-family: inherit; cursor: pointer; }
 .pip.filled .apDot { background: #ffd21f; box-shadow: 0 0 5px rgba(255, 210, 31, 0.65); }
 #turnTag { text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; background: linear-gradient(180deg, #2c3a1a, #1c2612); color: #a8e063; border: 1px solid #4a5a2c; }
 #turnTag.enemyTurn { background: linear-gradient(180deg, #3a1e1a, #26120f); color: #ff8f85; border-color: #5a2c22; }
-#actionRow { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-bottom: 2px; }
+#actionRow { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-bottom: 2px; max-height: calc(100dvh - 250px); }
 #actionRow::-webkit-scrollbar { display: none; }
-#actionRow .actBtn { position: relative; background: linear-gradient(180deg, #d9c9a2 0%, #c2ab7d 100%); border: 1px solid #6b5a38; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.45); color: #3a2f1c; padding: 7px 8px; min-width: 0; text-align: left; cursor: pointer; }
+#actionRow .actBtn { position: relative; background: linear-gradient(180deg, #d9c9a2 0%, #c2ab7d 100%); border: 1px solid #6b5a38; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.45); color: #3a2f1c; padding: 6px 8px; min-width: 0; text-align: left; cursor: pointer; }
 #actionRow .actBtn:active { transform: scale(0.97); }
 #actionRow .actBtn.disabled { opacity: 0.45; filter: grayscale(0.6); }
 #actionRow .actBtn.active { outline: 2px solid #f59e0b; outline-offset: 1px; box-shadow: 0 0 10px rgba(245,158,11,0.55), inset 0 1px 0 rgba(255,255,255,0.5); background: linear-gradient(180deg, #e8d6ab 0%, #d0b988 100%); }
 #actionRow .actBody { display: flex; gap: 8px; align-items: center; }
-#actionRow .actIcon { width: 40px; height: 40px; flex: 0 0 auto; background: linear-gradient(180deg, #efe3c2, #d6c096); border: 1px solid #8a7442; border-radius: 5px; display: flex; align-items: center; justify-content: center; color: #4a3a1e; box-shadow: inset 0 1px 2px rgba(255,255,255,0.6); font-size: 18px; font-weight: 800; }
+#actionRow .actIcon { width: 36px; height: 36px; flex: 0 0 auto; background: linear-gradient(180deg, #efe3c2, #d6c096); border: 1px solid #8a7442; border-radius: 5px; display: flex; align-items: center; justify-content: center; color: #4a3a1e; box-shadow: inset 0 1px 2px rgba(255,255,255,0.6); font-size: 18px; font-weight: 800; }
 #actionRow .actIcon img { width: 100%; height: 100%; object-fit: contain; display: block; }
 #actionRow .actMeta { flex: 1; min-width: 0; }
 #actionRow .actBtn .lbl { font-size: 12px; font-weight: 800; color: #3a2f1c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
@@ -252,8 +252,8 @@ button { font-family: inherit; cursor: pointer; }
 #enemyStrip .eHpVal { font-size: 10px; font-weight: 800; color: #a8e063; margin-top: 1px; }
 #enemyStrip .eMeta { display: flex; gap: 8px; margin-top: 2px; font-size: 9px; font-weight: 700; color: #a89a72; }
 #enemyStrip .eMeta .dmg { color: #f0a05c; }
-#boardWrap { position: relative; background: radial-gradient(ellipse at 18% 22%, rgba(70, 52, 28, 0.35), transparent 55%), radial-gradient(ellipse at 85% 75%, rgba(70, 52, 28, 0.3), transparent 50%), linear-gradient(180deg, #c4b183 0%, #b09a6e 60%, #a28a5f 100%); border: 1px solid #5c5138; border-radius: 6px; box-shadow: inset 0 0 40px rgba(60, 42, 20, 0.45); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 6px; min-height: 0; min-width: 0; }
-#board { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); gap: 2px; padding: 4px; background: rgba(20, 14, 8, 0.55); border: 2px solid #4a3f28; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 0 24px rgba(0,0,0,0.6); width: 100%; height: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1; }
+#boardWrap { position: absolute; inset: 0; background: radial-gradient(ellipse at 18% 22%, rgba(70, 52, 28, 0.35), transparent 55%), radial-gradient(ellipse at 85% 75%, rgba(70, 52, 28, 0.3), transparent 50%), linear-gradient(180deg, #c4b183 0%, #b09a6e 60%, #a28a5f 100%); box-shadow: inset 0 0 40px rgba(60, 42, 20, 0.45); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 6px 6px 84px; }
+#board { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); gap: 2px; padding: 4px; background: rgba(20, 14, 8, 0.55); border: 2px solid #4a3f28; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 0 24px rgba(0,0,0,0.6); width: min(100%, calc(100dvh - 100px)); height: auto; aspect-ratio: 1 / 1; flex: 0 0 auto; }
 #board .tile { background: linear-gradient(135deg, rgba(214, 196, 152, 0.16), rgba(120, 96, 60, 0.14)); border: 1px solid rgba(74, 58, 34, 0.35); border-radius: 3px; color: #6e5c3c; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; cursor: pointer; }
 #board .tile svg { width: 70%; height: 70%; }
 #board .tile.blocked { background: linear-gradient(135deg, rgba(90, 70, 44, 0.35), rgba(60, 46, 28, 0.3)); color: #57492f; }
@@ -275,7 +275,7 @@ button { font-family: inherit; cursor: pointer; }
 .dmgFloat.heal { color: #8fd14f; }
 @keyframes dmgFloatUp { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); } 100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
 #banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: linear-gradient(180deg, #e8d6ab, #c2a05c); color: #3a2a10; border: 1px solid #7a5a12; border-radius: 8px; letter-spacing: 1px; font-weight: 800; font-size: 16px; padding: 10px 22px; z-index: 6; box-shadow: 0 8px 24px rgba(0,0,0,0.6); }
-#dock { background: linear-gradient(180deg, #241f13, #14110a); border-top: 1px solid #5c5138; padding: 6px 8px; flex-shrink: 0; }
+#dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; background: linear-gradient(180deg, #241f13, #14110a); border-top: 1px solid #5c5138; padding: 6px 8px; flex-shrink: 0; }
 #combatLog { font-size: 11px; color: #c9bd97; line-height: 1.35; margin-bottom: 6px; min-height: 15px; }
 #bottomRow { display: flex; gap: 8px; }
 #endTurnBtn { flex: 1; background: linear-gradient(180deg, #d9c9a2 0%, #c2ab7d 100%); border: 1px solid #6b5a38; border-radius: 6px; color: #3a2f1c; font-weight: 800; letter-spacing: 0.5px; padding: 11px 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.45); text-align: center; cursor: pointer; font-size: 14px; }

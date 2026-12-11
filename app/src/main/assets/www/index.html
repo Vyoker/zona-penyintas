@@ -46,7 +46,7 @@
   <section id="menu" class="screen hidden">
     <header>
       <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
-      <div class="ver">v0.1.9 — Bandung</div>
+      <div class="ver">v0.2.0 — Bandung</div>
     </header>
     <div class="menu-box">
       <div class="panel settings">
@@ -196,32 +196,30 @@
     </div>
   </section>
 
-  <!-- COMBAT - FASE 4/5 (UI ala ES battle) -->
+  <!-- COMBAT - FASE 4 (UI ala ES battle, field fullscreen + panel floating) -->
   <section id="combat" class="screen hidden">
-    <div id="battle-layout">
-      <aside id="battle-side">
-        <div id="topbar" class="drk-panel">
-          <div id="pAvatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
-          <div id="pInfo">
-            <div id="pName">Penyintas</div>
-            <div class="barRow"><span class="barLabel">HP</span><div class="barTrack"><div class="barFill hp" id="hpFill"></div></div><span class="barVal" id="hpVal">100/100</span></div>
-            <div class="barRow"><span class="barLabel">DEF</span><div class="barTrack"><div class="barFill arm" id="armFill"></div></div><span class="barVal" id="armVal">0</span></div>
-            <div id="apPips"></div>
-          </div>
-        </div>
-        <div id="turnTag">Giliranmu</div>
-        <div id="actionRow"></div>
-        <div id="combatItemList" class="combat-items hidden"></div>
-      </aside>
-      <div id="boardWrap">
-        <div id="board"></div>
-        <div id="banner" class="hidden"></div>
-      </div>
-      <aside id="battle-foes">
-        <div class="foes-title">MUSUH</div>
-        <div id="enemyStrip"></div>
-      </aside>
+    <div id="boardWrap">
+      <div id="board"></div>
+      <div id="banner" class="hidden"></div>
     </div>
+    <aside id="battle-side" class="float-panel">
+      <div id="topbar" class="drk-panel">
+        <div id="pAvatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <div id="pInfo">
+          <div id="pName">Penyintas</div>
+          <div class="barRow"><span class="barLabel">HP</span><div class="barTrack"><div class="barFill hp" id="hpFill"></div></div><span class="barVal" id="hpVal">100/100</span></div>
+          <div class="barRow"><span class="barLabel">DEF</span><div class="barTrack"><div class="barFill arm" id="armFill"></div></div><span class="barVal" id="armVal">0</span></div>
+          <div id="apPips"></div>
+        </div>
+      </div>
+      <div id="turnTag">Giliranmu</div>
+      <div id="actionRow"></div>
+      <div id="combatItemList" class="combat-items hidden"></div>
+    </aside>
+    <aside id="battle-foes" class="float-panel">
+      <div class="foes-title">MUSUH</div>
+      <div id="enemyStrip"></div>
+    </aside>
     <div id="dock">
       <p id="combatLog">Musuh menghadang!</p>
       <div id="bottomRow">
