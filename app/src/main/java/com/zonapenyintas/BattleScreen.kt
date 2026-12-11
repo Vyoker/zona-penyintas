@@ -118,7 +118,7 @@ fun BattleScreen(
         val leftY = maxH * leftRect.y
         val fieldW = maxW * fieldRect.w
         val fieldH = maxH * fieldRect.h
-        val boardSize = min(fieldW, fieldH)
+        val boardSize = if (fieldW < fieldH) fieldW else fieldH
         val boardX = maxW * fieldRect.x + (fieldW - boardSize) / 2
         val boardY = maxH * fieldRect.y + (fieldH - boardSize) / 2
         val rightW = maxW * rightRect.w
@@ -715,9 +715,9 @@ fun TerrainIcon(type: String, modifier: Modifier) {
                 drawOval(Color(0xFFA8895C), Offset(0.2f * w, 0.28f * h), Size(0.6f * w, 0.2f * h))
             }
             "bush" -> {
-                drawCircle(Color(0xFF4A6B2F), Offset(0.32f * w, 0.6f * h), 0.22f * w)
-                drawCircle(Color(0xFF557A33), Offset(0.62f * w, 0.5f * h), 0.25f * w)
-                drawCircle(Color(0xFF3F5A26), Offset(0.5f * w, 0.72f * h), 0.2f * w)
+                drawCircle(Color(0xFF4A6B2F), 0.22f * w, Offset(0.32f * w, 0.6f * h))
+                drawCircle(Color(0xFF557A33), 0.25f * w, Offset(0.62f * w, 0.5f * h))
+                drawCircle(Color(0xFF3F5A26), 0.2f * w, Offset(0.5f * w, 0.72f * h))
             }
             "log" -> drawRoundRect(
                 Color(0xFF7A5F38),
