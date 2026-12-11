@@ -782,3 +782,26 @@ button {
 #actionRow .actBtn .lbl { font-size: 11px; }
 #actionRow .actStats { font-size: 9px; gap: 5px; margin-top: 1px; }
 #actionRow .actBtn.slot-empty { opacity: 0.55; filter: grayscale(0.7); }
+
+/* ===== v0.2.16 dashboard full iklan, HUD grid hitam, profil Tas ala Day R ===== */
+.dash-player { display: none; }
+.map-wrap::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 36px; z-index: 5;
+  background-color: rgba(8,6,4,0.55);
+  background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px);
+  background-size: 12px 12px;
+  border-bottom: 1px solid rgba(232,194,106,0.35);
+  pointer-events: none;
+}
+.float-stats, .float-money { top: 7px; }
+.char-panel {
+  background: url('../images/menu-bg.webp') center/cover no-repeat;
+  border-image: none; border: 2px solid #6b5636;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 6px; gap: 3px;
+}
+.char-panel .char-frame.big { width: auto; height: auto; flex: 1; min-height: 0; aspect-ratio: auto; background: transparent; border: none; overflow: visible; display: flex; align-items: flex-end; justify-content: center; }
+.char-panel .char-frame.big img { width: auto; height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.7)); }
+#charStats { display: none; }
+#charLevel, #charXpText { background: rgba(10,8,5,0.78); color: #f2e6cd; padding: 2px 10px; border-radius: 3px; }
+.char-panel .bar { background: rgba(10,8,5,0.85); }
