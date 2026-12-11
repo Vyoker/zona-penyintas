@@ -832,3 +832,6 @@ button {
 .faksi-done { font-size: 12px; font-weight: bold; color: #4a8f2a; padding: 8px 10px; }
 .faksi-leave { margin-top: 4px; padding: 7px 14px; font-size: 12px; }
 @media (max-width: 700px) { .faksi-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* v0.2.18 ikon koin hadiah uang harian */
+.daily-coin { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #5a3a00; background: radial-gradient(circle at 35% 30%, #ffe9b0, #e8c26a 55%, #b8860b); border: 2px solid #8a5a00; box-shadow: inset 0 0 0 3px rgba(255,240,200,0.55), 0 2px 5px rgba(0,0,0,0.4); }

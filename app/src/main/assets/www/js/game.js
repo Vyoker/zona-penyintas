@@ -1675,7 +1675,7 @@
         state = "locked"; stateHtml = '<div class="daily-state">Hari ' + dayIdx + "</div>";
       }
       var iconId = r.items.length ? r.items[0][0] : null;
-      var img = iconId ? '<img src="images/items/' + ITEMS[iconId].icon + '" alt="' + ITEMS[iconId].name + '">' : '<img src="images/items/field_ration.webp" alt="Rupiah">';
+      var img = iconId ? '<img src="images/items/' + ITEMS[iconId].icon + '" alt="' + ITEMS[iconId].name + '">' : '<span class="daily-coin">Rp</span>';
       var div = document.createElement("div");
       div.className = "daily-card " + state;
       div.innerHTML = '<span class="daily-day">' + (dayIdx === 7 ? "Hadiah Mingguan!" : "Hari " + dayIdx) + "</span>" + img + '<span class="daily-reward">' + r.text + "</span>" + stateHtml;
