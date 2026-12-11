@@ -259,7 +259,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, premium: { pet: false }, daily: { day: 0, lastClaim: null } };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] } };
   }
   function loadSave() {
     var s = null;
@@ -529,7 +529,7 @@
     var rows = [
       ["HP", s.hp + "/100"], ["Lapar", s.hunger], ["Haus", s.thirst], ["Energi", s.energy],
       ["Radiasi", s.radiation], ["Rupiah", "Rp" + s.rupiah], ["Kredit", s.kredit || 0],
-      ["Tas", invCount(s) + " barang"], ["Lokasi", s.location], ["Faksi", "Belum ada"],
+      ["Tas", invCount(s) + " barang"], ["Lokasi", s.location], ["Faksi", factionName(s)],
       ["Penyintas sejak", s.created]
     ];
     $("profStats").innerHTML = rows.map(function (r) {
@@ -1558,6 +1558,7 @@
           log(s.pet.name + " naik level! Sekarang Lv " + s.pet.level + ".");
         }
       }
+      factionHuntProgress(s, combat.enemy.name);
       saveGame(s);
       AudioMan.sfx("victory");
       AudioMan.playBgm("main");
@@ -1605,7 +1606,7 @@
   var DASH_SLIDES = [
     { id: "topup", title: "Top Up Kredit", sub: "Isi kredit via Google Play Billing. Segera hadir.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
     { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
-    { id: "faksi", title: "Faksi", sub: "Pilih faksimu: Blue Tiger, Mojang Beauty, dan lainnya. Segera.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
+    { id: "faksi", title: "Faksi", sub: "Pilih faksimu dan kerjakan misi harian untuk reputasi.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
     { id: "pass", title: "Extinct Pass", sub: "Season Pass — trek gratis dan premium. Segera.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
     { id: "camp", title: "Camp & Pet", sub: "Istirahat di markas, simpan barang, dan lihat pet-mu.", bg: "url('images/character/paperdoll.webp') right 84px center/auto 100% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" }
   ];
@@ -1707,6 +1708,7 @@
     var sl = DASH_SLIDES[dashSlideIdx];
     if (sl.id === "daily") { openDaily(); return; }
     if (sl.id === "camp") { if (loadSave()) { openCamp(); } return; }
+    if (sl.id === "faksi") { if (loadSave()) { openFaksi(); } return; }
     $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
   }
   function renderDashboard() {
@@ -1738,6 +1740,126 @@
       $("dashEquip").innerHTML = "Senjata: <b>" + (w ? w.name : "Tinju") + "</b><br>Pertahanan: <b>DEF " + armorDef(s) + "</b>";
     }
     showDashSlide(dashSlideIdx);
+  }
+
+  /* ============ FASE FAKSI (v0.2.17, data ES) ============ */
+  var FACTIONS = [
+    { id: "blue_tiger", name: "Blue Tiger", theme: "Air & Hewan", color: "#3b82f6", desc: "Kelompok pemburu yang bergerak selincah air dan setajam insting hewan buas. Anggotanya mahir membaca medan basah dan jejak satwa liar." },
+    { id: "mojang_beauty", name: "Mojang Beauty", theme: "Universal", color: "#a855f7", desc: "Faksi paling terbuka dan seimbang, tidak terikat satu elemen. Mojang Beauty menerima siapa saja yang percaya semua jalan bertahan hidup punya nilainya sendiri." },
+    { id: "seafire", name: "Seafire", theme: "Api", color: "#e0522e", desc: "Faksi agresif yang membawa api sebagai lambang kebangkitan dari reruntuhan. Anggotanya percaya dunia lama harus dibakar habis sebelum yang baru bisa tumbuh." },
+    { id: "viking_bonex", name: "Viking Bonex", theme: "Kekuatan", color: "#c9a24d", desc: "Kumpulan pejuang bertubuh besar yang mengandalkan kekuatan mentah untuk bertahan. Bagi Viking Bonex, hukum rimba pasca-Collapse sangat sederhana: yang kuat yang bertahan." },
+    { id: "white_ghost", name: "White Ghost", theme: "Kemurnian", color: "#e8e8e8", desc: "Faksi tertutup yang menjunjung kemurnian \u2014 tubuh, pikiran, dan wilayah harus dijaga bersih dari kontaminasi dunia yang sudah hancur." }
+  ];
+  var FACTION_MISSIONS = [
+    { type: "hunt", enemy: "Serigala Cikapundung", target: 3, title: "Buruan Rutin: Serigala", desc: "Kawanan serigala liar makin berani mendekati pos faksi. Kurangi jumlah mereka hari ini.", rupiah: 150, xp: 60, rep: 20 },
+    { type: "hunt", enemy: "Bandit Jakarta", target: 3, title: "Ronda Keamanan", desc: "Bandit Jakarta kembali memalak kurir faksi. Beri mereka pelajaran.", rupiah: 180, xp: 70, rep: 22 },
+    { type: "hunt", enemy: "Preman Pasar", target: 3, title: "Bersihkan Pasar", desc: "Preman pasar gelap mengincar pedagang yang berafiliasi dengan faksi. Usir mereka.", rupiah: 150, xp: 60, rep: 18 },
+    { type: "hunt", enemy: "Anjing Liar", target: 3, title: "Jalanan Aman", desc: "Anjing liar berkeliaran di jalur logistik faksi. Usir mereka dari jalanan.", rupiah: 120, xp: 50, rep: 15 },
+    { type: "hunt", enemy: "Babi Hutan", target: 2, title: "Gangguan Lereng", desc: "Babi hutan merusak kebun penyintas di lereng. Buru sebelum panen habis.", rupiah: 160, xp: 65, rep: 20 },
+    { type: "collect", item: "scrap_metal", target: 10, title: "Setor Besi Rongsokan", desc: "Bengkel faksi kehabisan besi tua untuk perbaikan harian. Setor dari hasil scavengemu.", rupiah: 120, xp: 50, rep: 15 },
+    { type: "collect", item: "wood_plank", target: 8, title: "Kayu untuk Barikade", desc: "Barikade pos faksi mulai lapuk. Kumpulkan kayu untuk memperkuatnya.", rupiah: 110, xp: 45, rep: 14 },
+    { type: "collect", item: "herbs", target: 5, title: "Tanaman Obat", desc: "Tabib faksi butuh tanaman obat segar untuk persediaan pos.", rupiah: 130, xp: 55, rep: 16 },
+    { type: "collect", item: "rope", target: 5, title: "Tali Perangkap", desc: "Pemburu faksi kehabisan tali untuk perangkap di sekitar pos.", rupiah: 110, xp: 45, rep: 14 },
+    { type: "collect", item: "stone", target: 10, title: "Batu Fondasi", desc: "Fondasi gudang faksi retak. Setor batu keras untuk menambalnya.", rupiah: 100, xp: 40, rep: 12 }
+  ];
+  function factionById(id) { for (var i = 0; i < FACTIONS.length; i++) { if (FACTIONS[i].id === id) { return FACTIONS[i]; } } return null; }
+  function factionName(s) { var f = s && s.faction ? factionById(s.faction.id) : null; return f ? f.name : "Belum ada"; }
+  function factionRank(rep) {
+    if (rep >= 500) { return "Legenda"; }
+    if (rep >= 300) { return "Elite"; }
+    if (rep >= 150) { return "Pejuang"; }
+    if (rep >= 50) { return "Anggota"; }
+    return "Pendatang";
+  }
+  function ensureFactionMissions(s) {
+    if (!s.faction) { s.faction = { id: null, rep: 0, missionsDay: 0, missions: [] }; }
+    if (s.faction.missionsDay === s.day && s.faction.missions.length) { return; }
+    var start = ((s.day - 1) * 3) % FACTION_MISSIONS.length;
+    s.faction.missions = [0, 1, 2].map(function (i) {
+      var m = FACTION_MISSIONS[(start + i) % FACTION_MISSIONS.length];
+      return { idx: (start + i) % FACTION_MISSIONS.length, progress: 0, claimed: false };
+    });
+    s.faction.missionsDay = s.day;
+  }
+  function factionHuntProgress(s, enemyName) {
+    if (!s.faction || !s.faction.id) { return; }
+    ensureFactionMissions(s);
+    s.faction.missions.forEach(function (ms) {
+      var m = FACTION_MISSIONS[ms.idx];
+      if (m.type === "hunt" && m.enemy === enemyName && !ms.claimed && ms.progress < m.target) { ms.progress += 1; }
+    });
+  }
+  function openFaksi() {
+    var s = loadSave(); if (!s) { return; }
+    ensureFactionMissions(s); saveGame(s);
+    renderFaksi();
+    $("faksi").classList.remove("hidden");
+  }
+  function renderFaksi() {
+    var s = loadSave(); if (!s) { return; }
+    ensureFactionMissions(s);
+    var body = $("faksiBody");
+    var f = factionById(s.faction.id);
+    if (!f) {
+      $("faksiTitle").textContent = "Pilih Faksi";
+      body.innerHTML = '<p class="faksi-intro">Gabung satu faksi untuk membuka misi harian dan reputasi. Keluar faksi mereset reputasi.</p><div class="faksi-grid">' +
+        FACTIONS.map(function (fc) {
+          return '<div class="faksi-card" style="border-top:4px solid ' + fc.color + '"><b style="color:' + fc.color + '">' + fc.name + '</b><span class="faksi-theme">' + fc.theme + '</span><p>' + fc.desc + '</p><button type="button" data-join="' + fc.id + '">Gabung</button></div>';
+        }).join("") + "</div>";
+    } else {
+      $("faksiTitle").textContent = f.name;
+      var missions = s.faction.missions.map(function (ms, i) {
+        var m = FACTION_MISSIONS[ms.idx];
+        var have = m.type === "collect" ? (s.inventory[m.item] || 0) : ms.progress;
+        var done = have >= m.target;
+        var goal = m.type === "collect" ? "Setor " + m.target + "x " + ITEMS[m.item].name : "Kalahkan " + m.target + "x " + m.enemy;
+        var btn = ms.claimed ? '<span class="faksi-done">Selesai</span>' :
+          '<button type="button" data-claim="' + i + '"' + (done ? "" : " disabled") + '>Klaim</button>';
+        return '<div class="faksi-mission"><div class="faksi-mtext"><b>' + m.title + '</b><p>' + m.desc + '</p><span>' + goal + " \u2014 " + Math.min(have, m.target) + "/" + m.target + " \u00b7 Hadiah Rp" + m.rupiah + " + " + m.xp + " XP + " + m.rep + ' reputasi</span></div>' + btn + "</div>";
+      }).join("");
+      body.innerHTML = '<div class="faksi-head" style="border-left:5px solid ' + f.color + '"><b style="color:' + f.color + '">' + f.name + '</b><span>' + f.theme + " \u00b7 Pangkat " + factionRank(s.faction.rep) + " \u00b7 Reputasi " + s.faction.rep + '</span></div>' +
+        '<h4 class="faksi-sub">Misi Harian \u2014 Hari ' + s.day + "</h4>" + missions +
+        '<button type="button" id="faksiLeave" class="faksi-leave">Keluar Faksi</button>';
+    }
+    body.querySelectorAll("[data-join]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var s2 = loadSave(); s2.faction.id = b.getAttribute("data-join"); s2.faction.rep = 0;
+        ensureFactionMissions(s2); saveGame(s2);
+        log("Bergabung dengan faksi " + factionName(s2) + ".");
+        renderFaksi(); refreshHud();
+      });
+    });
+    body.querySelectorAll("[data-claim]").forEach(function (b) {
+      b.addEventListener("click", function () { claimFactionMission(parseInt(b.getAttribute("data-claim"), 10)); });
+    });
+    var leave = $("faksiLeave");
+    if (leave) {
+      leave.addEventListener("click", function () {
+        var s2 = loadSave(); var nm = factionName(s2);
+        s2.faction.id = null; s2.faction.rep = 0; saveGame(s2);
+        log("Keluar dari faksi " + nm + ". Reputasi direset.");
+        renderFaksi(); refreshHud();
+      });
+    }
+  }
+  function claimFactionMission(i) {
+    var s = loadSave(); if (!s || !s.faction.id) { return; }
+    ensureFactionMissions(s);
+    var ms = s.faction.missions[i]; if (!ms || ms.claimed) { return; }
+    var m = FACTION_MISSIONS[ms.idx];
+    if (m.type === "collect") {
+      if ((s.inventory[m.item] || 0) < m.target) { return; }
+      s.inventory[m.item] -= m.target;
+      if (s.inventory[m.item] <= 0) { delete s.inventory[m.item]; }
+    } else if (ms.progress < m.target) { return; }
+    ms.claimed = true;
+    s.rupiah = (s.rupiah || 0) + m.rupiah;
+    s.faction.rep += m.rep;
+    gainXp(s, m.xp);
+    saveGame(s);
+    AudioMan.sfx("coin");
+    log("Misi faksi selesai: " + m.title + ". +Rp" + m.rupiah + ", +" + m.xp + " XP, +" + m.rep + " reputasi.");
+    renderFaksi(); refreshHud();
   }
 
   /* Pengaturan (tombol Menu di navigasi): menu awal, simpan online,
@@ -1792,6 +1914,7 @@
       AudioMan.sfx("coin");
     });
     $("dailyClose").addEventListener("click", function () { $("daily").classList.add("hidden"); });
+    $("faksiClose").addEventListener("click", function () { $("faksi").classList.add("hidden"); });
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });
     $("btnWalk").addEventListener("click", walkTo);
