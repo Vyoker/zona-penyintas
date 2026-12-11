@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.7 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.8 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -93,6 +93,7 @@
     <div class="bottomnav">
       <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
       <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <div class="nav-rad rad-white" title="Radiasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="2"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12zM3.3 7A10 10 0 0 1 12 2v10zM12 22a10 10 0 0 1-8.7-15L12 12zM20.7 7A10 10 0 0 1 12 22V12z" opacity="0.9"/></svg><b class="nav-rad-val">0</b></div>
       <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
       <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
       <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
@@ -122,43 +123,44 @@
       <div class="prof-equip">
         <h3>Perlengkapan</h3>
         <div class="equip-slot" id="slotWeapon"></div>
-        <div class="equip-slot" id="slotArmor"></div>
+        <div class="equip-slot" id="slotHead"></div>
+        <div class="equip-slot" id="slotChest"></div>
+        <div class="equip-slot" id="slotLegs"></div>
+        <div class="equip-slot" id="slotOffhand"></div>
+        <div class="equip-slot" id="slotAccessory"></div>
+        <div class="equip-slot" id="slotVehicle"></div>
         <div class="equip-slot" id="slotPet"></div>
       </div>
     </div>
     <div class="bottomnav">
       <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
       <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <div class="nav-rad rad-white" title="Radiasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="2"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12zM3.3 7A10 10 0 0 1 12 2v10zM12 22a10 10 0 0 1-8.7-15L12 12zM20.7 7A10 10 0 0 1 12 22V12z" opacity="0.9"/></svg><b class="nav-rad-val">0</b></div>
       <button type="button" data-nav="profile" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
       <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
       <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </section>
 
-  <!-- PETA -->
+  <!-- PETA - HUD melayang ikon + angka ala referensi -->
   <section id="map" class="screen hidden">
-    <div class="hud">
-      <div class="hud-left"><b id="hudName">Penyintas</b><span id="hudLoc">Alun-Alun Bandung</span></div>
-      <div class="hud-stats">
-        <div class="stat"><span>HP</span><div class="bar"><div id="barHp"></div></div><b id="valHp">100</b></div>
-        <div class="stat"><span>Lapar</span><div class="bar"><div id="barHunger"></div></div><b id="valHunger">100</b></div>
-        <div class="stat"><span>Haus</span><div class="bar"><div id="barThirst"></div></div><b id="valThirst">100</b></div>
-        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy"></div></div><b id="valEnergy">100</b></div>
-      </div>
-      <div class="hud-right">
-        <span id="hudMoney">Rp500</span><span id="hudClock">Hari 1 — 08:00</span>
-        <button id="btnRest" type="button">Istirahat</button>
-      </div>
-    </div>
-    <div class="subhud">
-      <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad"></div></div><b id="valRad">0</b></div>
-      <span id="hudFuel">Bensin 0 L</span><span id="hudInv">Tas: 0 barang</span><span id="hudXp">Lv 1 — XP 0/100</span>
-    </div>
     <div class="map-wrap" id="mapWrap">
+      <div class="float-stats">
+        <span class="stat-chip lv" id="chipLevel">Lv 1</span>
+        <span class="stat-chip hp"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg><b id="valHp">100</b></span>
+        <span class="stat-chip hunger"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v7M4 3v4a3 3 0 0 0 6 0V3M7 10v11M17 3c-2 0-3 3-3 6 0 2 1 3 3 3v9M17 3v9"/></svg><b id="valHunger">100</b></span>
+        <span class="stat-chip thirst"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><b id="valThirst">100</b></span>
+        <span class="stat-chip energy"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg><b id="valEnergy">100</b></span>
+      </div>
+      <div class="float-money">
+        <span class="stat-chip rupiah"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><b id="valRupiah">500</b></span>
+        <span class="stat-chip kredit"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 2l7 7-7 13L5 9z"/></svg><b id="valKredit">0</b></span>
+        <span class="stat-chip bensin"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M15 9l3 3v5a2 2 0 0 0 4 0V9l-3-3M8 7h4"/></svg><b id="valBensin">0L</b></span>
+        <span class="stat-chip clock"><b id="hudClock">Hari 1 — 08:00</b></span>
+      </div>
       <div id="mapWorld">
         <svg id="mapSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Peta Bandung">
-          <path d="M8 82 C 28 66 38 70 52 50 S 78 34 96 22" fill="none" stroke="#6b5636" stroke-width="0.7" stroke-dasharray="2 1.4"/>
-          <path d="M14 16 C 34 32 58 28 90 54" fill="none" stroke="#6b5636" stroke-width="0.5" stroke-dasharray="1.6 1.4" opacity="0.7"/>
+          <g id="roadLayer"></g>
           <circle id="globeCircle" cx="50" cy="50" r="46" fill="none" stroke="#ff8c2e" stroke-width="0.6" style="display:none"/>
         </svg>
         <div id="poiLayer"></div>
@@ -168,6 +170,7 @@
       <div class="float-left">
         <button type="button" id="floatDash" class="float-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg><span>Dashboard</span></button>
         <button type="button" id="floatDaily" class="float-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16v9H4z"/><path d="M12 11v9M3 7h18v4H3z"/></svg><span>Hadiah</span></button>
+        <button type="button" id="btnRest" class="float-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></svg><span>Istirahat</span></button>
       </div>
       <div class="float-right">
         <button type="button" id="btnGlobe" class="float-circle" title="Peta Dunia"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></button>
@@ -185,6 +188,7 @@
     <div class="bottomnav">
       <button type="button" data-nav="map" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
       <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <div class="nav-rad rad-white" title="Radiasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="2"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12zM3.3 7A10 10 0 0 1 12 2v10zM12 22a10 10 0 0 1-8.7-15L12 12zM20.7 7A10 10 0 0 1 12 22V12z" opacity="0.9"/></svg><b class="nav-rad-val">0</b></div>
       <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
       <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
       <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
@@ -230,6 +234,7 @@
     <div class="bottomnav">
       <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
       <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <div class="nav-rad rad-white" title="Radiasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="2"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12zM3.3 7A10 10 0 0 1 12 2v10zM12 22a10 10 0 0 1-8.7-15L12 12zM20.7 7A10 10 0 0 1 12 22V12z" opacity="0.9"/></svg><b class="nav-rad-val">0</b></div>
       <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
       <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
       <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
@@ -265,6 +270,7 @@
     <div class="bottomnav">
       <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
       <button type="button" data-nav="bag" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <div class="nav-rad rad-white" title="Radiasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="2"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12zM3.3 7A10 10 0 0 1 12 2v10zM12 22a10 10 0 0 1-8.7-15L12 12zM20.7 7A10 10 0 0 1 12 22V12z" opacity="0.9"/></svg><b class="nav-rad-val">0</b></div>
       <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
       <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
       <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
@@ -307,6 +313,7 @@
     <div class="bottomnav">
       <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
       <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <div class="nav-rad rad-white" title="Radiasi"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="12" r="2"/><path d="M12 2a10 10 0 0 1 8.7 5L12 12zM3.3 7A10 10 0 0 1 12 2v10zM12 22a10 10 0 0 1-8.7-15L12 12zM20.7 7A10 10 0 0 1 12 22V12z" opacity="0.9"/></svg><b class="nav-rad-val">0</b></div>
       <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
       <button type="button" data-nav="camp" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
       <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
@@ -353,6 +360,29 @@
       <h3 id="modalTitle"></h3>
       <div id="modalBody"></div>
       <button id="modalClose" type="button">Tutup</button>
+    </div>
+  </div>
+
+  <!-- PENGATURAN - dibuka dari tombol Menu di navigasi -->
+  <div id="settings" class="hidden">
+    <div class="settings-box">
+      <button id="settingsClose" type="button" aria-label="Tutup">×</button>
+      <h3>Pengaturan</h3>
+      <button id="btnSettingsMenu" type="button" class="settings-btn">Kembali ke Menu Awal</button>
+      <button id="btnSaveOnline" type="button" class="settings-btn">Simpan Online</button>
+      <div class="settings-audio">
+        <span>Audio</span>
+        <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>
+        <div class="set-cell"><span>Suara efek</span><button class="tog" data-set="sfx" type="button">Nyala</button></div>
+      </div>
+      <div class="settings-redeem">
+        <span>Redeem Code</span>
+        <div class="redeem-row">
+          <input id="redeemInput" type="text" placeholder="Masukkan kode" autocomplete="off">
+          <button id="btnRedeem" type="button">Tukar</button>
+        </div>
+        <span id="redeemMsg"></span>
+      </div>
     </div>
   </div>
 

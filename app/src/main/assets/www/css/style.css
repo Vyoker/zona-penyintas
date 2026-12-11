@@ -486,3 +486,49 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 /* Slide dashboard berlatar gambar/tekstur */
 .dash-slide { background: linear-gradient(160deg, #3d2d18, #241a0c); }
 .dash-slide-text { background: rgba(10,8,4,0.74); padding: 8px 10px; border: 1px solid rgba(232,194,106,0.4); }
+
+/* ===== v0.2.8: HUD ikon+angka melayang, radiasi tengah nav, pengaturan ===== */
+.menu-actions { top: 34%; gap: 7px; }
+.float-stats { position: absolute; left: 8px; top: 8px; z-index: 6; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+.float-money { position: absolute; right: 8px; top: 8px; z-index: 6; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+.stat-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: bold; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.85), 0 0 6px rgba(0,0,0,0.5); }
+.stat-chip b { color: #fff; }
+.stat-chip.lv { background: rgba(20,16,10,0.78); border: 1px solid var(--gold); color: var(--gold); padding: 2px 7px; font-size: 12px; }
+.stat-chip.hp { color: #4ade80; }
+.stat-chip.hunger { color: #fb923c; }
+.stat-chip.thirst { color: #38bdf8; }
+.stat-chip.energy { color: #facc15; }
+.stat-chip.rupiah { color: #fbbf24; }
+.stat-chip.kredit { color: #c084fc; }
+.stat-chip.bensin { color: #a8e063; }
+.stat-chip.clock { font-size: 13px; color: var(--text-primary); }
+.float-left { top: 46px; }
+.float-right { top: 46px; }
+/* Radiasi di tengah navigasi bar */
+.bottomnav { display: flex; }
+.bottomnav button { flex: 1; }
+.nav-rad { flex: 0.8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: linear-gradient(180deg, #3a2c1a, #241a0c); border: 2px solid #14100a; box-shadow: inset 0 1px 0 rgba(255,235,190,0.25); font-size: 13px; }
+.nav-rad b { line-height: 1; }
+.nav-rad.rad-white { color: #f5f0e0; }
+.nav-rad.rad-orange { color: #ff8c2e; }
+.nav-rad.rad-red { color: #ff3b30; animation: xpGlow 0.9s ease infinite; }
+/* Pengaturan */
+#settings { position: fixed; inset: 0; background: rgba(8,6,3,0.72); z-index: 40; display: flex; align-items: center; justify-content: center; }
+#settings.hidden { display: none; }
+.settings-box { position: relative; width: min(420px, 92vw); padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  background: radial-gradient(circle at 8px 8px, #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px), radial-gradient(circle at calc(100% - 8px) 8px, #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px), radial-gradient(circle at 8px calc(100% - 8px), #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px), radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px), linear-gradient(160deg, #3d2d18, #241a0c);
+  border: 2px solid #14100a; box-shadow: inset 0 0 0 1px rgba(232,194,106,0.35), 0 4px 14px rgba(0,0,0,0.55); animation: panelIn 0.3s ease both; }
+.settings-box h3 { text-align: center; color: var(--gold); font-size: 18px; letter-spacing: 2px; }
+#settingsClose { position: absolute; right: 10px; top: 8px; width: 34px; height: 34px; font-size: 18px; font-weight: bold; border-radius: 50%; padding: 0; }
+.settings-btn { padding: 12px; font-size: 15px; font-weight: bold; letter-spacing: 1px; text-align: left; }
+.settings-audio, .settings-redeem { display: flex; flex-direction: column; gap: 6px; }
+.settings-audio > span, .settings-redeem > span { font-size: 12px; letter-spacing: 1px; color: var(--text-dim); }
+.settings-audio { flex-direction: row; align-items: center; }
+.settings-audio > span { margin-right: auto; }
+.settings-audio .set-cell { min-height: 0; padding: 5px 8px; gap: 3px; background: rgba(28,20,10,0.82); }
+.settings-audio .set-cell span { font-size: 10px; }
+.settings-audio .set-cell .tog { font-size: 12px; padding: 3px 10px; }
+.redeem-row { display: flex; gap: 6px; }
+.redeem-row input { flex: 1; min-width: 0; background: #171208; border: 2px solid var(--border-color); color: var(--text-primary); padding: 9px 10px; font-size: 14px; }
+.redeem-row button { padding: 9px 16px; font-weight: bold; }
+#redeemMsg { font-size: 12px; color: var(--accent-orange); min-height: 14px; }
