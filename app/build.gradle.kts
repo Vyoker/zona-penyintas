@@ -11,8 +11,8 @@ android {
         applicationId = "com.zonapenyintas"
         minSdk = 24
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.2.14"
+        versionCode = 25
+        versionName = "0.2.15"
     }
 
     signingConfigs {
