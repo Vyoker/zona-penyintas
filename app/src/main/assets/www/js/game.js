@@ -742,8 +742,17 @@
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: 0, ap: MAX_AP, maxAp: MAX_AP, defending: false, weapon: (s.inventory && s.inventory.machete_01) ? "machete" : "fist", pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: 0, ap: MAX_AP, maxAp: MAX_AP, defending: false, weapon: (s.inventory && s.inventory.machete_01) ? "machete" : "fist", pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, result: null, lastFloat: null, tiles: null };
     combat.tiles = genTiles();
+    $("combatLog").textContent = e.name + " menghadang! Pilih Pindah atau senjata di kiri, lalu ketuk petak tujuan.";
+    AudioMan.playBgm("battle");
+    if (window.AndroidBattle) {
+      combatNative = true;
+      renderCombat();
+      refreshHud();
+      AndroidBattle.onCombatStart(JSON.stringify(combatSnapshot()));
+      return;
+    }
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
@@ -751,8 +760,6 @@
     $("banner").classList.add("hidden");
     $("btnCombatBack").classList.add("hidden");
     $("combatItemList").classList.add("hidden");
-    $("combatLog").textContent = e.name + " menghadang! Pilih Pindah atau senjata di kiri, lalu ketuk petak tujuan.";
-    AudioMan.playBgm("battle");
     renderCombat();
     refreshHud();
   }
@@ -762,6 +769,7 @@
     tag.classList.toggle("enemyTurn", !isPlayer);
   }
   function showFloat(x, y, text, cls) {
+    if (combat) { combat.lastFloat = { x: x, y: y, text: text, cls: cls || "", id: ++combatFloatSeq }; }
     var wrap = $("boardWrap"), board = $("board");
     var cell = board.children[y * COMBAT_COLS + x];
     if (!wrap || !cell) { return; }
@@ -796,6 +804,7 @@
     renderBoard();
     $("fleeBtn").classList.toggle("disabled", combat.over || combat.lock);
     $("endTurnBtn").classList.toggle("disabled", combat.over || combat.lock);
+    combatPush();
   }
   function renderActions() {
     var row = $("actionRow");
@@ -1067,6 +1076,7 @@
     if (!combat || combat.over || combat.lock) { return; }
     if (Math.random() < 0.5) {
       combat.over = true;
+      combat.result = "flee";
       $("banner").textContent = "Berhasil Kabur";
       $("banner").classList.remove("hidden");
       $("combatLog").textContent = "Kamu berhasil lari dari " + combat.enemy.name + ".";
@@ -1082,6 +1092,7 @@
     var s = loadSave(); if (!s || !combat) { return; }
     combat.over = true;
     combat.lock = false;
+    combat.result = win ? "win" : "lose";
     if (win) {
       gainXp(s, combat.enemy.xp);
       var rupiah = 50 + Math.floor(Math.random() * 101);
@@ -1117,11 +1128,85 @@
     var ret = combatReturn;
     combatOpen = false;
     combat = null;
+    if (combatNative) { combatNative = false; if (window.AndroidBattle) { AndroidBattle.onCombatClose(); } }
     $("combat").classList.add("hidden");
     AudioMan.playBgm("main");
     if (ret === "map") { openMap(); }
     else { openLootReturn(); }
   }
+  /* Bridge battle native (Kotlin Compose) - v0.2.1: JS tetap mesin combat, Kotlin hanya tampilannya.
+     Kalau window.AndroidBattle tidak ada (mis. spec JSON gagal dimuat), game pakai layar combat HTML seperti biasa. */
+  var combatNative = false;
+  var combatFloatSeq = 0;
+  function combatSnapshot() {
+    var s = loadSave();
+    if (!combat) { return null; }
+    var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
+    var snap = {
+      playerName: (s && s.name) || "Penyintas",
+      hp: s ? Math.max(0, s.hp) : 100, maxHp: 100, def: 0,
+      ap: combat.ap, maxAp: combat.maxAp,
+      weapon: combat.weapon, pendingAction: combat.pendingAction,
+      over: combat.over, result: combat.result || null, lock: combat.lock,
+      log: $("combatLog") ? $("combatLog").textContent : "",
+      px: combat.px, py: combat.py, ex: combat.ex, ey: combat.ey,
+      enemy: { name: combat.enemy.name, letter: combat.enemy.letter || "M", img: combat.enemy.img || null, hp: Math.max(0, combat.ehp), maxHp: combat.enemy.hp, dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax, xp: combat.enemy.xp },
+      tiles: combat.tiles.map(function (t) { return { x: t.x, y: t.y, type: t.type }; }),
+      moveCells: [], attackCells: [], targetable: false,
+      enemyDist: dist, hitChance: hitChance(dist),
+      hasMachete: !!(s && s.inventory && s.inventory.machete_01),
+      consumables: [], lastFloat: combat.lastFloat || null
+    };
+    if (combat.pendingAction === "move" && !combat.over && !combat.lock) {
+      var bfs = bfsFrom(combat.px, combat.py, combat.ap);
+      for (var k in bfs.dist) { var p = k.split(","); snap.moveCells.push({ x: parseInt(p[0], 10), y: parseInt(p[1], 10), cost: bfs.dist[k] }); }
+    }
+    if (combat.pendingAction && combat.pendingAction !== "move" && !combat.over && !combat.lock) {
+      var w = WEAPONS[combat.pendingAction] || WEAPONS.fist;
+      for (var yy = 0; yy < COMBAT_ROWS; yy++) {
+        for (var xx = 0; xx < COMBAT_COLS; xx++) {
+          var d = cheb({ x: xx, y: yy }, { x: combat.px, y: combat.py });
+          if (d <= w.range && d > 0 && !(xx === combat.ex && yy === combat.ey)) { snap.attackCells.push({ x: xx, y: yy }); }
+        }
+      }
+      snap.targetable = dist <= w.range;
+    }
+    if (s && s.inventory) {
+      Object.keys(s.inventory).forEach(function (id) {
+        var it = ITEMS[id];
+        if (it && it.type === "consumable" && s.inventory[id] > 0) { snap.consumables.push({ id: id, name: it.name, qty: s.inventory[id] }); }
+      });
+    }
+    return snap;
+  }
+  function combatPush() {
+    if (!combatNative || !window.AndroidBattle) { return; }
+    var snap = combatSnapshot();
+    if (snap) { AndroidBattle.onCombatUpdate(JSON.stringify(snap)); }
+  }
+  window.ZPCombat = {
+    snapshot: function () { var s = combatSnapshot(); return s ? JSON.stringify(s) : "null"; },
+    act: function (action, arg) {
+      if (!combat) { return "null"; }
+      if (action === "selectMove") {
+        if (!combat.over && !combat.lock && combat.ap >= 1) { combat.pendingAction = combat.pendingAction === "move" ? null : "move"; renderCombat(); }
+      } else if (action === "selectWeapon") {
+        var w = WEAPONS[arg];
+        var sv = loadSave();
+        var has = arg === "fist" || !!(sv && sv.inventory && sv.inventory.machete_01);
+        if (w && !combat.over && !combat.lock && has && combat.ap >= w.apCost) { combat.weapon = arg; combat.pendingAction = combat.pendingAction === arg ? null : arg; renderCombat(); }
+      } else if (action === "move") {
+        var p = JSON.parse(arg); onTileClick(p.x, p.y);
+      } else if (action === "attack") { playerAttack(); }
+      else if (action === "defend") { playerDefend(); }
+      else if (action === "useItem") { useCombatItem(arg); }
+      else if (action === "endTurn") { endPlayerTurn(); }
+      else if (action === "flee") { fleeCombat(); }
+      else if (action === "back") { closeCombat(); return "null"; }
+      var s2 = combatSnapshot();
+      return s2 ? JSON.stringify(s2) : "null";
+    }
+  };
   function openLootReturn() {
     var s = loadSave(); if (!s) { return; }
     $("loot").classList.remove("hidden");
