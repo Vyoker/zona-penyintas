@@ -259,7 +259,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, armor: null }, campStorage: {}, pet: { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, premium: { pet: false }, lastDaily: null };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, armor: null }, campStorage: {}, pet: { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, premium: { pet: false }, daily: { day: 0, lastClaim: null } };
   }
   function loadSave() {
     var s = null;
@@ -277,7 +277,8 @@
       if (s.inventory && s.inventory.machete_01) { s.equipment.weapon = "machete_01"; }
     }
     if (s.equipment.armor === undefined) { s.equipment.armor = null; }
-    if (s.lastDaily === undefined) { s.lastDaily = null; }
+    /* Migrasi v0.2.6: Hadiah Harian jadi kalender 7 hari. */
+    if (!s.daily) { s.daily = { day: s.lastDaily ? 1 : 0, lastClaim: s.lastDaily || null }; }
     /* Migrasi v0.2.4 (Fase 5: camp + pet): simpanan camp, data pet,
        dan flag premium. Pet TERKUNCI secara default — buka kunci
        lewat Play Store nanti (keputusan Alfi, 11 Des 2026). */
@@ -410,6 +411,8 @@
     $("loot").classList.add("hidden");
     $("menu").classList.add("hidden");
     $("camp").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("profile").classList.add("hidden");
     $("bag").classList.remove("hidden");
     stopDashSlides();
     bagPage = 0;
@@ -493,22 +496,81 @@
     refreshHud();
     log("Memakai " + it.name + ".");
     if (!$("bag").classList.contains("hidden")) { renderBag(); }
+    renderQuickUse();
   }
-  function showProfile() {
-    var save = loadSave();
-    if (!save) {
+  var profileReturn = "map";
+  function openProfile() {
+    var s = loadSave();
+    if (!s) {
       openModal("Profil", "<p>Belum ada penyintas. Buat Permainan Baru dulu, lalu profilmu muncul di sini.</p>");
       return;
     }
-    openModal("Profil — " + save.name,
-      '<div class="char-frame big"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>' +
-      "<p>Nama: <b>" + save.name + "</b></p>" +
-      "<p>Level: <b>" + save.level + "</b></p>" +
-      "<p>Lokasi: <b>" + save.location + "</b></p>" +
-      "<p>HP: <b>" + save.hp + "</b> — Lapar: <b>" + save.hunger + "</b> — Haus: <b>" + save.thirst + "</b> — Energi: <b>" + save.energy + "</b></p>" +
-      "<p>Radiasi: <b>" + save.radiation + "</b> — Bensin: <b>" + save.fuel + " L</b> — Tas: <b>" + invCount(save) + " barang</b></p>" +
-      "<p>Rupiah: <b>Rp" + save.rupiah + "</b></p>" +
-      "<p>Sejak: <b>" + save.created + "</b></p>");
+    profileReturn = !$("menu").classList.contains("hidden") ? "menu" : "map";
+    $("menu").classList.add("hidden");
+    $("loading").classList.add("hidden");
+    $("map").classList.add("hidden");
+    $("loot").classList.add("hidden");
+    $("bag").classList.add("hidden");
+    $("camp").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("profile").classList.remove("hidden");
+    stopDashSlides();
+    renderProfile();
+    refreshHud();
+  }
+  function renderProfile() {
+    var s = loadSave(); if (!s) { return; }
+    $("profLoc").textContent = s.location;
+    $("profClock").textContent = fmtClock(s);
+    $("profName").textContent = s.name;
+    $("profLevelNum").textContent = s.level;
+    var rows = [
+      ["HP", s.hp + "/100"], ["Lapar", s.hunger], ["Haus", s.thirst], ["Energi", s.energy],
+      ["Radiasi", s.radiation], ["Bensin", s.fuel + " L"], ["Rupiah", "Rp" + s.rupiah],
+      ["Tas", invCount(s) + " barang"], ["Lokasi", s.location], ["Faksi", "Belum ada"],
+      ["Penyintas sejak", s.created]
+    ];
+    $("profStats").innerHTML = rows.map(function (r) {
+      return '<div class="prof-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
+    }).join("");
+    function slot(el, label, itemId, emptyText) {
+      var box = $(el);
+      if (itemId && ITEMS[itemId]) {
+        box.className = "equip-slot";
+        box.innerHTML = '<img src="images/items/' + ITEMS[itemId].icon + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + ITEMS[itemId].name + "</div></div>";
+      } else {
+        box.className = "equip-slot empty";
+        box.innerHTML = '<div><div class="slot-label">' + label + '</div><div class="slot-name">' + emptyText + "</div></div>";
+      }
+    }
+    slot("slotWeapon", "SENJATA", s.equipment && s.equipment.weapon, "Tinju");
+    slot("slotArmor", "ARMOR", s.equipment && s.equipment.armor, "Kosong");
+    var petBox = $("slotPet");
+    if (isPetUnlocked(s)) {
+      petBox.className = "equip-slot";
+      petBox.innerHTML = '<div><div class="slot-label">PET</div><div class="slot-name">' + s.pet.name + " Lv " + s.pet.level + "</div></div>";
+    } else {
+      petBox.className = "equip-slot empty";
+      petBox.innerHTML = '<div><div class="slot-label">PET</div><div class="slot-name">Terkunci — premium</div></div>';
+    }
+    /* Bar EXP beranimasi: lebar bergerak + angka menghitung naik. */
+    var fill = $("profXpFill"), text = $("profXpText");
+    var pct = Math.min(100, Math.round(s.xp / s.xpToNext * 100));
+    fill.parentNode.classList.remove("glow");
+    fill.style.width = "0%";
+    var start = null, dur = 900;
+    function step(ts) {
+      if (!start) { start = ts; }
+      var t = Math.min(1, (ts - start) / dur);
+      var shown = Math.round(s.xp * t);
+      text.textContent = "Pengalaman: " + shown + "/" + s.xpToNext;
+      if (t < 1) { requestAnimationFrame(step); }
+      else if (pct >= 90) { fill.parentNode.classList.add("glow"); }
+    }
+    requestAnimationFrame(function () {
+      fill.style.width = pct + "%";
+      requestAnimationFrame(step);
+    });
   }
   function showAuth() {
     openModal("Otorisasi",
@@ -547,10 +609,57 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("profile").classList.add("hidden");
     $("menu").classList.remove("hidden");
+    stopDashSlides();
     refreshContinue();
+  }
+  /* Dashboard di dalam game (v0.2.6): dibuka dari tombol floating. */
+  function openDashboard() {
+    var s = loadSave(); if (!s) { return; }
+    $("menu").classList.add("hidden");
+    $("loading").classList.add("hidden");
+    $("map").classList.add("hidden");
+    $("loot").classList.add("hidden");
+    $("bag").classList.add("hidden");
+    $("camp").classList.add("hidden");
+    $("profile").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("dashLoc").textContent = s.location;
+    $("dashClock").textContent = fmtClock(s);
     renderDashboard();
     startDashSlides();
+    refreshHud();
+  }
+  /* Quick-use kanan peta: 3 consumable teratas dari tas. */
+  function renderQuickUse() {
+    var box = $("quickUse"); if (!box) { return; }
+    var s = loadSave();
+    box.innerHTML = "";
+    var ids = [];
+    if (s) {
+      ids = Object.keys(s.inventory).filter(function (id) { return ITEMS[id] && ITEMS[id].type === "consumable" && s.inventory[id] > 0; });
+      ids.sort(function (a, b) { return s.inventory[b] - s.inventory[a]; });
+      ids = ids.slice(0, 3);
+    }
+    for (var i = 0; i < 3; i++) {
+      (function (id) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        if (!id) {
+          btn.className = "quick-item empty";
+          btn.title = "Slot kosong";
+          btn.innerHTML = '<span class="quick-count">0</span>';
+        } else {
+          btn.className = "quick-item";
+          btn.title = ITEMS[id].name;
+          btn.innerHTML = '<img src="images/items/' + ITEMS[id].icon + '" alt="' + ITEMS[id].name + '"><span class="quick-count">' + s.inventory[id] + "</span>";
+          btn.addEventListener("click", function () { useItem(id); });
+        }
+        box.appendChild(btn);
+      })(ids[i] || null);
+    }
   }
 
   /* ============ FASE 5: CAMP + PET ============ */
@@ -566,6 +675,8 @@
     $("map").classList.add("hidden");
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("profile").classList.add("hidden");
     $("camp").classList.remove("hidden");
     stopDashSlides();
     renderCamp();
@@ -664,6 +775,8 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("profile").classList.add("hidden");
     $("map").classList.remove("hidden");
     stopDashSlides();
     selectedPoi = null;
@@ -674,6 +787,7 @@
     $("btnEnter").disabled = true;
     renderPois();
     placePlayer();
+    renderQuickUse();
     refreshHud();
   }
   function openLoot() {
@@ -682,6 +796,8 @@
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("profile").classList.add("hidden");
     $("loot").classList.remove("hidden");
     stopDashSlides();
     $("lootTitle").textContent = p.name;
@@ -1442,19 +1558,23 @@
   function showDashSlide(i) {
     dashSlideIdx = i;
     var sl = DASH_SLIDES[i];
-    $("dashSlideTitle").textContent = sl.title;
     var sub = sl.sub;
+    var btnText = sl.id === "camp" ? "Buka Camp" : "Buka";
     if (sl.id === "daily") {
       var s = loadSave();
-      var claimed = !!(s && s.lastDaily === todayStr());
-      sub = claimed ? "Hadiah harian sudah diklaim hari ini. Kembali besok." : "Klaim hadiah harianmu: Rp200 + 1 barang.";
-      $("dashSlideBtn").textContent = claimed ? "Diklaim" : "Klaim";
-      $("dashSlideBtn").disabled = claimed;
-    } else {
-      $("dashSlideBtn").textContent = sl.id === "camp" ? "Buka Camp" : "Buka";
-      $("dashSlideBtn").disabled = false;
+      var claimed = !!(s && s.daily && s.daily.lastClaim === todayStr());
+      sub = claimed ? "Hadiah harian sudah diklaim hari ini. Kembali besok." : "Bantuan Harian: hadiah tiap hari selama 7 hari + bonus mingguan.";
+      btnText = claimed ? "Lihat" : "Klaim";
     }
-    $("dashSlideSub").textContent = sub;
+    var slideText = document.querySelector(".dash-slide-text");
+    slideText.classList.add("fade");
+    setTimeout(function () {
+      $("dashSlideTitle").textContent = sl.title;
+      $("dashSlideSub").textContent = sub;
+      $("dashSlideBtn").textContent = btnText;
+      $("dashSlideBtn").disabled = false;
+      slideText.classList.remove("fade");
+    }, 180);
     var dots = $("dashDots").querySelectorAll("i");
     for (var d = 0; d < dots.length; d++) { dots[d].classList.toggle("on", d === i); }
   }
@@ -1463,23 +1583,73 @@
     dashSlideTimer = setInterval(function () { showDashSlide((dashSlideIdx + 1) % DASH_SLIDES.length); }, 4500);
   }
   function stopDashSlides() { if (dashSlideTimer) { clearInterval(dashSlideTimer); dashSlideTimer = null; } }
-  function claimDaily() {
+  /* Bantuan Harian: kalender 7 hari ala referensi, bonus di Hari 7.
+     Selesai Hari 7, siklus mulai lagi dari Hari 1 keesokan harinya. */
+  var DAILY_REWARDS = [
+    { text: "Rp200", rupiah: 200, items: [] },
+    { text: "2x Makanan Kaleng", rupiah: 0, items: [["canned_food_01", 2]] },
+    { text: "2x Botol Air Bersih", rupiah: 0, items: [["water_bottle_01", 2]] },
+    { text: "2x Perban", rupiah: 0, items: [["bandage_01", 2]] },
+    { text: "Rp500", rupiah: 500, items: [] },
+    { text: "1x Kit P3K", rupiah: 0, items: [["first_aid_kit_01", 1]] },
+    { text: "Rp1000 + Ransum + Minuman Energi", rupiah: 1000, items: [["field_ration", 1], ["energy_drink_01", 1]] }
+  ];
+  function dailyNextDay(s) { return s.daily.day >= 7 ? 1 : s.daily.day + 1; }
+  function openDaily() {
     var s = loadSave(); if (!s) { return; }
-    if (s.lastDaily === todayStr()) { return; }
-    var pool = ["canned_food_01", "water_bottle_01", "bandage_01", "energy_drink_01"];
-    var item = pool[Math.floor(Math.random() * pool.length)];
-    s.rupiah += 200;
-    if (!s.inventory[item]) { s.inventory[item] = 0; }
-    s.inventory[item] += 1;
-    s.lastDaily = todayStr();
+    renderDaily();
+    $("daily").classList.remove("hidden");
+  }
+  function renderDaily() {
+    var s = loadSave(); if (!s) { return; }
+    var claimedToday = s.daily.lastClaim === todayStr();
+    var nextDay = dailyNextDay(s);
+    var grid = $("dailyGrid"), week = $("dailyWeek");
+    grid.innerHTML = ""; week.innerHTML = "";
+    function card(dayIdx) {
+      var r = DAILY_REWARDS[dayIdx - 1];
+      var state, stateHtml;
+      if (s.daily.day >= dayIdx && !(s.daily.day >= 7 && dayIdx === 1 && !claimedToday)) {
+        state = "claimed"; stateHtml = '<div class="daily-check">✓</div><div class="daily-state">Diperoleh</div>';
+      } else if (dayIdx === nextDay && !claimedToday) {
+        state = "today"; stateHtml = '<button type="button" class="daily-state">Ambil</button>';
+      } else {
+        state = "locked"; stateHtml = '<div class="daily-state">Hari ' + dayIdx + "</div>";
+      }
+      var iconId = r.items.length ? r.items[0][0] : null;
+      var img = iconId ? '<img src="images/items/' + ITEMS[iconId].icon + '" alt="' + ITEMS[iconId].name + '">' : '<img src="images/items/field_ration.webp" alt="Rupiah">';
+      var div = document.createElement("div");
+      div.className = "daily-card " + state;
+      div.innerHTML = '<span class="daily-day">' + (dayIdx === 7 ? "Hadiah Mingguan!" : "Hari " + dayIdx) + "</span>" + img + '<span class="daily-reward">' + r.text + "</span>" + stateHtml;
+      var btn = div.querySelector("button.daily-state");
+      if (btn) { btn.addEventListener("click", claimDailyDay); }
+      return div;
+    }
+    for (var d = 1; d <= 6; d++) { grid.appendChild(card(d)); }
+    week.appendChild(card(7));
+  }
+  function claimDailyDay() {
+    var s = loadSave(); if (!s) { return; }
+    if (s.daily.lastClaim === todayStr()) { return; }
+    var day = dailyNextDay(s);
+    var r = DAILY_REWARDS[day - 1];
+    if (r.rupiah) { s.rupiah += r.rupiah; }
+    r.items.forEach(function (pair) {
+      if (!s.inventory[pair[0]]) { s.inventory[pair[0]] = 0; }
+      s.inventory[pair[0]] += pair[1];
+    });
+    s.daily.day = day;
+    s.daily.lastClaim = todayStr();
     saveGame(s);
     AudioMan.sfx("coin");
-    renderDashboard();
-    log("Hadiah harian diklaim: +Rp200 dan 1x " + ITEMS[item].name + ".");
+    renderDaily();
+    renderQuickUse();
+    refreshHud();
+    log("Bantuan Harian Hari " + day + " diklaim: " + r.text + ".");
   }
   function dashSlideAction() {
     var sl = DASH_SLIDES[dashSlideIdx];
-    if (sl.id === "daily") { claimDaily(); return; }
+    if (sl.id === "daily") { openDaily(); return; }
     if (sl.id === "camp") { if (loadSave()) { openCamp(); } return; }
     $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
   }
@@ -1518,7 +1688,18 @@
   function bind() {
     $("btnContinue").addEventListener("click", function () { if (loadSave()) { openMap(); } });
     $("btnNew").addEventListener("click", newGame);
-    $("btnProfile").addEventListener("click", showProfile);
+    $("btnProfile").addEventListener("click", openProfile);
+    $("floatDash").addEventListener("click", openDashboard);
+    $("floatDaily").addEventListener("click", openDaily);
+    $("floatCamp").addEventListener("click", openCamp);
+    $("floatProfile").addEventListener("click", openProfile);
+    $("floatMenu").addEventListener("click", goToMenu);
+    $("btnDashBack").addEventListener("click", openMap);
+    $("btnProfileBack").addEventListener("click", function () {
+      $("profile").classList.add("hidden");
+      if (profileReturn === "menu") { goToMenu(); } else { openMap(); }
+    });
+    $("dailyClose").addEventListener("click", function () { $("daily").classList.add("hidden"); });
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });
     $("btnWalk").addEventListener("click", walkTo);
@@ -1538,7 +1719,7 @@
         if (target === "map") { if (!lootTimer) { openMap(); } }
         else if (target === "bag") { openBag(); }
         else if (target === "camp") { openCamp(); }
-        else if (target === "profile") { showProfile(); }
+        else if (target === "profile") { openProfile(); }
         else if (target === "menu") { goToMenu(); }
       });
     }
@@ -1576,7 +1757,7 @@
       var w = $("mapWrap");
       w.classList.toggle("globe");
       var globe = w.classList.contains("globe");
-      $("btnGlobe").textContent = globe ? "Peta Kota" : "Peta Dunia";
+      $("btnGlobe").title = globe ? "Peta Kota" : "Peta Dunia";
       log(globe ? "Tampilan peta dunia. Bandung terlihat dari jauh, jarak antar lokasi tetap sama." : "Tampilan peta kota Bandung.");
     });
     var btns = document.querySelectorAll(".tog");
@@ -1609,8 +1790,6 @@
           $("menu").classList.remove("hidden");
           refreshContinue();
           refreshToggles();
-          renderDashboard();
-          startDashSlides();
         }, 250);
       }
     }

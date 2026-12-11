@@ -346,3 +346,117 @@ button { font-family: inherit; cursor: pointer; }
 .dash-actions button { font-size: 15px; font-weight: bold; padding: 9px; background: var(--bg-secondary); color: var(--text-primary); border: 2px solid var(--border-color); }
 .dash-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
 .dash-actions .settings-grid { margin-top: 4px; }
+
+/* ===== v0.2.6: gaya referensi (panel perkamen + metal, anti-template) ===== */
+/* Panel perkamen: gradient coklat + rivet di 4 sudut + border ganda */
+.menu-box, .dash-player, .camp-panel, .camp-side, .loot-side, .char-panel, .travel, .modal-box, .daily-box, .prof-stats, .prof-equip {
+  background:
+    radial-gradient(circle at 8px 8px, #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 8px) 8px, #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px),
+    radial-gradient(circle at 8px calc(100% - 8px), #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #8a6d3b 2.5px, #3a2c1a 3.5px, transparent 4.5px),
+    linear-gradient(160deg, #3d2d18 0%, #2c2010 45%, #241a0c 100%);
+  border: 2px solid #14100a;
+  box-shadow: inset 0 0 0 1px rgba(232,194,106,0.35), inset 0 1px 0 rgba(255,235,190,0.12), 0 4px 14px rgba(0,0,0,0.55);
+}
+/* Tombol metal bevel + tekan */
+button {
+  background: linear-gradient(180deg, #5a4626 0%, #43331a 55%, #332610 100%);
+  border: 2px solid #14100a;
+  box-shadow: inset 0 1px 0 rgba(255,235,190,0.35), inset 0 -2px 0 rgba(0,0,0,0.45), 0 2px 5px rgba(0,0,0,0.5);
+  color: var(--text-primary);
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+button:hover:not(:disabled) { filter: brightness(1.12); }
+button:active:not(:disabled) { transform: scale(0.97) translateY(1px); filter: brightness(0.92); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Bar beranimasi halus (HP/XP/energi/dll) */
+.bar > div { transition: width 0.55s ease; }
+/* Panel masuk bergeser halus */
+@keyframes panelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.dash-body, .prof-body, .camp-body, .loot-body, .bag-body, .menu-box, .daily-box { animation: panelIn 0.35s ease both; }
+@keyframes xpGlow { 0%, 100% { box-shadow: 0 0 2px rgba(232,194,106,0.4); } 50% { box-shadow: 0 0 14px rgba(232,194,106,0.95); } }
+/* Avatar dashboard tidak boleh tertekan flex */
+.dash-avatar { flex-shrink: 0; }
+/* Slide dashboard crossfade */
+.dash-slide-text { transition: opacity 0.18s ease; }
+.dash-slide-text.fade { opacity: 0; }
+/* Bottom bar: tombol metal ikon + label */
+.bottomnav { background: linear-gradient(180deg, #2c2010, #1a1208); border-top: 2px solid #14100a; box-shadow: inset 0 1px 0 rgba(232,194,106,0.25); }
+.bottomnav button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; font-size: 10px; letter-spacing: 1px; }
+.bottomnav button.active { background: linear-gradient(180deg, #ffb054, #d97a1e); color: #14100a; }
+/* Tombol floating di canvas peta */
+.float-left { position: absolute; left: 8px; top: 8px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+.float-btn { display: flex; align-items: center; gap: 6px; padding: 8px 10px; font-size: 12px; font-weight: bold; letter-spacing: 0.5px; text-align: left; }
+.float-right { position: absolute; right: 8px; top: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.float-circle { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; }
+.quick-use { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.quick-item { position: relative; width: 52px; height: 52px; border-radius: 50%; padding: 4px; display: flex; align-items: center; justify-content: center; }
+.quick-item img { width: 34px; height: 34px; object-fit: contain; display: block; }
+.quick-item .quick-count { position: absolute; right: -2px; bottom: -2px; background: #14100a; color: var(--gold); border: 1px solid var(--gold); border-radius: 8px; font-size: 11px; font-weight: bold; padding: 0 5px; }
+.quick-item.empty { opacity: 0.4; }
+/* Profil layar penuh */
+.prof-body { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
+.prof-stats, .prof-equip { width: 250px; flex-shrink: 0; padding: 10px; overflow-y: auto; }
+.prof-stats h3, .prof-equip h3 { font-size: 13px; color: var(--gold); letter-spacing: 2px; border-bottom: 2px solid var(--accent-red); padding-bottom: 5px; margin-bottom: 8px; }
+.prof-stats .prof-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px dashed rgba(232,194,106,0.2); }
+.prof-stats .prof-row b { color: var(--gold); }
+.prof-char { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; }
+.prof-char-img { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.prof-char-img img { max-height: 100%; max-width: 100%; object-fit: contain; display: block; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.6)); }
+.prof-char > b { color: var(--gold); font-size: 16px; letter-spacing: 1px; }
+.prof-level-badge { position: absolute; left: 14px; bottom: 64px; background: linear-gradient(180deg, #5a4626, #332610); border: 2px solid var(--gold); padding: 4px 8px; text-align: center; line-height: 1; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+.prof-level-badge b { display: block; font-size: 20px; color: #fff; }
+.prof-level-badge span { font-size: 9px; letter-spacing: 2px; color: var(--gold); }
+.prof-xpbar { width: 80%; height: 14px; background: #0b0a06; border: 1px solid #000; overflow: hidden; }
+.prof-xpbar > div { height: 100%; background: linear-gradient(90deg, #22c55e, #a8e063); transition: width 0.9s ease; }
+.prof-xpbar.glow { animation: xpGlow 0.8s ease 2; }
+.prof-char span { font-size: 11px; color: var(--text-dim); }
+.equip-slot { display: flex; align-items: center; gap: 8px; background: rgba(20,16,10,0.55); border: 1px solid var(--border-color); padding: 6px 8px; margin-bottom: 6px; }
+.equip-slot img { width: 38px; height: 38px; object-fit: contain; flex-shrink: 0; }
+.equip-slot .slot-label { font-size: 10px; letter-spacing: 1px; color: var(--text-dim); }
+.equip-slot .slot-name { font-size: 12px; font-weight: bold; color: var(--text-primary); }
+.equip-slot.empty { opacity: 0.55; }
+/* Bantuan Harian (kalender 7 hari) */
+#daily { position: fixed; inset: 0; background: rgba(8, 6, 3, 0.72); z-index: 40; display: flex; align-items: center; justify-content: center; }
+#daily.hidden { display: none; }
+.daily-box { position: relative; width: min(760px, 94vw); padding: 14px; }
+.daily-box h3 { text-align: center; color: var(--gold); font-size: 20px; letter-spacing: 1px; margin-bottom: 10px; }
+#dailyClose { position: absolute; right: 10px; top: 8px; width: 34px; height: 34px; font-size: 18px; font-weight: bold; border-radius: 50%; padding: 0; }
+.daily-body { display: flex; gap: 10px; }
+.daily-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.daily-card { background: linear-gradient(180deg, #43331a, #2c2010); border: 2px solid #14100a; box-shadow: inset 0 1px 0 rgba(255,235,190,0.25); padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.daily-card img { width: 44px; height: 44px; object-fit: contain; }
+.daily-card .daily-day { font-size: 11px; letter-spacing: 1px; color: var(--text-dim); }
+.daily-card .daily-reward { font-size: 12px; font-weight: bold; color: var(--text-primary); min-height: 30px; }
+.daily-card .daily-state { font-size: 12px; font-weight: bold; padding: 5px 10px; width: 100%; }
+.daily-card.claimed { opacity: 0.75; }
+.daily-card.claimed .daily-state { color: #a8e063; }
+.daily-card.today { border-color: var(--gold); box-shadow: 0 0 12px rgba(232,194,106,0.55), inset 0 1px 0 rgba(255,235,190,0.3); }
+.daily-card button.daily-state { background: linear-gradient(180deg, #7ec850, #4a8f2a); color: #0e1a06; }
+.daily-card.locked { opacity: 0.5; }
+.daily-card.locked .daily-state { color: var(--text-dim); }
+.daily-check { color: #a8e063; font-size: 22px; font-weight: bold; line-height: 1; }
+.daily-week { width: 170px; flex-shrink: 0; display: flex; flex-direction: column; }
+.daily-week .daily-card { flex: 1; justify-content: center; }
+
+/* Menu utama ala referensi: latar full-screen + logo + tombol kanan + credit teks */
+.menu-screen { position: relative; }
+.menu-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.menu-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,7,3,0.5), transparent 42%, transparent 68%, rgba(10,7,3,0.5)), linear-gradient(0deg, rgba(10,7,3,0.7), transparent 34%); }
+.menu-logo-big { position: absolute; left: 18px; top: 12px; width: 230px; max-width: 34vw; height: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.85)); animation: panelIn 0.5s ease both; }
+.menu-actions { position: absolute; right: 22px; top: 46%; transform: translateY(-50%); width: 244px; max-width: 40vw; display: flex; flex-direction: column; gap: 10px; animation: panelIn 0.5s ease both; }
+.menu-actions button { padding: 14px 14px 14px 18px; font-size: 17px; font-weight: bold; letter-spacing: 1px; text-align: left; }
+.menu-settings { position: absolute; right: 22px; bottom: 12px; display: flex; gap: 6px; }
+.menu-settings .set-cell { min-height: 0; padding: 6px 8px; gap: 3px; background: rgba(28,20,10,0.82); }
+.menu-settings .set-cell span { font-size: 10px; }
+.menu-settings .set-cell b { font-size: 12px; }
+.menu-settings .set-cell .tog { font-size: 12px; padding: 3px 10px; }
+.menu-save-note { position: absolute; left: 18px; bottom: 38px; font-size: 10px; color: var(--text-dim); text-shadow: 0 1px 3px #000; max-width: 42vw; }
+.menu-credit { position: absolute; left: 18px; bottom: 12px; color: var(--gold); font-size: 15px; font-weight: bold; letter-spacing: 1px; text-shadow: 0 2px 5px #000; }
+@media (max-height: 430px) {
+  .menu-logo-big { width: 170px; }
+  .menu-actions { gap: 7px; }
+  .menu-actions button { padding: 10px 10px 10px 14px; font-size: 15px; }
+  .menu-save-note { display: none; }
+}

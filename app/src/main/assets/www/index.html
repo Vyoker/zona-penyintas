@@ -42,12 +42,33 @@
     </div>
   </section>
 
-  <!-- DASHBOARD - FASE 6 (hub utama ala ES DashHome) -->
-  <section id="menu" class="screen hidden">
-    <header>
-      <img class="menu-logo" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
-      <div class="ver">v0.2.5 — Bandung</div>
-    </header>
+  <!-- MENU UTAMA - latar jalanan Bandung, logo transparan, credit teks -->
+  <section id="menu" class="screen hidden menu-screen">
+    <img class="menu-bg-img" src="images/menu-bg.webp" alt="">
+    <div class="menu-shade"></div>
+    <img class="menu-logo-big" src="images/logo-zona-penyintas.png" alt="Zona Penyintas">
+    <div class="menu-actions">
+      <button id="btnContinue" type="button" disabled>Lanjutkan</button>
+      <button id="btnNew" type="button">Permainan Baru</button>
+      <button id="btnProfile" type="button">Profil</button>
+      <button id="btnAuth" type="button">Otorisasi</button>
+    </div>
+    <div class="menu-settings">
+      <div class="set-cell"><span>Bahasa</span><b>Bahasa Indonesia</b></div>
+      <div class="set-cell"><span>Suara efek</span><button class="tog" data-set="sfx" type="button">Nyala</button></div>
+      <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>
+      <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
+    </div>
+    <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
+    <div class="menu-credit">v0.2.6 — VyokerDEV</div>
+  </section>
+
+  <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
+  <section id="dashboard" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b>Dashboard</b><span id="dashLoc">Alun-Alun Bandung</span></div>
+      <div class="hud-right"><span id="dashClock">Hari 1 — 08:00</span><button id="btnDashBack" type="button">Kembali ke Peta</button></div>
+    </div>
     <div class="dash-body">
       <div class="dash-player">
         <div class="dash-avatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
@@ -68,20 +89,48 @@
           <div class="dash-pass-text"><b>EXTINCT PASS</b><span>Season Pass — trek gratis dan premium. Segera.</span></div>
         </div>
       </div>
-      <div class="dash-actions panel">
-        <button id="btnContinue" type="button" disabled>Lanjutkan</button>
-        <button id="btnNew" type="button">Permainan Baru</button>
-        <button id="btnProfile" type="button">Profil</button>
-        <button id="btnAuth" type="button">Otorisasi</button>
-        <div class="settings-grid">
-          <div class="set-cell"><span>Bahasa</span><b>Bahasa Indonesia</b></div>
-          <div class="set-cell"><span>Suara efek</span><button class="tog" data-set="sfx" type="button">Nyala</button></div>
-          <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>
-          <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
-        </div>
+    </div>
+    <div class="bottomnav">
+      <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
+      <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
+      <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
+      <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    </div>
+  </section>
+
+  <!-- PROFIL - layar penuh ala referensi (karakter + slot equipment) -->
+  <section id="profile" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left"><b>Profil Penyintas</b><span id="profLoc">Alun-Alun Bandung</span></div>
+      <div class="hud-right"><span id="profClock">Hari 1 — 08:00</span><button id="btnProfileBack" type="button">Kembali</button></div>
+    </div>
+    <div class="prof-body">
+      <div class="prof-stats">
+        <h3>Statistik</h3>
+        <div id="profStats"></div>
+      </div>
+      <div class="prof-char">
+        <div class="prof-char-img"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
+        <div class="prof-level-badge"><b id="profLevelNum">1</b><span>LVL</span></div>
+        <b id="profName">Penyintas</b>
+        <div class="bar prof-xpbar"><div id="profXpFill"></div></div>
+        <span id="profXpText">Pengalaman: 0/100</span>
+      </div>
+      <div class="prof-equip">
+        <h3>Perlengkapan</h3>
+        <div class="equip-slot" id="slotWeapon"></div>
+        <div class="equip-slot" id="slotArmor"></div>
+        <div class="equip-slot" id="slotPet"></div>
       </div>
     </div>
-    <footer>Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</footer>
+    <div class="bottomnav">
+      <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
+      <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <button type="button" data-nav="profile" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
+      <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
+      <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    </div>
   </section>
 
   <!-- PETA -->
@@ -96,7 +145,6 @@
       </div>
       <div class="hud-right">
         <span id="hudMoney">Rp500</span><span id="hudClock">Hari 1 — 08:00</span>
-        <button id="btnGlobe" type="button">Peta Dunia</button>
         <button id="btnRest" type="button">Istirahat</button>
       </div>
     </div>
@@ -113,6 +161,17 @@
       <div id="poiLayer"></div>
       <div id="playerMarker" title="Penyintas"><img id="playerMarkerImg" src="images/character/paperdoll.webp" alt="Penyintas"></div>
       <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
+      <div class="float-left">
+        <button type="button" id="floatDash" class="float-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg>Dashboard</button>
+        <button type="button" id="floatDaily" class="float-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16v9H4z"/><path d="M12 11v9M3 7h18v4H3z"/></svg>Hadiah Harian</button>
+        <button type="button" id="floatCamp" class="float-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg>Camp</button>
+        <button type="button" id="floatProfile" class="float-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>Profil</button>
+      </div>
+      <div class="float-right">
+        <button type="button" id="floatMenu" class="float-circle" title="Menu utama"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button type="button" id="btnGlobe" class="float-circle" title="Peta Dunia"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></button>
+        <div id="quickUse" class="quick-use"></div>
+      </div>
     </div>
     <div class="travel" id="travelPanel">
       <div class="travel-info"><b id="travelTitle">Pilih lokasi di peta</b><p id="travelDesc">Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.</p></div>
@@ -124,11 +183,11 @@
     </div>
     <div class="map-log" id="mapLog">Selamat datang di Bandung. Kamu berada di Alun-Alun Bandung.</div>
     <div class="bottomnav">
-      <button type="button" data-nav="map" class="active">Peta</button>
-      <button type="button" data-nav="bag">Tas</button>
-      <button type="button" data-nav="profile">Profil</button>
-      <button type="button" data-nav="camp">Camp</button>
-      <button type="button" data-nav="menu">Menu</button>
+      <button type="button" data-nav="map" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
+      <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
+      <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
+      <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </section>
 
@@ -169,11 +228,11 @@
       </aside>
     </div>
     <div class="bottomnav">
-      <button type="button" data-nav="map">Peta</button>
-      <button type="button" data-nav="bag">Tas</button>
-      <button type="button" data-nav="profile">Profil</button>
-      <button type="button" data-nav="camp">Camp</button>
-      <button type="button" data-nav="menu">Menu</button>
+      <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
+      <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
+      <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
+      <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </section>
 
@@ -204,11 +263,11 @@
       </aside>
     </div>
     <div class="bottomnav">
-      <button type="button" data-nav="map">Peta</button>
-      <button type="button" data-nav="bag" class="active">Tas</button>
-      <button type="button" data-nav="profile">Profil</button>
-      <button type="button" data-nav="camp">Camp</button>
-      <button type="button" data-nav="menu">Menu</button>
+      <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
+      <button type="button" data-nav="bag" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
+      <button type="button" data-nav="camp"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
+      <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </section>
 
@@ -246,11 +305,11 @@
       </aside>
     </div>
     <div class="bottomnav">
-      <button type="button" data-nav="map">Peta</button>
-      <button type="button" data-nav="bag">Tas</button>
-      <button type="button" data-nav="profile">Profil</button>
-      <button type="button" data-nav="camp" class="active">Camp</button>
-      <button type="button" data-nav="menu">Menu</button>
+      <button type="button" data-nav="map"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Peta</span></button>
+      <button type="button" data-nav="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Tas</span></button>
+      <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg><span>Profil</span></button>
+      <button type="button" data-nav="camp" class="active"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4L2 20h20L12 4z"/><path d="M12 12l-4 8h8l-4-8z"/></svg><span>Camp</span></button>
+      <button type="button" data-nav="menu"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </section>
 
@@ -294,6 +353,18 @@
       <h3 id="modalTitle"></h3>
       <div id="modalBody"></div>
       <button id="modalClose" type="button">Tutup</button>
+    </div>
+  </div>
+
+  <!-- BANTUAN HARIAN - kalender 7 hari ala referensi -->
+  <div id="daily" class="hidden">
+    <div class="daily-box">
+      <button id="dailyClose" type="button" aria-label="Tutup">×</button>
+      <h3>Bantuan Harian!</h3>
+      <div class="daily-body">
+        <div class="daily-grid" id="dailyGrid"></div>
+        <div class="daily-week" id="dailyWeek"></div>
+      </div>
     </div>
   </div>
 
