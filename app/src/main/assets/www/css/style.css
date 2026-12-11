@@ -743,3 +743,11 @@ button {
 .loot-side { overflow: hidden; gap: 4px; border-image-width: 12px; padding: 4px; }
 .loot-side p { font-size: 11px; line-height: 1.3; }
 .loot-actions button { padding: 6px; }
+
+/* ===== v0.2.12: sel radiasi tengah nav ikut berplat seperti tombol lain ===== */
+.nav-rad {
+  background: url('../images/ui/btn-plate.webp') center/100% 100% no-repeat;
+  border: none; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  padding: 7px 2px 6px; font-size: 11px; gap: 1px;
+}
+.nav-rad b { font-size: 11px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
