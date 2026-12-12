@@ -41,3 +41,5 @@ Mode siang/malam mengikuti jam game: malam (18:00-05:59) peta menggelap, peluang
 Kerajinan di Markas: 32 resep ala Extinct Survival (senjata, armor, konsumsi, material, senjata api rakitan, amunisi). Senjata api rakitan dan amunisi hanya dari kerajinan; item yang bisa diracik tidak lagi muncul di loot POI. Bahan langka dari drop musuh. Semua teks pemain Bahasa Indonesia.
 
 Prolog popup 10 titik POI gaya Remotion saat Permainan Baru, lalu input nama pemain yang tampil di Profil, Beranda, dan battle.
+
+Senjata api di battle: menembak jarak jauh sesuai jangkauan ES, 1 amunisi per tembakan, AP pistol 1 dan senapan 2. Slot senjata cadangan tampil di battle dan Profil.

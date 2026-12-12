@@ -279,7 +279,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } };
   }
   function loadSave() {
     var s = null;
@@ -314,6 +314,7 @@
        lewat Play Store nanti (keputusan Alfi, 11 Des 2026). */
     if (s.campStorage === undefined) { s.campStorage = {}; }
     if (!s.upgrades || typeof s.upgrades !== "object") { s.upgrades = {}; }
+    if (s.equipment && s.equipment.weapon2 === undefined) { s.equipment.weapon2 = null; }
     if (!s.pet) { s.pet = { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }; }
     if (!s.premium) { s.premium = { pet: false }; }
     migratePets(s);
@@ -323,7 +324,7 @@
     if (s.pass.level > 100) { s.pass.level = 100; }
     if (typeof s.pass.exp !== "number" || s.pass.exp < 0) { s.pass.exp = 0; }
     if (!Array.isArray(s.pass.claimedFree)) { s.pass.claimedFree = []; }
-    if (!Array.isArray(s.pass.claimedBerbayar)) { s.pass.claimedBerbayar = []; }
+    if (!Array.isArray(s.pass.claimedBerbayar)) { s.pass.claimedBerbayar = Array.isArray(s.pass.claimedPremium) ? s.pass.claimedPremium : []; }
     if (!Array.isArray(s.redeemedCodes)) { s.redeemedCodes = []; }
     return s;
   }
@@ -497,12 +498,19 @@
         var cell = document.createElement("div");
         cell.className = "bag-cell";
         var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
-        if (isFirearm) { label = "Simpan"; }
-        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + (isEquipped ? " • Terpasang" : "") + (isFirearm ? " • butuh amunisi" : "") + '</span><br><button type="button"' + ((canUse || (isWeapon && !isFirearm) || isArmor) ? "" : " disabled") + '>' + label + "</button>";
+        if (isFirearm) { label = isEquipped ? "Terpasang" : "Pasang"; }
+        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + (isEquipped ? " • Terpasang" : "") + (isFirearm ? " • " + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) : "") + '</span><br><button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
         cell.querySelector("button").addEventListener("click", function () {
           if (equipSlot) { toggleEquip(id, equipSlot); }
           else { useItem(id); }
         });
+        if (isWeapon) {
+          var btn2 = document.createElement("button"); btn2.type = "button";
+          var isCadangan = !!(s.equipment && s.equipment.weapon2 === id);
+          btn2.textContent = isCadangan ? "Cadangan Terpasang" : "Jadikan Cadangan";
+          btn2.addEventListener("click", function () { toggleEquip(id, "weapon2"); });
+          cell.appendChild(btn2);
+        }
         grid.appendChild(cell);
       })(keys[i]);
     }
@@ -592,6 +600,7 @@
     slot("slotOffhand", "TANGAN", s.equipment && s.equipment.offhand, "Kosong");
     slot("slotAccessory", "AKSESORIS", s.equipment && s.equipment.accessory, "Kosong");
     slot("slotVehicle", "KENDARAAN", s.equipment && s.equipment.vehicle, "Kosong");
+    if ($("slotWeapon2")) { slot("slotWeapon2", "SENJATA CADANGAN", s.equipment && s.equipment.weapon2, "Kosong"); }
     var petBox = $("slotPet");
     var apSlot = activePet(s);
     if (apSlot) {
@@ -1287,6 +1296,8 @@
   /* Senjata api ES belum bisa dipakai di battle (butuh sistem amunisi);
      senjatanya tetap tersimpan di tas sebagai koleksi. */
   var FIREARMS = { homemade_pistol: 1, homemade_shotgun: 1, homemade_rifle: 1, homemade_sniper: 1, factory_pistol: 1, factory_shotgun: 1, factory_rifle: 1, factory_sniper: 1 };
+  var AMUNISI = { homemade_pistol: "ammo_9mm", factory_pistol: "ammo_9mm", homemade_shotgun: "ammo_12gauge", factory_shotgun: "ammo_12gauge", homemade_rifle: "ammo_556", factory_rifle: "ammo_556", homemade_sniper: "ammo_762", factory_sniper: "ammo_762" };
+  var JANGKAUAN_API = { homemade_pistol: 3, factory_pistol: 4, homemade_shotgun: 3, factory_shotgun: 3, homemade_rifle: 5, factory_rifle: 5, homemade_sniper: 6, factory_sniper: 6 };
   function isMeleeWeapon(id) { var it = ITEMS[id]; return !!(it && it.type === "weapon" && !FIREARMS[id]); }
   /* Kerusakan battle dari data item ES: min = dmg-5, max = dmg+10
      (Parang Tua dmg 15 -> 10-25, sama seperti v0.2.3). AP 2 untuk
@@ -1467,7 +1478,8 @@
     if (key === "fist" || !ITEMS[key]) { return { name: "Tinju", dmgMin: 6, dmgMax: 10, range: 1, apCost: 1 }; }
     var sv = loadSave();
     var dmg = upgradedStat((ITEMS[key].effect && ITEMS[key].effect.damage) || 10, upgradeLevel(sv, key));
-    return { name: itemDisplayName(sv, key), dmgMin: Math.max(1, dmg - 5), dmgMax: dmg + 10, range: 1, apCost: key === "machete_01" ? 2 : (dmg >= 25 ? 2 : 1) };
+    var api = !!FIREARMS[key];
+    return { name: itemDisplayName(sv, key), dmgMin: Math.max(1, dmg - 5), dmgMax: dmg + 10, range: api ? (JANGKAUAN_API[key] || 3) : 1, apCost: api ? (key.indexOf("pistol") >= 0 ? 1 : 2) : (key === "machete_01" ? 2 : (dmg >= 25 ? 2 : 1)), ammo: api ? AMUNISI[key] : null };
   }
   var EQUIP_SLOTS = [
     ["weapon", "SENJATA"], ["head", "KEPALA"], ["chest", "BADAN"], ["legs", "KAKI"],
@@ -1561,7 +1573,7 @@
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && isMeleeWeapon(s.equipment.weapon)) ? s.equipment.weapon : "fist", pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null, petX: 1, petY: 6, petActive: isPetUnlocked(s) };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && s.equipment.weapon && ITEMS[s.equipment.weapon]) ? s.equipment.weapon : "fist", weapon2: (s.equipment && s.equipment.weapon2 && ITEMS[s.equipment.weapon2]) ? s.equipment.weapon2 : null, pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null, petX: 1, petY: 6, petActive: isPetUnlocked(s) };
     combat.tiles = genTiles();
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
@@ -1638,22 +1650,33 @@
     /* Ala ES: battle hanya menampilkan senjata yang terpasang
        (equipment.weapon). Tidak ada senjata = Tinju. Senjata yang
        hanya tersimpan di tas tidak muncul di sini. */
-    (function () {
-      var key = combat.weapon || "fist";
+    function weaponCard(key, cadangan) {
       var w = weaponFor(key);
+      var sv = loadSave();
       var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
       var hc = hitChance(dist);
       var statList = [w.dmgMin + "–" + w.dmgMax, dist <= w.range ? hc + "% kena" : "di luar jangkauan"];
-      actCard({ name: w.name, icon: key === "fist" ? "<b>T</b>" : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost, onClick: function () {
-        if (dis || combat.ap < w.apCost) { return; }
+      var ammoHabis = false;
+      if (w.ammo) {
+        var sisa = (sv && sv.inventory[w.ammo]) || 0;
+        statList.push(ITEMS[w.ammo].name + " x" + sisa);
+        ammoHabis = sisa <= 0;
+      }
+      if (cadangan) { statList.push("cadangan"); }
+      actCard({ name: w.name, icon: key === "fist" ? "<b>T</b>" : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: ammoHabis ? ["amunisi habis"] : statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost || ammoHabis, onClick: function () {
+        if (dis || combat.ap < w.apCost || ammoHabis) { return; }
         combat.weapon = key;
         combat.pendingAction = combat.pendingAction === key ? null : key;
         renderCombat();
       }});
-    })();
+    }
+    weaponCard(combat.weapon || "fist", false);
+    if (combat.weapon2) { weaponCard(combat.weapon2, true); }
     actCard({ name: "Pakai Item", icon: SVG_BAG, apCost: 0, stats: ["consumable"], active: false, disabled: dis, onClick: function () { toggleCombatItems(); } });
-    var kosong = actCard({ name: "Slot Kosong", icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>', apCost: null, stats: ["terkunci"], active: false, disabled: true, onClick: function () {} });
-    kosong.classList.add("slot-empty");
+    if (!combat.weapon2) {
+      var kosong = actCard({ name: "Slot Kosong", icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>', apCost: null, stats: ["senjata cadangan"], active: false, disabled: true, onClick: function () {} });
+      kosong.classList.add("slot-empty");
+    }
   }
   function renderEnemyStrip() {
     var strip = $("enemyStrip");
@@ -1764,6 +1787,12 @@
     var dist = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
     if (dist > w.range) { $("combatLog").textContent = "Di luar jangkauan — mendekat dulu."; return; }
     if (combat.ap < w.apCost) { $("combatLog").textContent = "AP tidak cukup untuk menyerang."; return; }
+    if (w.ammo) {
+      if (!s.inventory[w.ammo]) { $("combatLog").textContent = "Amunisi " + ITEMS[w.ammo].name + " habis. Rakit di Kerajinan Markas."; return; }
+      s.inventory[w.ammo] -= 1;
+      if (s.inventory[w.ammo] <= 0) { delete s.inventory[w.ammo]; }
+      saveGame(s);
+    }
     combat.lock = true;
     combat.ap -= w.apCost;
     combat.acted = true;
