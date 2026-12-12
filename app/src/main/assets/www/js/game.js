@@ -14,6 +14,26 @@
     { id: "hutan", name: "Hutan Lembang", x: 48, y: 22, desc: "Hutan pinus di utara Bandung. Kayu dan tanaman obat melimpah, tapi binatang liar juga berkeliaran.", rad: 0 },
     { id: "terminal", name: "Terminal Cicaheum", x: 87, y: 54, desc: "Terminal bus timur Bandung. Bus-bus mangkrak jadi tempat berlindung para penyintas yang lewat.", rad: 1 }
   ];
+  var PET_DEFS = [
+    { id: "anjing", name: "Anjing Kampung", img: "images/pets/anjing-kampung.webp", price: 500, dmgMin: 4, dmgMax: 8, hits: 1, ranged: false },
+    { id: "kucing", name: "Kucing Liar", img: "images/pets/kucing-liar.webp", price: 500, dmgMin: 3, dmgMax: 6, hits: 2, ranged: false },
+    { id: "gagak", name: "Gagak Bandung", img: "images/pets/gagak-bandung.webp", price: 700, dmgMin: 3, dmgMax: 7, hits: 1, ranged: true },
+    { id: "serigala", name: "Anak Serigala", img: "images/pets/anak-serigala.webp", price: 900, dmgMin: 6, dmgMax: 11, hits: 1, ranged: false }
+  ];
+  function defaultPetStates() {
+    var out = {};
+    PET_DEFS.forEach(function (def) {
+      out[def.id] = { unlocked: false, name: def.name, level: 1, xp: 0, xpToNext: 50 };
+    });
+    return out;
+  }
+  function petDefById(id) {
+    for (var i = 0; i < PET_DEFS.length; i++) { if (PET_DEFS[i].id === id) { return PET_DEFS[i]; } }
+    return null;
+  }
+  function escHtml(t) {
+    return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
   var ITEMS = {
     machete_01: { name: "Parang Tua", icon: "machete.webp", type: "weapon", effect: {"damage": 15}, desc: "Parang berkarat tapi masih tajam. Senjata andalan di hutan Kalimantan." },
     rusty_knife_01: { name: "Pisau Dapur Berkarat", icon: "rusty_knife.webp", type: "weapon", effect: {"damage": 8}, desc: "Pisau dapur biasa yang sudah berkarat. Lebih baik daripada tangan kosong." },
@@ -259,7 +279,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] } };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] } };
   }
   function loadSave() {
     var s = null;
@@ -293,8 +313,9 @@
        dan flag premium. Pet TERKUNCI secara default — buka kunci
        lewat Play Store nanti (keputusan Alfi, 11 Des 2026). */
     if (s.campStorage === undefined) { s.campStorage = {}; }
-    if (!s.pet) { s.pet = { name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }; }
+    if (!s.pet) { s.pet = { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }; }
     if (!s.premium) { s.premium = { pet: false }; }
+    migratePets(s);
     return s;
   }
   function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -553,12 +574,13 @@
     slot("slotAccessory", "AKSESORIS", s.equipment && s.equipment.accessory, "Kosong");
     slot("slotVehicle", "KENDARAAN", s.equipment && s.equipment.vehicle, "Kosong");
     var petBox = $("slotPet");
-    if (isPetUnlocked(s)) {
+    var apSlot = activePet(s);
+    if (apSlot) {
       petBox.className = "equip-slot";
-      petBox.innerHTML = '<div><div class="slot-label">PET</div><div class="slot-name">' + s.pet.name + " Lv " + s.pet.level + "</div></div>";
+      petBox.innerHTML = '<img class="pet-slot-img" src="' + apSlot.def.img + '" alt=""><div><div class="slot-label">PET</div><div class="slot-name">' + escHtml(apSlot.state.name) + " Lv " + apSlot.state.level + '</div><div class="slot-sub">' + apSlot.def.name + "</div></div>";
     } else {
       petBox.className = "equip-slot empty";
-      petBox.innerHTML = '<div><div class="slot-label">PET</div><div class="slot-name">Terkunci — premium</div></div>';
+      petBox.innerHTML = '<div><div class="slot-label">PET</div><div class="slot-name">Belum ada pet aktif</div></div>';
     }
     /* Bar EXP beranimasi: lebar bergerak + angka menghitung naik. */
     var fill = $("profXpFill"), text = $("profXpText");
@@ -641,10 +663,87 @@
   }
 
   /* ============ FASE 5: CAMP + PET ============ */
-  function isPetUnlocked(s) { return !!(s && s.premium && s.premium.pet); }
-  function petDmg(pet) {
-    var lv = (pet && pet.level) || 1;
-    return { min: 3 + lv, max: 7 + lv };
+  function activePet(s) {
+    if (!s || !s.pets || !s.activePet) { return null; }
+    var def = petDefById(s.activePet), st = s.pets[s.activePet];
+    if (!def || !st || !st.unlocked) { return null; }
+    return { def: def, state: st };
+  }
+  function isPetUnlocked(s) { return !!activePet(s); }
+  function petDmg(def, state) {
+    var bonus = Math.max(0, ((state && state.level) || 1) - 1);
+    return { min: def.dmgMin + bonus, max: def.dmgMax + bonus };
+  }
+  function petStatText(def, state) {
+    var d = petDmg(def, state);
+    return "Damage " + d.min + "–" + d.max + (def.hits > 1 ? " x" + def.hits : "") + (def.ranged ? " • jarak jauh" : " • jarak dekat");
+  }
+  function syncLegacyPet(s) {
+    if (!s.premium) { s.premium = { pet: false }; }
+    s.premium.pet = PET_DEFS.some(function (def) { return s.pets && s.pets[def.id] && s.pets[def.id].unlocked; });
+    var ap = activePet(s);
+    if (ap) {
+      s.pet = { id: ap.def.id, name: ap.state.name, level: ap.state.level, xp: ap.state.xp, xpToNext: ap.state.xpToNext };
+    } else if (!s.pet) {
+      s.pet = { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 };
+    }
+  }
+  function migratePets(s) {
+    if (!s.pets || typeof s.pets !== "object") { s.pets = {}; }
+    PET_DEFS.forEach(function (def) {
+      if (!s.pets[def.id] || typeof s.pets[def.id] !== "object") {
+        s.pets[def.id] = { unlocked: false, name: def.name, level: 1, xp: 0, xpToNext: 50 };
+      }
+      var st = s.pets[def.id];
+      if (!st.name) { st.name = def.name; }
+      st.level = Math.max(1, st.level || 1);
+      st.xp = st.xp || 0;
+      st.xpToNext = st.xpToNext || 50 * st.level;
+      st.unlocked = !!st.unlocked;
+    });
+    var anyUnlocked = PET_DEFS.some(function (def) { return s.pets[def.id].unlocked; });
+    /* Save v0.2.20: premium.pet = Anjing Kampung sudah dibuka 500 kredit.
+       Pindahkan nama/level/EXP lamanya, jangan sampai hilang. */
+    if (!anyUnlocked && s.premium && s.premium.pet && (!s.pet || !s.pet.id || s.pet.id === "anjing")) {
+      var anjing = s.pets.anjing;
+      anjing.unlocked = true;
+      if (s.pet) {
+        if (s.pet.name) { anjing.name = s.pet.name; }
+        anjing.level = Math.max(1, s.pet.level || 1);
+        anjing.xp = s.pet.xp || 0;
+        anjing.xpToNext = s.pet.xpToNext || 50 * anjing.level;
+      }
+      s.activePet = "anjing";
+    }
+    if (!s.activePet || !s.pets[s.activePet] || !s.pets[s.activePet].unlocked) {
+      s.activePet = null;
+      for (var i = 0; i < PET_DEFS.length; i++) {
+        if (s.pets[PET_DEFS[i].id].unlocked) { s.activePet = PET_DEFS[i].id; break; }
+      }
+    }
+    syncLegacyPet(s);
+  }
+  function handlePetButton(id) {
+    var s = loadSave(); if (!s) { return; }
+    var def = petDefById(id); if (!def || !s.pets[id]) { return; }
+    var msg = "";
+    if (s.pets[id].unlocked) {
+      s.activePet = id;
+      msg = s.pets[id].name + " (" + def.name + ") sekarang pet aktifmu.";
+      AudioMan.sfx("click");
+    } else {
+      if ((s.kredit || 0) < def.price) { return; }
+      s.kredit -= def.price;
+      s.pets[id].unlocked = true;
+      s.activePet = id;
+      msg = def.name + " terbuka! Ia akan ikut bertarung bersamamu.";
+      AudioMan.sfx("coin");
+    }
+    syncLegacyPet(s);
+    saveGame(s);
+    renderCamp(); refreshHud();
+    $("campRestLog").textContent = msg;
+    log(msg);
   }
   function openCamp() {
     var s = loadSave(); if (!s) { return; }
@@ -689,23 +788,54 @@
       row.querySelector("button").addEventListener("click", function () { takeItem(id); });
       campList.appendChild(row);
     });
-    /* Pet: terkunci = fitur premium (Play Store, nanti). */
+    /* Pet v0.2.21: profil pet aktif + 4 kartu pilihan pet. */
     var panel = $("petPanel");
-    if (!isPetUnlocked(s)) {
-      var bisaPet = (s.kredit || 0) >= 500;
-      panel.innerHTML = '<div class="pet-locked"><b>PET TERKUNCI</b><p>Sistem pet adalah fitur premium. Buka kunci dengan 500 kredit. Saldomu: ' + (s.kredit || 0) + ' kredit.</p><button type="button" id="petUnlockBtn"' + (bisaPet ? "" : " disabled") + '>Buka Kunci — 500 Kredit</button></div>';
-      var pub = $("petUnlockBtn");
-      if (pub) { pub.addEventListener("click", function () {
-        var s2 = loadSave(); if (!s2 || (s2.kredit || 0) < 500) { return; }
-        s2.kredit -= 500; s2.premium.pet = true; saveGame(s2);
-        AudioMan.sfx("coin");
-        log("Pet " + s2.pet.name + " terbuka! Ia akan ikut bertarung bersamamu.");
-        renderCamp(); refreshHud();
-      }); }
+    var ap = activePet(s);
+    var html = '<div class="pet-balance">Saldo: <b>' + (s.kredit || 0) + ' kredit</b></div>';
+    if (ap) {
+      var dAp = petDmg(ap.def, ap.state);
+      var pctAp = Math.min(100, Math.round(ap.state.xp / ap.state.xpToNext * 100));
+      var cara = ap.def.ranged ? "menyerang dari petak mana pun" : (ap.def.hits > 1 ? "menyerang 2x bila musuh bersebelahan" : "menyerang bila musuh bersebelahan");
+      html += '<div class="pet-profile"><img src="' + ap.def.img + '" alt="' + ap.def.name + '">' +
+        '<div class="pet-rename"><input id="petNameInput" maxlength="24" value="' + escHtml(ap.state.name) + '" aria-label="Nama pet"><button type="button" id="petRenameBtn">Ganti Nama</button></div>' +
+        '<p><b>' + ap.def.name + ' • Lv ' + ap.state.level + '</b></p>' +
+        '<div class="bar"><div style="width:' + pctAp + '%"></div></div>' +
+        '<p>EXP: ' + ap.state.xp + '/' + ap.state.xpToNext + ' — ' + petStatText(ap.def, ap.state) + '</p>' +
+        '<p>Ikut bertarung otomatis di akhir giliranmu, ' + cara + '.</p></div>';
     } else {
-      var d = petDmg(s.pet);
-      var pct = Math.min(100, Math.round(s.pet.xp / s.pet.xpToNext * 100));
-      panel.innerHTML = '<div class="pet-card"><div class="pet-name">' + s.pet.name + '</div><p>Level ' + s.pet.level + ' — ikut bertarung otomatis di akhir giliranmu bila musuh bersebelahan.</p><div class="bar"><div style="width:' + pct + '%"></div></div><p>EXP: ' + s.pet.xp + '/' + s.pet.xpToNext + ' — Serangan: ' + d.min + '–' + d.max + '</p></div>';
+      html += '<div class="pet-locked"><b>BELUM PUNYA PET</b><p>Pilih pet di bawah dan buka kuncinya dengan kredit. Pet aktif ikut bertarung bersamamu.</p></div>';
+    }
+    html += '<div class="pet-grid">';
+    PET_DEFS.forEach(function (def) {
+      var st = s.pets[def.id];
+      var isActive = ap && ap.def.id === def.id;
+      var btnLabel, btnDisabled = "";
+      if (isActive) { btnLabel = "Sedang Dipakai"; btnDisabled = " disabled"; }
+      else if (st.unlocked) { btnLabel = "Pakai Pet Ini"; }
+      else { btnLabel = "Buka — " + def.price + " Kredit"; if ((s.kredit || 0) < def.price) { btnDisabled = " disabled"; } }
+      html += '<div class="pet-choice' + (isActive ? " active" : "") + (st.unlocked ? "" : " locked") + '">' +
+        (isActive ? '<span class="pet-active-tag">AKTIF</span>' : "") +
+        '<img src="' + def.img + '" alt="' + def.name + '">' +
+        '<b>' + def.name + '</b>' +
+        '<span>' + petStatText(def, st) + '</span>' +
+        '<small>' + (st.unlocked ? "Lv " + st.level + " • " + escHtml(st.name) : "Terkunci") + '</small>' +
+        '<button type="button" data-pet-id="' + def.id + '"' + btnDisabled + '>' + btnLabel + '</button></div>';
+    });
+    html += '</div>';
+    panel.innerHTML = html;
+    var renameBtn = $("petRenameBtn");
+    if (renameBtn) { renameBtn.addEventListener("click", function () {
+      var s2 = loadSave(); var ap2 = activePet(s2); if (!ap2) { return; }
+      var val = ($("petNameInput").value || "").trim().slice(0, 24);
+      ap2.state.name = val || ap2.def.name;
+      syncLegacyPet(s2); saveGame(s2);
+      AudioMan.sfx("click");
+      renderCamp();
+      $("campRestLog").textContent = "Nama pet diganti jadi " + ap2.state.name + ".";
+    }); }
+    var petBtns = panel.querySelectorAll("[data-pet-id]");
+    for (var bi = 0; bi < petBtns.length; bi++) {
+      (function (btn) { btn.addEventListener("click", function () { handlePetButton(btn.getAttribute("data-pet-id")); }); })(petBtns[bi]);
     }
   }
   function restAtCamp() {
@@ -1344,11 +1474,12 @@
             cell.appendChild(tok);
           }
           /* Token pet (hijau, sekutu): mengikuti pemain, tidak bisa diserang. */
-          if (combat.petActive && combat.petX === cx && combat.petY === cy && !isPlayer && !isEnemy) {
+          var apTok = s ? activePet(s) : null;
+          if (combat.petActive && apTok && combat.petX === cx && combat.petY === cy && !isPlayer && !isEnemy) {
             var petTok = document.createElement("div");
             petTok.className = "unitTok petTok";
-            petTok.textContent = "A";
-            petTok.title = "Pet";
+            petTok.innerHTML = '<img src="' + apTok.def.img + '" alt="">';
+            petTok.title = apTok.state.name + " (" + apTok.def.name + ")";
             cell.appendChild(petTok);
           }
           cell.addEventListener("click", function () { onTileClick(cx, cy); });
@@ -1509,20 +1640,26 @@
       renderCombat();
     }, 450);
   }
-  /* Pet menyerang otomatis di akhir giliran pemain bila musuh
-     bersebelahan (jarak Chebyshev 1). Pet tidak bisa diserang balik. */
+  /* Pet menyerang otomatis di akhir giliran pemain: jarak dekat bila
+     bersebelahan (Chebyshev 1), Gagak dari petak mana pun, Kucing 2x.
+     Pet tidak bisa diserang balik. */
   function petAttack() {
     if (!combat || combat.over || combat.lock || !combat.petActive) { return; }
-    var s = loadSave(); if (!s || !s.pet) { return; }
-    if (cheb({ x: combat.petX, y: combat.petY }, { x: combat.ex, y: combat.ey }) !== 1) { return; }
-    var d = petDmg(s.pet);
-    var dmg = d.min + Math.floor(Math.random() * (d.max - d.min + 1));
-    combat.ehp = Math.max(0, combat.ehp - dmg);
+    var s = loadSave(); var ap = activePet(s); if (!ap) { return; }
+    if (!ap.def.ranged && cheb({ x: combat.petX, y: combat.petY }, { x: combat.ex, y: combat.ey }) !== 1) { return; }
+    var d = petDmg(ap.def, ap.state);
+    var total = 0, hits = [];
+    for (var i = 0; i < ap.def.hits; i++) {
+      var dmg = d.min + Math.floor(Math.random() * (d.max - d.min + 1));
+      hits.push(dmg); total += dmg;
+      combat.ehp = Math.max(0, combat.ehp - dmg);
+      if (combat.ehp <= 0) { break; }
+    }
     combat.flashCell = { x: combat.ex, y: combat.ey };
-    showFloat(combat.ex, combat.ey, "-" + dmg, "");
+    showFloat(combat.ex, combat.ey, "-" + total, "");
     AudioMan.sfx("hit");
     if (combat.ehp <= 0) { endCombat(true); return; }
-    $("combatLog").textContent = s.pet.name + " menyerang " + combat.enemy.name + ", damage " + dmg + ". HP musuh " + Math.max(0, combat.ehp) + ".";
+    $("combatLog").textContent = ap.state.name + " menyerang " + combat.enemy.name + ", damage " + total + (hits.length > 1 ? " (" + hits.join(" + ") + ")" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ".";
     renderCombat();
   }
   function endPlayerTurn() {
@@ -1558,15 +1695,17 @@
       var reward = pickWeighted(table);
       if (!s.inventory[reward]) { s.inventory[reward] = 0; }
       s.inventory[reward] += 1;
-      /* Pet ikut dapat EXP tiap menang (+10), naik level per 50 x level. */
-      if (isPetUnlocked(s) && s.pet) {
-        s.pet.xp += 10;
-        while (s.pet.xp >= s.pet.xpToNext) {
-          s.pet.xp -= s.pet.xpToNext;
-          s.pet.level += 1;
-          s.pet.xpToNext = 50 * s.pet.level;
-          log(s.pet.name + " naik level! Sekarang Lv " + s.pet.level + ".");
+      /* Pet aktif ikut dapat EXP tiap menang (+10), naik level per 50 x level. */
+      var apWin = activePet(s);
+      if (apWin) {
+        apWin.state.xp += 10;
+        while (apWin.state.xp >= apWin.state.xpToNext) {
+          apWin.state.xp -= apWin.state.xpToNext;
+          apWin.state.level += 1;
+          apWin.state.xpToNext = 50 * apWin.state.level;
+          log(apWin.state.name + " naik level! Sekarang Lv " + apWin.state.level + ".");
         }
+        syncLegacyPet(s);
       }
       factionHuntProgress(s, combat.enemy.name);
       saveGame(s);

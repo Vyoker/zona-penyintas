@@ -22,7 +22,7 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Musik latar dan efek suara, plus video intro saat aplikasi dibuka, lalu logo Zona Penyintas (fade in/out 4 detik) dan loading menu sekitar 12 detik
 - Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
 - Camp (markas): istirahat 2 jam (HP dan energi pulih penuh, radiasi -10), simpanan barang (pindah tumpukan tas <-> camp), dan pet
-- Pet (Anjing Kampung, Lv 1): ikut bertarung otomatis di akhir giliranmu bila musuh bersebelahan (damage 4-8 +1 per level), dapat EXP tiap menang; sistem pet TERKUNCI sebagai fitur premium — buka kunci lewat Play Store (segera)
+- Pet: 4 pilihan bergambar di Camp — Anjing Kampung (damage 4-8, 500 kredit), Kucing Liar (damage 3-6 menyerang 2x, 500 kredit), Gagak Bandung (damage 3-7 jarak jauh, 700 kredit), Anak Serigala (damage 6-11, 900 kredit); damage +1 per level, level dan nama tiap pet tersimpan sendiri, pet aktif punya profil di Camp dan gambarnya tampil di battle
 - Dashboard (hub utama): kartu penyintas (level, XP, HP/energi/radiasi, Rupiah, senjata dan armor terpasang), slide otomatis tiap 4,5 detik (Top Up, Hadiah Harian, Faksi, Extinct Pass, Camp & Pet), kartu Extinct Pass, dan tombol Lanjutkan/Permainan Baru/Profil/Otorisasi + pengaturan
 - Hadiah Harian: klaim sekali sehari di dashboard (+Rp200 + 1 barang acak)
 - Peta Bandung 10 lokasi: Alun-Alun, Asia-Afrika, Gedung Sate, Pasar Baru, Stasiun, SPBU Pasirkaliki (peluang bensin 60%), Apotek Asia-Afrika, Bunker Inti Pertahanan (radiasi +3), Hutan Lembang, Terminal Cicaheum
