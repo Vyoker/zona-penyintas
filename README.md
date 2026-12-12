@@ -35,3 +35,5 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Save lokal yang tersimpan di perangkat
 
 Tempa equipment di Camp: senjata dan armor terpasang sampai +10, stat +20% per level, biaya Rupiah + Besi Rongsokan, gagal reset ke +0; booster Pelindung Tempa 200 kredit dan Batu Keberuntungan 50 kredit dibeli langsung di panel Tempa.
+
+Mode siang/malam mengikuti jam game: malam (18:00-05:59) peta menggelap, peluang encounter naik dari 35% ke 52%, dan konsumsi lapar/haus/energi 1,5x.

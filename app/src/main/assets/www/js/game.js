@@ -333,6 +333,11 @@
     var m = s.minute < 10 ? "0" + s.minute : "" + s.minute;
     return "Hari " + s.day + " — " + h + ":" + m;
   }
+  /* Siang 06:00-17:59, malam 18:00-05:59. Malam: encounter dan
+     konsumsi lapar/haus/energi 1,5x. */
+  function isNight(s) { return s.hour >= 18 || s.hour < 6; }
+  function nightMult(s) { return isNight(s) ? 1.5 : 1; }
+  function encounterChance(s) { return isNight(s) ? 0.52 : 0.35; }
   function addMinutes(s, mins) {
     s.minute += mins;
     while (s.minute >= 60) { s.minute -= 60; s.hour += 1; }
@@ -369,7 +374,8 @@
     $("valRupiah").textContent = s.rupiah;
     $("valKredit").textContent = s.kredit || 0;
     $("valBensin").textContent = s.fuel + "L";
-    $("hudClock").textContent = fmtClock(s);
+    $("hudClock").textContent = fmtClock(s) + (isNight(s) ? " • Malam" : " • Siang");
+    document.body.classList.toggle("night", isNight(s));
     /* Radiasi tengah navigasi: 0-50 putih, 51-89 oren, 90-100 merah. */
     var radClass = s.radiation >= 90 ? "rad-red" : (s.radiation > 50 ? "rad-orange" : "rad-white");
     document.querySelectorAll(".nav-rad").forEach(function (el) {
@@ -1021,13 +1027,14 @@
     if (to.id === s.poi) { return; }
     if (s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); return; }
     var d = distKm(from, to);
-    var totalHunger = d * 4, totalThirst = d * 5, totalEnergy = d * 6;
+    var nm = nightMult(s);
+    var totalHunger = d * 4 * nm, totalThirst = d * 5 * nm, totalEnergy = d * 6 * nm;
     var duration = Math.max(1500, d * 2000);
     var start = Date.now();
     isWalking = true;
     $("btnWalk").disabled = true; $("btnEnter").disabled = true;
     $("walkOverlay").classList.remove("hidden");
-    log("Berjalan ke " + to.name + " — " + d + " km.");
+    log("Berjalan ke " + to.name + " — " + d + " km." + (isNight(s) ? " Malam hari: konsumsi 1,5x, encounter lebih sering." : ""));
     var timer = setInterval(function () {
       var prog = Math.min(1, (Date.now() - start) / duration);
       var nx = from.x + (to.x - from.x) * prog;
@@ -1056,7 +1063,7 @@
         $("travelMeta").textContent = "";
         $("btnEnter").disabled = false;
         log("Tiba di " + to.name + ". Lapar " + s.hunger + ", Haus " + s.thirst + ", Energi " + s.energy + "." + (s.radiation >= 90 ? " Radiasi merah menggerogoti tubuhmu, HP -1." : ""));
-        if (Math.random() < 0.35) {
+        if (Math.random() < encounterChance(s)) {
           setTimeout(function () { openCombat("map"); }, 600);
         }
       }
@@ -1157,7 +1164,8 @@
     setLootButtons(false);
     var radGain = 3;
     radGain += p.rad || 0;
-    s.energy = clamp(s.energy - 5);
+    var lootEnergyCost = Math.round(5 * nightMult(s));
+    s.energy = clamp(s.energy - lootEnergyCost);
     s.radiation = clamp(s.radiation + radGain);
     if (s.radiation >= 50) { s.hp = clamp(s.hp - 5); }
     if (lootFuelGain > 0) { s.fuel = Math.round((s.fuel + lootFuelGain) * 10) / 10; }
@@ -1167,13 +1175,13 @@
     pendingLoot = rollLoot(action);
     renderLootGrid();
     $("btnTakeAll").disabled = pendingLoot.length === 0;
-    var msg = "Selesai mencari di " + p.name + ". Radiasi +" + radGain + ", energi -5.";
+    var msg = "Selesai mencari di " + p.name + ". Radiasi +" + radGain + ", energi -" + lootEnergyCost + "." + (isNight(s) ? " Malam: encounter lebih sering." : "");
     if (lootFuelGain > 0) { msg += " Bensin +" + lootFuelGain + " L."; }
     if (s.radiation >= 50) { msg += " Radiasi tinggi, HP -5."; }
     $("lootLog").textContent = msg;
     AudioMan.sfx("coin");
     refreshHud();
-    if (Math.random() < 0.35) {
+    if (Math.random() < encounterChance(s)) {
       setTimeout(function () { openCombat("loot"); }, 600);
     }
   }

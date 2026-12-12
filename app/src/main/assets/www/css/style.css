@@ -1010,3 +1010,8 @@ h2, h3, .menu-actions button, .dash-slide-text b, .dash-pass-text b, .hud-left b
 #btnTempa{width:100%;padding:11px;font-family:Oswald,sans-serif;font-size:17px;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(180deg,#a8742c,#7c521d);border:1px solid #ffd98a;border-radius:8px;color:#fff3d6;cursor:pointer}
 #btnTempa:disabled{opacity:.45;cursor:default}
 #tempaMsg{min-height:20px;text-align:center;color:#ffd98a;font-weight:600}
+
+/* Mode malam v0.2.25: tint gelap kebiruan di peta, label tetap terbaca */
+body.night .map-bg{filter:brightness(.55) saturate(.75) hue-rotate(12deg)}
+body.night .poi-sprite{filter:brightness(.8)}
+body.night .stat-chip.clock{color:#bcd3ff}
