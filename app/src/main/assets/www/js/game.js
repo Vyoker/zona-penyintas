@@ -2269,16 +2269,20 @@
      Satu repo dengan game; Netlify hanya menjalankan folder netlify/.
      Domain di bawah harus sama dengan site Netlify Zona Penyintas. */
   var API_BASE = "https://zona-penyintas.netlify.app/.netlify/functions";
-  var SAVE_CODE_CHARSET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  function ensureSaveCode(s) {
-    if (s.saveCode && /^[A-Z2-9]{16}$/.test(s.saveCode)) { return s.saveCode; }
-    var code = "";
-    for (var i = 0; i < 16; i++) {
-      code += SAVE_CODE_CHARSET[Math.floor(Math.random() * SAVE_CODE_CHARSET.length)];
-    }
-    s.saveCode = code;
-    saveGame(s);
-    return code;
+  var SAVE_CODE_RE = /^ZP[0-9]{8}$/;
+  function validSaveCode(s) { return !!(s && s.saveCode && SAVE_CODE_RE.test(s.saveCode)); }
+  /* Kode save ZP + 8 angka dibuat server agar unik antar pemain.
+     Promise resolve kode save, atau null bila server tidak terjangkau. */
+  function requestSaveCode(s) {
+    if (validSaveCode(s)) { return Promise.resolve(s.saveCode); }
+    return apiPost("/save", { action: "register" }).then(function (data) {
+      if (!data.ok || !SAVE_CODE_RE.test(data.saveCode || "")) { return null; }
+      var s2 = loadSave() || s;
+      s2.saveCode = data.saveCode;
+      saveGame(s2);
+      refreshSaveCodeText();
+      return data.saveCode;
+    }).catch(function () { return null; });
   }
   function apiPost(path, payload) {
     return fetch(API_BASE + path, {
@@ -2292,7 +2296,12 @@
   }
   function refreshSaveCodeText() {
     var s = loadSave();
-    $("saveCodeText").textContent = s ? ensureSaveCode(s) : "-";
+    if (!s) { $("saveCodeText").textContent = "-"; return; }
+    if (validSaveCode(s)) { $("saveCodeText").textContent = s.saveCode; return; }
+    $("saveCodeText").textContent = "meminta ke server...";
+    requestSaveCode(s).then(function (code) {
+      $("saveCodeText").textContent = code || "butuh internet untuk kode baru";
+    });
   }
 
   /* Pengaturan (tombol Menu di navigasi): menu awal, simpan online,
@@ -2337,7 +2346,11 @@
       var btn = $("btnSaveOnline");
       btn.disabled = true;
       $("saveOnlineMsg").textContent = "Menyimpan ke server...";
-      apiPost("/save", { action: "save", saveCode: ensureSaveCode(s), save: s }).then(function (data) {
+      requestSaveCode(s).then(function (code) {
+        if (!code) { return { ok: false, error: "Tidak bisa menghubungi server untuk kode save." }; }
+        var sNow = loadSave();
+        return apiPost("/save", { action: "save", saveCode: code, save: sNow });
+      }).then(function (data) {
         btn.disabled = false;
         $("saveOnlineMsg").textContent = data.ok
           ? "Tersimpan online. Kode save-mu: " + s.saveCode + " — catat, jangan dibagikan."
@@ -2349,8 +2362,8 @@
       });
     });
     $("btnLoadOnline").addEventListener("click", function () {
-      var code = $("loadCodeInput").value.trim().toUpperCase().replace(/[^A-Z2-9]/g, "");
-      if (code.length !== 16) { $("saveOnlineMsg").textContent = "Kode save harus 16 karakter."; return; }
+      var code = $("loadCodeInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!/^ZP[0-9]{8}$/.test(code)) { $("saveOnlineMsg").textContent = "Kode save formatnya ZP diikuti 8 angka, contoh ZP48392017."; return; }
       if (!window.confirm("Muat save online akan menimpa save di perangkat ini. Lanjutkan?")) { return; }
       var btn = $("btnLoadOnline");
       btn.disabled = true;
@@ -2381,7 +2394,10 @@
       var btn = $("btnRedeem");
       btn.disabled = true;
       $("redeemMsg").textContent = "Memeriksa kode ke server...";
-      apiPost("/redeem", { code: code, saveCode: ensureSaveCode(s) }).then(function (data) {
+      requestSaveCode(s).then(function (saveCode) {
+        if (!saveCode) { return { ok: false, error: "Tidak bisa menghubungi server untuk kode save." }; }
+        return apiPost("/redeem", { code: code, saveCode: saveCode });
+      }).then(function (data) {
         btn.disabled = false;
         if (!data.ok) { $("redeemMsg").textContent = data.error || "Kode tidak valid."; return; }
         var s2 = loadSave();

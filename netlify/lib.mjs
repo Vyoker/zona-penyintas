@@ -3,7 +3,7 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
 export const CODE_CHARSET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // tanpa I,L,O,0,1
-export const SAVE_CODE_RE = /^[A-Z2-9]{16}$/;
+export const SAVE_CODE_RE = /^ZP[0-9]{8}$/;
 export const REDEEM_PACKAGES = [100, 250, 600, 1500];
 
 export function sha256(text) {
@@ -17,6 +17,27 @@ export function normalizeRedeemCode(code) {
 export function formatRedeemCode(raw) {
   const clean = normalizeRedeemCode(raw).replace(/^ZP/, "");
   return "ZP-" + clean.slice(0, 4) + "-" + clean.slice(4, 8) + "-" + clean.slice(8, 12);
+}
+
+export function generateSaveCode() {
+  let digits = "";
+  for (let i = 0; i < 8; i++) digits += String(randomInt(10));
+  return "ZP" + digits;
+}
+
+// Kode save dibuat server dan dijamin unik (onlyIfNew): tidak ada dua
+// pemain berbagi kode yang sama.
+export async function registerSaveCode(store) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const code = generateSaveCode();
+    const result = await store.setJSON(
+      "savecodes/" + code,
+      { createdAt: new Date().toISOString() },
+      { onlyIfNew: true }
+    );
+    if (result.modified) return code;
+  }
+  return null;
 }
 
 export function generateRedeemCode() {
