@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.29 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.30 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -81,7 +81,7 @@
       </div>
       <div class="dash-main">
         <div class="dash-slide" id="dashSlide">
-          <div class="dash-slide-text"><b id="dashSlideTitle">Isi Kredit Kredit</b><span id="dashSlideSub">Isi kredit via Google Play Billing. Segera hadir.</span></div>
+          <div class="dash-slide-text"><b id="dashSlideTitle">Isi Kredit</b><span id="dashSlideSub">Isi kredit via Google Play Billing. Segera hadir.</span></div>
           <button id="dashSlideBtn" type="button">Buka</button>
         </div>
         <div class="dash-dots" id="dashDots"></div>
@@ -300,6 +300,7 @@
           <button id="btnOpenTempa" type="button">Tempa Equipment</button>
           <button id="btnOpenKerajinan" type="button">Kerajinan</button>
           <button id="btnOpenToko" type="button">Toko</button>
+          <button id="btnOpenMall" type="button">Mall</button>
           <p>Rakit senjata, armor, konsumsi, material, senjata api rakitan, dan amunisi dari bahan di tas.</p>
           <p>Naikkan damage senjata dan DEF armor terpasang sampai +10. Biaya Rupiah + Besi Rongsokan, gagal level reset ke +0.</p>
         </div>
@@ -414,6 +415,18 @@
     </div>
   </div>
 
+  <!-- MALL PABRIKAN - dibuka dari Markas, tanpa amunisi -->
+  <div id="mall" class="hidden">
+    <div class="tempa-box toko-box">
+      <button id="mallClose" type="button" aria-label="Tutup">×</button>
+      <h3>Mall</h3>
+      <p class="tempa-sub" id="mallSaldo">Kredit: 0</p>
+      <p class="tempa-sub">Senjata Pabrikan dibeli memakai kredit. Amunisi tidak dijual di sini — rakit sendiri di Kerajinan.</p>
+      <div id="mallList"></div>
+      <p id="mallMsg"></p>
+    </div>
+  </div>
+
   <!-- PROLOG - popup 10 titik POI ala Remotion, lalu input nama -->
   <div id="prolog" class="hidden">
     <div id="prologMap">
@@ -468,7 +481,7 @@
   <div id="topup" class="hidden">
     <div class="daily-box faksi-box">
       <button id="topupClose" type="button" aria-label="Tutup">&times;</button>
-      <h3>Isi Kredit Kredit</h3>
+      <h3>Isi Kredit</h3>
       <p id="topupBalance" class="topup-balance"></p>
       <div id="topupGrid" class="topup-grid"></div>
       <p id="topupMsg" class="topup-msg"></p>

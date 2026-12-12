@@ -1,47 +1,132 @@
-# Zona Penyintas
+<div align="center">
 
-Game survival di kota Bandung pasca-kiamat. Kamu seorang penyintas yang harus bertahan hidup dari hari ke hari, menjelajahi kota, mencari perbekalan, dan menjaga kondisi badan tetap hidup.
+<img src="app/src/main/assets/www/images/menu-bg.webp" width="100%" alt="Jalanan Bandung pasca-kiamat" />
 
-## Cara Bermain
+<img src="app/src/main/assets/www/images/logo-zona-penyintas.png" width="340" alt="Logo Zona Penyintas" />
 
-Buat penyintas baru, lalu jelajahi peta Bandung. Pilih lokasi tujuan, berjalan kaki ke sana, dan perhatikan jarak, waktu tempuh, serta kondisi badanmu selama perjalanan. Setiap perjalanan mengurangi lapar, haus, dan energi. Kalau energi habis, istirahatlah dulu sebelum berjalan lagi.
+# ZONA PENYINTAS
 
-Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencari barang di dalamnya.
+### Bandung runtuh perlahan. Kau yang tertinggal harus bertahan.
 
-## Fitur
+Game survival RPG landscape berlatar Bandung pasca-kiamat. Jelajahi 10 lokasi
+ikonik, cari perbekalan, rakit senjata, tempa perlengkapan, dan jangan mati
+di Zona Merah.
 
-- Peta kecil Bandung dengan 5 lokasi: Alun-Alun Bandung, Asia-Afrika, Gedung Sate, Pasar Baru, dan Stasiun Bandung
-- Peta kota dan tampilan peta dunia untuk melihat jarak antar lokasi
-- Berjalan kaki antar lokasi dengan jarak kilometer, waktu tempuh, dan pengurangan lapar, haus, dan energi
-- Statistik penyintas: HP, lapar, haus, energi, radiasi, bensin, dan Rupiah
-- Jam dan hari dalam game yang berjalan seiring perjalanan dan istirahat
-- Masuk lokasi: Cari untuk mencari barang dengan timer 15 detik, atau Berburu untuk melawan musuh di grid pertarungan
-- Tas penyintas dengan kategori barang, halaman, dan panel karakter dengan level dan pengalaman
-- Tampilan loot dan tas yang ringkas: grid barang di kiri, panel lokasi dan karakter di kanan, bar navigasi di bawah
-- Pertarungan grid 7x7 ala Extinct Survival (UI sama persis dengan battle ES): field battle fullscreen (grid selalu kotak, tidak melar), panel karakter + panel aksi (kiri) dan panel musuh (kanan) mengambang di atas field, dock Kabur + Akhiri Putaran di bawah; AP 10 per giliran (isi ulang +1 kalau beraksi, +2 kalau diam), Pindah 1 AP/petak (BFS, terhalang pohon/batu/tunggul), kartu aksi Pindah (1 AP/petak) + senjata yang terpasang saja (Tinju 6-10, 1 AP, kalau tidak ada senjata terpasang; Parang Tua 10-25, 2 AP, kalau parang dipasang di Tas) dengan % kena, critical 10% (damage x1,5), peluang kena 92 - jarak x 4, angka damage melayang + MISS/CRITICAL, Pakai Item di tengah combat, hadiah menang Rupiah + XP + barang; kalah -5% EXP dan HP jadi 20; musuh Gagak Bandung, Serigala Cikapundung, atau Tawon Besi (acak), bisa muncul saat berjalan di peta atau setelah Cari (35%)
-- Musik latar dan efek suara, plus video intro saat aplikasi dibuka, lalu logo Zona Penyintas (fade in/out 4 detik) dan loading menu sekitar 12 detik
-- Menu utama, profil penyintas, dan pengaturan bahasa, suara, musik, dan server
-- Camp (markas): istirahat 2 jam (HP dan energi pulih penuh, radiasi -10), simpanan barang (pindah tumpukan tas <-> camp), dan pet
-- Pet: 4 pilihan bergambar di Camp — Anjing Kampung (damage 4-8, 500 kredit), Kucing Liar (damage 3-6 menyerang 2x, 500 kredit), Gagak Bandung (damage 3-7 jarak jauh, 700 kredit), Anak Serigala (damage 6-11, 900 kredit); damage +1 per level, level dan nama tiap pet tersimpan sendiri, pet aktif punya profil di Camp dan gambarnya tampil di battle
-- Dashboard (hub utama): kartu penyintas (level, XP, HP/energi/radiasi, Rupiah, senjata dan armor terpasang), slide otomatis tiap 4,5 detik (Top Up, Hadiah Harian, Faksi, Zone Pass, Camp & Pet), kartu Zone Pass, dan tombol Lanjutkan/Permainan Baru/Profil/Otorisasi + pengaturan
-- Hadiah Harian: klaim sekali sehari di dashboard (+Rp200 + 1 barang acak)
-- Peta Bandung 10 lokasi: Alun-Alun, Asia-Afrika, Gedung Sate, Pasar Baru, Stasiun, SPBU Pasirkaliki (peluang bensin 60%), Apotek Asia-Afrika, Bunker Inti Pertahanan (radiasi +3), Hutan Lembang, Terminal Cicaheum
-- 87 item ES (28 senjata, 30 armor, 12 consumable, 19 material) dengan gambar asli ES; senjata melee bisa dipasang dan dipakai di battle (damage dari data ES), armor bisa dipasang dan menahan damage musuh (DEF); senjata api belum bisa dipakai (butuh sistem amunisi)
-- 11 musuh (Gagak Bandung, Serigala Cikapundung, Tawon Besi + 8 musuh ES: Anjing Liar, Babi Hutan, Ular Berbisa, Preman Pasar, Bandit Jakarta, Pemburu Suku, Beruang, Macan Kumbang); gambar boss ES sudah ikut tersimpan untuk fase berikutnya
-- Marker karakter di peta berupa gambar karakter (paperdoll); kalau ada mockup karakter ber-armor, marker memakai mockup itu
-- Latar peta lukisan top-down yang disesuaikan dengan titik 10 POI (hutan pinus di Hutan Lembang, rel di Stasiun, aspal di SPBU, plaza di Alun-Alun, tanah retak di Bunker, halaman luas di Terminal, sungai di tepi kanan atas) dan ikut zoom/pan bersama sprite POI
-- Zone Pass 100 level jalur Gratis + Premium (ala Elite Pass Extinct Survival): EXP Pass naik 1:1 dari EXP karakter, Premium dibuka 299 kredit dan hadiah premium level sebelumnya bisa diklaim mundur, level Pass bisa dibeli 5 kredit per level, hadiah puncak level 100 Premium Pisau + Zirah Elite Pass, tombol Klaim Semua dan badge hadiah menunggu di Dashboard
-- Server Netlify satu repo (`netlify/functions/` + Netlify Blobs, deploy hanya bila file server berubah): redeem code kredit sekali pakai terikat kode save dan bisa diulang aman bila gagal di tengah, generate kode lewat endpoint admin ber-token, simpan online + muat save memakai kode save ZP + 8 angka unik buatan server tanpa daftar akun
-- Save lokal yang tersimpan di perangkat
+![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
+![Versi](https://img.shields.io/badge/versi-0.2.30-D4A94E?style=for-the-badge)
+![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
-Tempa equipment di Camp: senjata dan armor terpasang sampai +10, stat +20% per level, biaya Rupiah + Besi Rongsokan, gagal reset ke +0; booster Pelindung Tempa 200 kredit dan Batu Keberuntungan 50 kredit dibeli langsung di panel Tempa.
+</div>
 
-Mode siang/malam mengikuti jam game: malam (18:00-05:59) peta menggelap, peluang encounter naik dari 35% ke 52%, dan konsumsi lapar/haus/energi 1,5x.
+---
 
-Kerajinan di Markas: 32 resep ala Extinct Survival (senjata, armor, konsumsi, material, senjata api rakitan, amunisi). Senjata api rakitan dan amunisi hanya dari kerajinan; item yang bisa diracik tidak lagi muncul di loot POI. Bahan langka dari drop musuh. Semua teks pemain Bahasa Indonesia.
+## Tentang Game
 
-Prolog popup 10 titik POI gaya Remotion saat Permainan Baru, lalu input nama pemain yang tampil di Profil, Beranda, dan battle.
+Kau terbangun di Alun-Alun Bandung, di antara tenda pengungsian yang sudah
+kosong. Tidak ada yang datang menyelamatkan. Setiap langkah menguras lapar,
+haus, dan tenaga; malam membuat perjalanan jauh lebih berbahaya; dan di luar
+sana masih ada makanan, besi, dan obat — juga serigala, bandit, dan radiasi.
 
-Senjata api di battle: menembak jarak jauh sesuai jangkauan ES, 1 amunisi per tembakan, AP pistol 1 dan senapan 2. Slot senjata cadangan tampil di battle dan Profil.
+Zona Penyintas adalah game survival ala Extinct Survival dengan rasa
+pertarungan grid taktis: berjalan antar lokasi di peta Bandung, mencari barang
+di reruntuhan, berburu musuh, lalu pulang ke Markas untuk istirahat, merakit,
+menempa, dan berbelanja.
 
-Toko Rupiah di Markas: beli 5 barang kebutuhan persis Extinct Survival dan jual isi Tas per kelangkaan. Barang terpasang dan yang sudah ditempa tidak bisa dijual.
+## Fitur Utama
+
+| Sistem | Isi |
+| :--- | :--- |
+| **Prolog** | Cerita pembuka dengan popup 10 titik lokasi di peta Bandung, lalu input nama penyintas |
+| **Peta Bandung** | 10 lokasi dengan sprite bangunan rusak, latar lukisan, zoom cubit, dan rute perjalanan |
+| **Siang / Malam** | Malam hari peta menggelap, peluang musuh naik, konsumsi badan 1,5x lebih cepat |
+| **Pertarungan** | Grid taktis 7x7, 10 AP per giliran, senjata utama + cadangan, pet ikut menyerang |
+| **Senjata Api** | Pistol, senapan gentel, senapan, dan senapan runduk menembak jarak jauh memakai amunisi |
+| **Kerajinan** | 32 resep: senjata, armor, konsumsi, material, senjata api rakitan, dan amunisi |
+| **Tempa** | Naikkan equipment terpasang sampai +10, dengan booster pelindung dan keberuntungan |
+| **Toko Rupiah** | Beli kebutuhan dasar dan jual isi Tas berdasarkan kelangkaan barang |
+| **Mall** | Senjata Pabrikan memakai kredit, tanpa menjual amunisi |
+| **Faksi** | 5 faksi dengan misi harian, reputasi, dan pangkat |
+| **Pas Zona** | 100 level hadiah jalur Gratis dan Berbayar |
+| **Pet** | 4 pet bergambar yang bisa diberi nama, naik level, dan ikut bertarung |
+| **Simpan Online** | Kode save unik untuk menyimpan dan memuat permainan dari server |
+
+## Lokasi
+
+Alun-Alun Bandung · Asia-Afrika · Gedung Sate · Pasar Baru · Stasiun Bandung ·
+SPBU Pasirkaliki · Apotek Asia-Afrika · Bunker Inti Pertahanan ·
+Hutan Lembang · Terminal Cicaheum
+
+Setiap lokasi punya tingkat radiasi dan isi pencarian yang berbeda. Bunker
+menyimpan perlengkapan terbaik — dan radiasi tertinggi.
+
+## Alur Bermain
+
+```mermaid
+flowchart LR
+    A["Prolog<br/>10 titik Bandung"] --> B["Jelajahi peta<br/>jalan antar lokasi"]
+    B --> C["Cari barang<br/>atau Berburu"]
+    C --> D["Pertarungan<br/>grid 7x7"]
+    D --> E["Markas<br/>istirahat · rakit · tempa · toko"]
+    E --> B
+```
+
+- **Berjalan** mengurangi lapar, haus, dan energi sesuai jarak dan waktu
+- **Cari** membuka pencarian barang; **Berburu** langsung memicu pertarungan
+- **Menang** memberi pengalaman, Rupiah, barang, dan bahan langka dari musuh
+- **Kalah** memotong pengalaman dan menyisakan HP tipis — kabur kadang lebih bijak
+- **Markas** adalah tempat memulihkan diri dan mengubah bahan jadi perlengkapan
+
+## Ekonomi dan Perlengkapan
+
+- **Rupiah** untuk belanja kebutuhan, menjual barang, dan biaya Tempa
+- **Kredit** untuk Pas Zona Berbayar, pet, dan booster Tempa
+- Senjata api rakitan dan amunisi **hanya** didapat dari Kerajinan
+- Barang yang sedang terpasang dan yang sudah ditempa tidak bisa dijual,
+  supaya perlengkapan terbaikmu tidak hilang karena salah ketuk
+
+## Teknologi
+
+| Komponen | Isi |
+| :--- | :--- |
+| Platform | Android, landscape 16:9 terkunci |
+| Shell | Kotlin native + WebView |
+| Game | HTML, CSS, JavaScript, JSON |
+| Build | GitHub Actions, AGP 8.5.2, Gradle 8.7, JDK 17 |
+| SDK | compileSdk / targetSdk 35, minSdk 24 |
+| Server | Netlify Functions + Netlify Blobs untuk simpan online |
+
+## Struktur Proyek
+
+```text
+zona-penyintas/
+├── app/src/main/
+│   ├── java/                         shell Kotlin native
+│   └── assets/www/
+│       ├── index.html                layar dan overlay game
+│       ├── css/style.css             tampilan game
+│       ├── js/game.js                seluruh logika game
+│       └── images/                   peta, lokasi, item, musuh, pet, ikon
+├── netlify/
+│   ├── functions/                    endpoint server
+│   └── lib.mjs                       logika server bersama
+└── .github/workflows/                build APK otomatis
+```
+
+## Roadmap
+
+- Quest dan cerita utama
+- Skill dan poin atribut
+- Kendaraan yang bisa dipakai
+- Wilayah kedua dan boss
+- Barter antar pemain
+
+---
+
+<div align="center">
+
+**Zona Penyintas** — dibuat oleh **VyokerDEV**
+
+Bertahanlah. Rakit senjatamu, tempa perlengkapanmu, dan jangan mati di zona ini.
+
+</div>

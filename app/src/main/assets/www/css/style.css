@@ -1080,3 +1080,8 @@ body.night .stat-chip.clock{color:#bcd3ff}
 .toko-terkunci{opacity:.65}
 .toko-kosong{text-align:center;opacity:.8}
 #tokoMsg{text-align:center;color:#ffd98a;min-height:20px}
+
+/* Mall Pabrikan v0.2.30 */
+#mall{position:fixed;inset:0;z-index:70;background:rgba(8,6,4,.72);display:flex;align-items:center;justify-content:center}
+#mall.hidden{display:none}
+#mallMsg{text-align:center;color:#ffd98a;min-height:20px}

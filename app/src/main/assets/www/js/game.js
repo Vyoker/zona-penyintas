@@ -1509,6 +1509,41 @@
       });
     }
   }
+
+  /* MALL PABRIKAN persis harga ES, TANPA amunisi (aturan Alfi). */
+  var MALL_KATALOG = [
+    { id: "factory_pistol", harga: 50 },
+    { id: "factory_shotgun", harga: 100 },
+    { id: "factory_rifle", harga: 150 },
+    { id: "factory_sniper", harga: 200 }
+  ];
+  function renderMall() {
+    var s = loadSave(); if (!s) { return; }
+    $("mallSaldo").textContent = "Kredit: " + s.kredit.toLocaleString("id-ID");
+    var list = $("mallList"); list.innerHTML = "";
+    MALL_KATALOG.forEach(function (k) {
+      var w = weaponFor(k.id);
+      var ammoId = AMUNISI[k.id];
+      var dimiliki = (s.inventory[k.id] || 0) > 0 || (s.equipment && (s.equipment.weapon === k.id || s.equipment.weapon2 === k.id));
+      var cukup = s.kredit >= k.harga;
+      var row = document.createElement("div"); row.className = "toko-row";
+      row.innerHTML = '<img src="images/items/' + ITEMS[k.id].icon + '" alt="">' +
+        '<div class="toko-meta"><b>' + ITEMS[k.id].name + '</b><span>Kerusakan ' + w.dmgMin + "–" + w.dmgMax +
+        " • jangkauan " + w.range + " • " + ITEMS[ammoId].name + " x" + (s.inventory[ammoId] || 0) + " di Tas</span></div>" +
+        '<button type="button" class="toko-aksi"' + ((dimiliki || !cukup) ? " disabled" : "") + ">" +
+        (dimiliki ? "Dimiliki" : "Beli " + k.harga + " kredit") + "</button>";
+      row.querySelector(".toko-aksi").addEventListener("click", function () {
+        var s2 = loadSave(); if (!s2 || s2.kredit < k.harga) { return; }
+        if ((s2.inventory[k.id] || 0) > 0) { return; }
+        s2.kredit -= k.harga;
+        s2.inventory[k.id] = (s2.inventory[k.id] || 0) + 1;
+        saveGame(s2); refreshHud();
+        $("mallMsg").textContent = "Membeli " + ITEMS[k.id].name + " seharga " + k.harga + " kredit. Pasang dari Tas, amunisinya rakit di Kerajinan.";
+        renderMall();
+      });
+      list.appendChild(row);
+    });
+  }
   function renderKerajinan() {
     var s = loadSave(); if (!s) { return; }
     var cats = $("kerajinanCats"); cats.innerHTML = "";
@@ -2114,7 +2149,7 @@
 
   /* ============ FASE 6: DASHBOARD ============ */
   var DASH_SLIDES = [
-    { id: "topup", title: "Isi Kredit Kredit", sub: "Isi kredit untuk membuka fitur premium seperti pet.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
+    { id: "topup", title: "Isi Kredit", sub: "Isi kredit untuk membuka fitur premium seperti pet.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
     { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
     { id: "faksi", title: "Faksi", sub: "Pilih faksimu dan kerjakan misi harian untuk reputasi.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
     { id: "pass", title: "Pas Zona", sub: "Season Pass — trek gratis dan premium.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
@@ -2811,6 +2846,8 @@
     $("tokoClose").addEventListener("click", function () { $("toko").classList.add("hidden"); });
     $("tokoTabBeli").addEventListener("click", function () { tokoTab = "beli"; renderToko(); });
     $("tokoTabJual").addEventListener("click", function () { tokoTab = "jual"; renderToko(); });
+    $("btnOpenMall").addEventListener("click", function () { $("mallMsg").textContent = ""; $("mall").classList.remove("hidden"); renderMall(); });
+    $("mallClose").addEventListener("click", function () { $("mall").classList.add("hidden"); });
     $("kerajinanClose").addEventListener("click", function () { $("kerajinan").classList.add("hidden"); });
     $("btnCampBack").addEventListener("click", function () {
       $("camp").classList.add("hidden");
