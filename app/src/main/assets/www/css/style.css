@@ -1061,3 +1061,22 @@ body.night .stat-chip.clock{color:#bcd3ff}
 #prologSkip{padding:10px 22px;border-radius:8px;border:1px solid #6d5636;background:none;color:color:#c9b48a;cursor:pointer}
 #prologSkip.hidden{display:none}
 #prologNext{padding:10px 30px;border-radius:8px;border:1px solid #ffd98a;background:linear-gradient(180deg,#a8742c,#7c521d);color:#fff3d6;cursor:pointer;font-family:Oswald,sans-serif;font-size:16px;letter-spacing:.06em;text-transform:uppercase}
+
+/* Toko Rupiah v0.2.29 */
+#toko{position:fixed;inset:0;z-index:70;background:rgba(8,6,4,.72);display:flex;align-items:center;justify-content:center}
+#toko.hidden{display:none}
+.toko-box{width:min(680px,94vw);max-height:88vh;overflow:auto}
+#tokoTabs{display:flex;gap:8px;justify-content:center;margin:10px 0}
+#tokoTabs button{padding:8px 26px;border-radius:8px;border:1px solid #8a6b3f;background:rgba(0,0,0,.25);color:#e8dcc0;cursor:pointer;font-family:Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#tokoTabs button.toko-tab-aktif{background:linear-gradient(180deg,#a8742c,#7c521d);color:#fff3d6;border-color:#ffd98a}
+.toko-row{display:flex;align-items:center;gap:12px;padding:9px 10px;border-bottom:1px solid rgba(138,107,63,.35)}
+.toko-row img{width:42px;height:42px;object-fit:contain}
+.toko-meta{flex:1;display:flex;flex-direction:column}
+.toko-meta span{font-size:12px;opacity:.8}
+.toko-qty{display:flex;align-items:center;gap:6px}
+.toko-qty button{padding:5px 10px;border-radius:6px;border:1px solid #8a6b3f;background:rgba(0,0,0,.25);color:#e8dcc0;cursor:pointer}
+.toko-aksi{padding:9px 16px;border-radius:8px;border:1px solid #ffd98a;background:linear-gradient(180deg,#a8742c,#7c521d);color:#fff3d6;cursor:pointer;white-space:nowrap}
+.toko-aksi:disabled{opacity:.45;cursor:not-allowed}
+.toko-terkunci{opacity:.65}
+.toko-kosong{text-align:center;opacity:.8}
+#tokoMsg{text-align:center;color:#ffd98a;min-height:20px}

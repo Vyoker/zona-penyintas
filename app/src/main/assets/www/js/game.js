@@ -1426,6 +1426,89 @@
     var r = RESEP[id]; if (!r) { return false; }
     return Object.keys(r.bahan).every(function (m) { return (s.inventory[m] || 0) >= r.bahan[m]; });
   }
+
+  /* TOKO RUPIAH persis ES: 5 barang katalog + jual 40%/kelangkaan. */
+  var TOKO_KATALOG = [
+    { id: "canned_food_01", harga: 250 },
+    { id: "water_bottle_01", harga: 200 },
+    { id: "bandage_01", harga: 400 },
+    { id: "first_aid_kit_01", harga: 500 },
+    { id: "energy_drink_01", harga: 500 }
+  ];
+  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common" };
+  var HARGA_JUAL_KELANGKAAN = { common: 50, uncommon: 150, rare: 400, epic: 1000, legendary: 2500, mythic: 6000 };
+  var NAMA_KELANGKAAN = { common: "Biasa", uncommon: "Tidak Biasa", rare: "Langka", epic: "Epik", legendary: "Legendaris", mythic: "Mitos" };
+  function hargaJual(id) {
+    for (var i = 0; i < TOKO_KATALOG.length; i++) {
+      if (TOKO_KATALOG[i].id === id) { return Math.max(1, Math.round(TOKO_KATALOG[i].harga * 0.4)); }
+    }
+    return HARGA_JUAL_KELANGKAAN[KELANGKAAN[id] || "common"] || 50;
+  }
+  var tokoTab = "beli", tokoQty = {};
+  function renderToko() {
+    var s = loadSave(); if (!s) { return; }
+    $("tokoSaldo").textContent = "Rupiah: Rp" + s.rupiah.toLocaleString("id-ID");
+    $("tokoTabBeli").className = tokoTab === "beli" ? "toko-tab-aktif" : "";
+    $("tokoTabJual").className = tokoTab === "jual" ? "toko-tab-aktif" : "";
+    var list = $("tokoList"); list.innerHTML = "";
+    function baris(id, sub, hargaSatuan, maks, labelTombol, onAksi) {
+      var qty = Math.max(1, Math.min(maks || 99, tokoQty[id] || 1));
+      tokoQty[id] = qty;
+      var row = document.createElement("div"); row.className = "toko-row";
+      var total = hargaSatuan * qty;
+      var cukup = tokoTab === "jual" || s.rupiah >= total;
+      row.innerHTML = '<img src="images/items/' + ITEMS[id].icon + '" alt="">' +
+        '<div class="toko-meta"><b>' + ITEMS[id].name + '</b><span>' + sub + '</span></div>' +
+        '<div class="toko-qty"><button type="button" data-q="-1">-</button><b>' + qty + '</b><button type="button" data-q="1">+</button>' +
+        (maks ? '<button type="button" data-q="max">Semua</button>' : '') + '</div>' +
+        '<button type="button" class="toko-aksi"' + (cukup ? "" : " disabled") + '>' + labelTombol + ' Rp' + total.toLocaleString("id-ID") + '</button>';
+      row.querySelectorAll("[data-q]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var v = btn.getAttribute("data-q");
+          tokoQty[id] = v === "max" ? maks : Math.max(1, Math.min(maks || 99, qty + parseInt(v, 10)));
+          renderToko();
+        });
+      });
+      row.querySelector(".toko-aksi").addEventListener("click", function () { onAksi(qty, total); });
+      list.appendChild(row);
+    }
+    if (tokoTab === "beli") {
+      TOKO_KATALOG.forEach(function (k) {
+        baris(k.id, "Rp" + k.harga.toLocaleString("id-ID") + " per barang • punya x" + (s.inventory[k.id] || 0), k.harga, 99, "Beli", function (qty, total) {
+          var s2 = loadSave(); if (!s2 || s2.rupiah < total) { return; }
+          s2.rupiah -= total;
+          s2.inventory[k.id] = (s2.inventory[k.id] || 0) + qty;
+          saveGame(s2); refreshHud();
+          $("tokoMsg").textContent = "Membeli " + qty + "x " + ITEMS[k.id].name + " seharga Rp" + total.toLocaleString("id-ID") + ".";
+          renderToko();
+        });
+      });
+    } else {
+      var terpasang = {};
+      if (s.equipment) { Object.keys(s.equipment).forEach(function (slot) { if (s.equipment[slot]) { terpasang[s.equipment[slot]] = 1; } }); }
+      var ids = Object.keys(s.inventory).filter(function (id) { return ITEMS[id] && s.inventory[id] > 0; });
+      if (!ids.length) { list.innerHTML = '<p class="toko-kosong">Tas kosong, tidak ada yang bisa dijual.</p>'; return; }
+      ids.forEach(function (id) {
+        var terkunci = terpasang[id] || upgradeLevel(s, id) > 0;
+        if (terkunci) {
+          var row = document.createElement("div"); row.className = "toko-row toko-terkunci";
+          row.innerHTML = '<img src="images/items/' + ITEMS[id].icon + '" alt=""><div class="toko-meta"><b>' + itemDisplayName(s, id) + '</b><span>' +
+            (terpasang[id] ? "Sedang terpasang" : "Sudah ditempa") + ' — tidak bisa dijual</span></div>';
+          list.appendChild(row);
+          return;
+        }
+        baris(id, NAMA_KELANGKAAN[KELANGKAAN[id] || "common"] + " • jual Rp" + hargaJual(id).toLocaleString("id-ID") + " per barang • punya x" + s.inventory[id], hargaJual(id), s.inventory[id], "Jual", function (qty, total) {
+          var s2 = loadSave(); if (!s2 || (s2.inventory[id] || 0) < qty) { return; }
+          s2.inventory[id] -= qty;
+          if (s2.inventory[id] <= 0) { delete s2.inventory[id]; }
+          s2.rupiah += total;
+          saveGame(s2); refreshHud();
+          $("tokoMsg").textContent = "Menjual " + qty + "x " + ITEMS[id].name + " seharga Rp" + total.toLocaleString("id-ID") + ".";
+          renderToko();
+        });
+      });
+    }
+  }
   function renderKerajinan() {
     var s = loadSave(); if (!s) { return; }
     var cats = $("kerajinanCats"); cats.innerHTML = "";
@@ -2724,6 +2807,10 @@
     $("tempaClose").addEventListener("click", function () { $("tempa").classList.add("hidden"); });
     $("btnTempa").addEventListener("click", tryTempa);
     $("btnOpenKerajinan").addEventListener("click", function () { $("kerajinanMsg").textContent = ""; $("kerajinan").classList.remove("hidden"); renderKerajinan(); });
+    $("btnOpenToko").addEventListener("click", function () { $("tokoMsg").textContent = ""; tokoTab = "beli"; $("toko").classList.remove("hidden"); renderToko(); });
+    $("tokoClose").addEventListener("click", function () { $("toko").classList.add("hidden"); });
+    $("tokoTabBeli").addEventListener("click", function () { tokoTab = "beli"; renderToko(); });
+    $("tokoTabJual").addEventListener("click", function () { tokoTab = "jual"; renderToko(); });
     $("kerajinanClose").addEventListener("click", function () { $("kerajinan").classList.add("hidden"); });
     $("btnCampBack").addEventListener("click", function () {
       $("camp").classList.add("hidden");

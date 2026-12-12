@@ -43,3 +43,5 @@ Kerajinan di Markas: 32 resep ala Extinct Survival (senjata, armor, konsumsi, ma
 Prolog popup 10 titik POI gaya Remotion saat Permainan Baru, lalu input nama pemain yang tampil di Profil, Beranda, dan battle.
 
 Senjata api di battle: menembak jarak jauh sesuai jangkauan ES, 1 amunisi per tembakan, AP pistol 1 dan senapan 2. Slot senjata cadangan tampil di battle dan Profil.
+
+Toko Rupiah di Markas: beli 5 barang kebutuhan persis Extinct Survival dan jual isi Tas per kelangkaan. Barang terpasang dan yang sudah ditempa tidak bisa dijual.

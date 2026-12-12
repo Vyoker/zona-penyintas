@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.28 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.29 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -299,6 +299,7 @@
           <p id="campRestLog" class="camp-log"></p>
           <button id="btnOpenTempa" type="button">Tempa Equipment</button>
           <button id="btnOpenKerajinan" type="button">Kerajinan</button>
+          <button id="btnOpenToko" type="button">Toko</button>
           <p>Rakit senjata, armor, konsumsi, material, senjata api rakitan, dan amunisi dari bahan di tas.</p>
           <p>Naikkan damage senjata dan DEF armor terpasang sampai +10. Biaya Rupiah + Besi Rongsokan, gagal level reset ke +0.</p>
         </div>
@@ -395,6 +396,21 @@
       <div id="kerajinanCats"></div>
       <div id="kerajinanList"></div>
       <p id="kerajinanMsg"></p>
+    </div>
+  </div>
+
+  <!-- TOKO RUPIAH - dibuka dari Markas -->
+  <div id="toko" class="hidden">
+    <div class="tempa-box toko-box">
+      <button id="tokoClose" type="button" aria-label="Tutup">×</button>
+      <h3>Toko</h3>
+      <p class="tempa-sub" id="tokoSaldo">Rupiah: Rp0</p>
+      <div id="tokoTabs">
+        <button id="tokoTabBeli" type="button">Beli</button>
+        <button id="tokoTabJual" type="button">Jual</button>
+      </div>
+      <div id="tokoList"></div>
+      <p id="tokoMsg"></p>
     </div>
   </div>
 
