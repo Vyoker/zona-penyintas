@@ -1615,8 +1615,8 @@
   var TILE_ICONS = {
     tree: '<img class="tile-img" src="images/battle/pohon.webp" alt="Pohon">',
     rock: '<img class="tile-img" src="images/battle/batu.webp" alt="Batu">',
-    stump: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="7" ry="3" fill="#a8895c"/><path d="M5 8 L5 18 Q12 21 19 18 L19 8 Z" fill="#7a5f38"/></svg>',
-    bush: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5" fill="#4a6b2f"/><circle cx="15" cy="12" r="6" fill="#557a33"/><circle cx="12" cy="17" r="5" fill="#3f5a26"/></svg>'
+    stump: '<img class="tile-img" src="images/battle/tunggul.webp" alt="Tunggul">',
+    bush: '<img class="tile-img" src="images/battle/semak.webp" alt="Semak">'
   };
   var SVG_RUN = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="13" cy="4" r="2" fill="#4a3a1e"/><path d="M13 7 L10 12 L12 15 L11 21 M13 7 L16 10 L19 9 M10 12 L6 14 M12 15 L16 19 L17 21" stroke="#4a3a1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var SVG_BAG = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 2 h6 v3 H9 Z M7 6 h10 v3 H7 Z M8 9 h8 l-1 12 a1 1 0 0 1 -1 1 H10 a1 1 0 0 1 -1 -1 Z" fill="#4a3a1e"/></svg>';
