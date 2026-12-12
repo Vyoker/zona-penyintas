@@ -1613,8 +1613,8 @@
     return total;
   }
   var TILE_ICONS = {
-    tree: '<svg viewBox="0 0 24 24"><path d="M12 3 L18 13 H14 L19 19 H5 L10 13 H6 Z" fill="#3f5a26"/><rect x="11" y="19" width="2.5" height="3" fill="#5c4a28"/></svg>',
-    rock: '<svg viewBox="0 0 24 24"><path d="M4 18 L8 8 L14 6 L20 14 L17 19 Z" fill="#6e6252"/></svg>',
+    tree: '<img class="tile-img" src="images/battle/pohon.webp" alt="Pohon">',
+    rock: '<img class="tile-img" src="images/battle/batu.webp" alt="Batu">',
     stump: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="7" ry="3" fill="#a8895c"/><path d="M5 8 L5 18 Q12 21 19 18 L19 8 Z" fill="#7a5f38"/></svg>',
     bush: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5" fill="#4a6b2f"/><circle cx="15" cy="12" r="6" fill="#557a33"/><circle cx="12" cy="17" r="5" fill="#3f5a26"/></svg>'
   };
