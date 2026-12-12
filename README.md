@@ -39,3 +39,5 @@ Tempa equipment di Camp: senjata dan armor terpasang sampai +10, stat +20% per l
 Mode siang/malam mengikuti jam game: malam (18:00-05:59) peta menggelap, peluang encounter naik dari 35% ke 52%, dan konsumsi lapar/haus/energi 1,5x.
 
 Kerajinan di Markas: 32 resep ala Extinct Survival (senjata, armor, konsumsi, material, senjata api rakitan, amunisi). Senjata api rakitan dan amunisi hanya dari kerajinan; item yang bisa diracik tidak lagi muncul di loot POI. Bahan langka dari drop musuh. Semua teks pemain Bahasa Indonesia.
+
+Prolog popup 10 titik POI gaya Remotion saat Permainan Baru, lalu input nama pemain yang tampil di Profil, Beranda, dan battle.

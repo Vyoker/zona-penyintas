@@ -567,7 +567,7 @@
     $("profName").textContent = s.name;
     $("profLevelNum").textContent = s.level;
     var rows = [
-      ["HP", s.hp + "/100"], ["Lapar", s.hunger], ["Haus", s.thirst], ["Energi", s.energy],
+      ["Nama", s.name], ["HP", s.hp + "/100"], ["Lapar", s.hunger], ["Haus", s.thirst], ["Energi", s.energy],
       ["Radiasi", s.radiation], ["Rupiah", "Rp" + s.rupiah], ["Kredit", s.kredit || 0],
       ["Tas", invCount(s) + " barang"], ["Lokasi", s.location], ["Faksi", factionName(s)],
       ["Penyintas sejak", s.created]
@@ -1013,13 +1013,63 @@
     $("lootLog").textContent = "Pilih Cari untuk mencari barang, atau Berburu untuk melawan musuh.";
     refreshHud();
   }
-  function newGame() {
+  var PROLOG_TEKS = [
+    "Bandung tidak runtuh dalam semalam. Ia runtuh perlahan — sirene yang berhenti, lampu yang padam satu per satu, lalu hujan abu yang tidak pernah benar-benar berhenti.",
+    "Pemerintah menyebutnya Zona Merah. Kami yang tertinggal menyebutnya rumah. Radiasi merayap dari reruntuhan, dan yang selamat belajar satu aturan: jangan percaya keheningan.",
+    "Kau terbangun di Alun-Alun, di antara tenda pengungsian yang sudah kosong. Jaket lusuh, ransel usang, dan perut yang menuntut diisi. Tidak ada yang datang menyelamatkan.",
+    "Di luar sana masih ada makanan, besi, dan obat — juga serigala, bandit, dan malam yang jauh lebih kejam dari siang. Setiap langkah menguras lapar, haus, dan tenaga.",
+    "Bertahanlah. Rakit senjatamu, tempa perlengkapanmu, dan jangan mati di zona ini."
+  ];
+  var prologStep = 0, prologTimer = null;
+  function openProlog() {
+    prologStep = 0;
+    var dots = $("prologDots"); dots.innerHTML = "";
+    POIS.forEach(function (p, i) {
+      var d = document.createElement("div");
+      d.className = "prolog-dot" + (p.id === "alun" ? " prolog-dot-home" : "");
+      d.style.left = p.x + "%"; d.style.top = p.y + "%";
+      d.style.animationDelay = (i * 0.45) + "s";
+      d.innerHTML = '<span class="prolog-ring"></span><span class="prolog-pin"></span><span class="prolog-label" style="animation-delay:' + (i * 0.45 + 0.15) + 's">' + p.name + "</span>";
+      dots.appendChild(d);
+    });
+    $("prologName").classList.add("hidden");
+    $("prologNameInput").value = "";
+    $("prologNext").textContent = "Lanjut";
+    $("prologSkip").classList.remove("hidden");
+    $("prologText").textContent = PROLOG_TEKS[0];
+    $("prolog").classList.remove("hidden");
+    clearInterval(prologTimer);
+    prologTimer = setInterval(function () { prologAdvance(false); }, 4200);
+  }
+  function prologAdvance(manual) {
+    if (prologStep < PROLOG_TEKS.length - 1) {
+      prologStep += 1;
+      var t = $("prologText");
+      t.classList.remove("prolog-fade"); void t.offsetWidth; t.classList.add("prolog-fade");
+      t.textContent = PROLOG_TEKS[prologStep];
+      if (prologStep === PROLOG_TEKS.length - 1) {
+        $("prologName").classList.remove("hidden");
+        $("prologNext").textContent = "Mulai Bertahan";
+        $("prologSkip").classList.add("hidden");
+        clearInterval(prologTimer);
+        setTimeout(function () { $("prologNameInput").focus(); }, 350);
+      }
+    } else if (manual) {
+      finishProlog();
+    }
+  }
+  function finishProlog() {
+    clearInterval(prologTimer);
+    var nama = $("prologNameInput").value.trim().slice(0, 16) || "Penyintas";
     var save = defaultSave();
+    save.name = nama;
     saveGame(save);
     refreshContinue();
-    log("Selamat datang di Bandung. Kamu berada di Alun-Alun Bandung.");
+    $("prolog").classList.add("hidden");
+    log("Selamat datang di Bandung, " + nama + ". Kamu berada di Alun-Alun Bandung.");
     openMap();
   }
+  function newGame() { openProlog(); }
   function walkTo() {
     if (isWalking || !selectedPoi) { return; }
     var s = loadSave(); if (!s) { return; }
@@ -2520,6 +2570,9 @@
   function bind() {
     $("btnContinue").addEventListener("click", function () { if (loadSave()) { openMap(); } });
     $("btnNew").addEventListener("click", newGame);
+    $("prologNext").addEventListener("click", function () { prologAdvance(true); });
+    $("prologSkip").addEventListener("click", function () { prologStep = PROLOG_TEKS.length - 2; prologAdvance(true); });
+    $("prologNameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { finishProlog(); } });
     $("btnProfile").addEventListener("click", openProfile);
     $("floatDash").addEventListener("click", openBeranda);
     $("floatDaily").addEventListener("click", openDaily);

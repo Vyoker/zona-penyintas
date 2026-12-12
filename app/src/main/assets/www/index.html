@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.26 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.27 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -394,6 +394,25 @@
       <div id="kerajinanCats"></div>
       <div id="kerajinanList"></div>
       <p id="kerajinanMsg"></p>
+    </div>
+  </div>
+
+  <!-- PROLOG - popup 10 titik POI ala Remotion, lalu input nama -->
+  <div id="prolog" class="hidden">
+    <div id="prologMap">
+      <img class="prolog-bg" src="images/map-bg.webp" alt="">
+      <div id="prologDots"></div>
+    </div>
+    <div id="prologPanel">
+      <p id="prologText"></p>
+      <div id="prologName" class="hidden">
+        <label for="prologNameInput">Siapa namamu, Penyintas?</label>
+        <input id="prologNameInput" type="text" maxlength="16" placeholder="Nama pemain" autocomplete="off">
+      </div>
+      <div class="prolog-actions">
+        <button id="prologSkip" type="button">Lewati</button>
+        <button id="prologNext" type="button">Lanjut</button>
+      </div>
     </div>
   </div>
 
