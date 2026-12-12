@@ -1015,3 +1015,21 @@ h2, h3, .menu-actions button, .dash-slide-text b, .dash-pass-text b, .hud-left b
 body.night .map-bg{filter:brightness(.55) saturate(.75) hue-rotate(12deg)}
 body.night .poi-sprite{filter:brightness(.8)}
 body.night .stat-chip.clock{color:#bcd3ff}
+
+/* Kerajinan v0.2.26 */
+#kerajinan{position:fixed;inset:0;background:rgba(8,6,4,.72);display:flex;align-items:center;justify-content:center;z-index:80}
+#kerajinan.hidden{display:none}
+.kerajinan-box{width:min(760px,96vw)}
+#kerajinanClose{position:absolute;top:8px;right:10px;background:none;border:none;color:#f0e2c8;font-size:24px;cursor:pointer;box-shadow:none}
+#kerajinanCats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.kerajinan-cat{padding:6px 12px;border-radius:999px;border:1px solid #6d5636;background:rgba(255,235,200,.07);color:#f0e2c8;cursor:pointer;font-size:13px}
+.kerajinan-cat.active{border-color:#ffd98a;background:rgba(255,217,138,.18);color:#ffd98a}
+#kerajinanList{display:flex;flex-direction:column;gap:6px;max-height:52dvh;overflow:auto}
+.kerajinan-row{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:1px solid #57452c;border-radius:8px;padding:6px 10px}
+.kerajinan-row img{width:38px;height:38px;object-fit:contain}
+.kerajinan-info{flex:1;display:flex;flex-direction:column;font-size:13px}
+.kerajinan-info b{font-size:14px}
+.bahan-cukup{color:#9fd48a}.bahan-kurang{color:#e08a7a}
+.kerajinan-row button{padding:8px 16px;border-radius:8px;border:1px solid #ffd98a;background:linear-gradient(180deg,#a8742c,#7c521d);color:#fff3d6;cursor:pointer;font-family:Oswald,sans-serif;letter-spacing:.05em}
+.kerajinan-row button:disabled{opacity:.4;cursor:default}
+#kerajinanMsg{min-height:20px;text-align:center;color:#ffd98a;font-weight:600}
