@@ -692,7 +692,16 @@
     /* Pet: terkunci = fitur premium (Play Store, nanti). */
     var panel = $("petPanel");
     if (!isPetUnlocked(s)) {
-      panel.innerHTML = '<div class="pet-locked"><b>PET TERKUNCI</b><p>Sistem pet adalah fitur premium. Buka kunci lewat Play Store.</p><button type="button" disabled>Buka Kunci — Segera</button></div>';
+      var bisaPet = (s.kredit || 0) >= 500;
+      panel.innerHTML = '<div class="pet-locked"><b>PET TERKUNCI</b><p>Sistem pet adalah fitur premium. Buka kunci dengan 500 kredit. Saldomu: ' + (s.kredit || 0) + ' kredit.</p><button type="button" id="petUnlockBtn"' + (bisaPet ? "" : " disabled") + '>Buka Kunci — 500 Kredit</button></div>';
+      var pub = $("petUnlockBtn");
+      if (pub) { pub.addEventListener("click", function () {
+        var s2 = loadSave(); if (!s2 || (s2.kredit || 0) < 500) { return; }
+        s2.kredit -= 500; s2.premium.pet = true; saveGame(s2);
+        AudioMan.sfx("coin");
+        log("Pet " + s2.pet.name + " terbuka! Ia akan ikut bertarung bersamamu.");
+        renderCamp(); refreshHud();
+      }); }
     } else {
       var d = petDmg(s.pet);
       var pct = Math.min(100, Math.round(s.pet.xp / s.pet.xpToNext * 100));
@@ -1413,7 +1422,8 @@
   function renderCombatItems() {
     var s = loadSave(); if (!s) { return; }
     var list = $("combatItemList");
-    list.innerHTML = "";
+    list.innerHTML = '<div class="combat-items-head"><b>Pakai Item</b><button type="button" id="combatItemsClose">&times;</button></div>';
+    $("combatItemsClose").addEventListener("click", function () { list.classList.add("hidden"); });
     var ids = Object.keys(s.inventory);
     var any = false;
     for (var i = 0; i < ids.length; i++) {
@@ -1604,7 +1614,7 @@
 
   /* ============ FASE 6: DASHBOARD ============ */
   var DASH_SLIDES = [
-    { id: "topup", title: "Top Up Kredit", sub: "Isi kredit via Google Play Billing. Segera hadir.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
+    { id: "topup", title: "Top Up Kredit", sub: "Isi kredit untuk membuka fitur premium seperti pet.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
     { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
     { id: "faksi", title: "Faksi", sub: "Pilih faksimu dan kerjakan misi harian untuk reputasi.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
     { id: "pass", title: "Extinct Pass", sub: "Season Pass — trek gratis dan premium. Segera.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
@@ -1709,6 +1719,7 @@
     if (sl.id === "daily") { openDaily(); return; }
     if (sl.id === "camp") { if (loadSave()) { openCamp(); } return; }
     if (sl.id === "faksi") { if (loadSave()) { openFaksi(); } return; }
+    if (sl.id === "topup") { if (loadSave()) { openTopup(); } return; }
     $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
   }
   function renderDashboard() {
@@ -1862,6 +1873,34 @@
     renderFaksi(); refreshHud();
   }
 
+  /* ============ TOPUP KREDIT (v0.2.20) ============ */
+  var TOPUP_PACKAGES = [
+    { id: "starter", name: "Starter", rupiah: 3000, kredit: 100 },
+    { id: "value", name: "Value", rupiah: 5000, kredit: 250 },
+    { id: "popular", name: "Popular", rupiah: 10000, kredit: 600, tag: "Populer" },
+    { id: "best", name: "Best Deal", rupiah: 20000, kredit: 1500, tag: "Terbaik" }
+  ];
+  function openTopup() {
+    var s = loadSave(); if (!s) { return; }
+    renderTopup();
+    $("topup").classList.remove("hidden");
+  }
+  function renderTopup() {
+    var s = loadSave(); if (!s) { return; }
+    $("topupBalance").innerHTML = '<img class="ui-icon" src="images/icons/kredit.webp" alt=""> Saldo kredit: <b>' + (s.kredit || 0) + "</b>";
+    $("topupMsg").textContent = "";
+    $("topupGrid").innerHTML = TOPUP_PACKAGES.map(function (p) {
+      return '<div class="topup-card">' + (p.tag ? '<span class="topup-tag">' + p.tag + "</span>" : "") +
+        '<img src="images/icons/kredit.webp" alt="Kredit"><b>' + p.kredit + ' Kredit</b><span>' + p.name + '</span>' +
+        '<button type="button" data-topup="' + p.id + '">Rp' + p.rupiah.toLocaleString("id-ID") + "</button></div>";
+    }).join("");
+    $("topupGrid").querySelectorAll("[data-topup]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        $("topupMsg").textContent = "Pembayaran Google Play Billing segera hadir di rilis Play Store. Kredit belum ditambah.";
+      });
+    });
+  }
+
   /* Pengaturan (tombol Menu di navigasi): menu awal, simpan online,
      audio, redeem code. */
   var REDEEM_CODES = {};
@@ -1915,6 +1954,7 @@
     });
     $("dailyClose").addEventListener("click", function () { $("daily").classList.add("hidden"); });
     $("faksiClose").addEventListener("click", function () { $("faksi").classList.add("hidden"); });
+    $("topupClose").addEventListener("click", function () { $("topup").classList.add("hidden"); });
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });
     $("btnWalk").addEventListener("click", walkTo);

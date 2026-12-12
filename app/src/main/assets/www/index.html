@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.19 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.20 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -386,6 +386,16 @@
   </div>
 
   <!-- BANTUAN HARIAN - kalender 7 hari ala referensi -->
+  <div id="topup" class="hidden">
+    <div class="daily-box faksi-box">
+      <button id="topupClose" type="button" aria-label="Tutup">&times;</button>
+      <h3>Top Up Kredit</h3>
+      <p id="topupBalance" class="topup-balance"></p>
+      <div id="topupGrid" class="topup-grid"></div>
+      <p id="topupMsg" class="topup-msg"></p>
+    </div>
+  </div>
+
   <div id="faksi" class="hidden">
     <div class="daily-box faksi-box">
       <button id="faksiClose" type="button" aria-label="Tutup">&times;</button>

@@ -848,3 +848,35 @@ h2, h3, .menu-actions button, .dash-slide-text b, .dash-pass-text b, .hud-left b
 .nav-rad .ui-icon { width: 19px; height: 19px; }
 .float-btn .ui-icon { width: 22px; height: 22px; }
 .stat-chip .ui-icon { width: 17px; height: 17px; }
+
+/* ===== v0.2.20 battle fullscreen ala Day R + topup ===== */
+#boardWrap { padding: 6px; }
+#board { width: min(calc(100dvh - 12px), calc(100vw - 450px)); }
+#battle-side { width: 232px; }
+#actionRow { display: flex; flex-direction: column; gap: 5px; }
+#actionRow .actBtn { min-height: 46px; }
+#actionRow .actBtn .lbl { white-space: normal; }
+#dock { left: auto; right: 8px; bottom: 8px; width: 176px; background: none; border: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#combatLog { position: fixed; left: 10px; bottom: 8px; max-width: 44vw; background: rgba(10,8,5,0.72); padding: 5px 9px; border-radius: 4px; margin: 0; }
+#bottomRow { display: flex; flex-direction: column; gap: 6px; }
+#fleeBtn, #endTurnBtn { padding: 10px; text-align: center; }
+#btnCombatBack { padding: 10px; }
+.combat-items { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 60; width: min(440px, 92vw); max-height: 74dvh; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 12px; background: linear-gradient(rgba(36,26,16,0.92), rgba(36,26,16,0.96)), url('../images/panels/equipment-bg.webp') center/cover; border: 2px solid #6b5636; box-shadow: 0 10px 34px rgba(0,0,0,0.7); }
+.combat-items.hidden { display: none; }
+.combat-items-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; color: #f2e6cd; font-family: "Oswald", sans-serif; letter-spacing: 1px; }
+.combat-items-head button { width: 30px; height: 30px; border-radius: 50%; padding: 0; font-size: 16px; }
+.combat-item-btn { padding: 10px 8px; font-size: 12.5px; font-weight: bold; }
+.combat-item-empty { grid-column: 1 / -1; color: #f2e6cd; font-size: 12.5px; text-align: center; padding: 8px; }
+#topup { position: fixed; inset: 0; background: rgba(8,6,3,0.72); z-index: 40; display: flex; align-items: center; justify-content: center; }
+#topup.hidden { display: none; }
+#topupClose { position: absolute; right: 10px; top: 8px; width: 34px; height: 34px; font-size: 18px; font-weight: bold; border-radius: 50%; padding: 0; border-image: none; border: 2px solid #14100a; background: linear-gradient(180deg, #5a4626, #332610); color: var(--text-primary); }
+.topup-balance { text-align: center; font-size: 14px; color: var(--ink); margin-bottom: 10px; }
+.topup-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.topup-card { position: relative; background: rgba(255,248,225,0.35); border: 1px solid #8a744d; padding: 12px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.topup-card img { width: 46px; height: 46px; object-fit: contain; }
+.topup-card b { font-size: 16px; color: var(--ink); font-family: "Oswald", sans-serif; }
+.topup-card span { font-size: 11px; letter-spacing: 1px; color: var(--ink-dim); text-transform: uppercase; }
+.topup-card button { margin-top: 6px; width: 100%; padding: 8px 4px; font-weight: bold; }
+.topup-tag { position: absolute; top: -8px; right: -4px; background: #d1543f; color: #fff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 9px; letter-spacing: 0.5px; }
+.topup-msg { text-align: center; font-size: 12px; color: var(--ink-head); min-height: 16px; margin-top: 10px; }
+@media (max-width: 700px) { .topup-grid { grid-template-columns: repeat(2, 1fr); } }
