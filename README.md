@@ -33,3 +33,5 @@ Setibanya di lokasi, baca deskripsi tempatnya dan bersiap untuk masuk dan mencar
 - Zone Pass 100 level jalur Gratis + Premium (ala Elite Pass Extinct Survival): EXP Pass naik 1:1 dari EXP karakter, Premium dibuka 299 kredit dan hadiah premium level sebelumnya bisa diklaim mundur, level Pass bisa dibeli 5 kredit per level, hadiah puncak level 100 Premium Pisau + Zirah Elite Pass, tombol Klaim Semua dan badge hadiah menunggu di Dashboard
 - Server Netlify satu repo (`netlify/functions/` + Netlify Blobs, deploy hanya bila file server berubah): redeem code kredit sekali pakai terikat kode save dan bisa diulang aman bila gagal di tengah, generate kode lewat endpoint admin ber-token, simpan online + muat save memakai kode save ZP + 8 angka unik buatan server tanpa daftar akun
 - Save lokal yang tersimpan di perangkat
+
+Tempa equipment di Camp: senjata dan armor terpasang sampai +10, stat +20% per level, biaya Rupiah + Besi Rongsokan, gagal reset ke +0; booster Pelindung Tempa 200 kredit dan Batu Keberuntungan 50 kredit dibeli langsung di panel Tempa.

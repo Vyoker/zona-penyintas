@@ -279,7 +279,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedPremium: [] } };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedPremium: [] } };
   }
   function loadSave() {
     var s = null;
@@ -313,6 +313,7 @@
        dan flag premium. Pet TERKUNCI secara default — buka kunci
        lewat Play Store nanti (keputusan Alfi, 11 Des 2026). */
     if (s.campStorage === undefined) { s.campStorage = {}; }
+    if (!s.upgrades || typeof s.upgrades !== "object") { s.upgrades = {}; }
     if (!s.pet) { s.pet = { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }; }
     if (!s.premium) { s.premium = { pet: false }; }
     migratePets(s);
@@ -491,7 +492,7 @@
         cell.className = "bag-cell";
         var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
         if (isFirearm) { label = "Simpan"; }
-        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + (isEquipped ? " • Terpasang" : "") + (isFirearm ? " • butuh amunisi" : "") + '</span><br><button type="button"' + ((canUse || (isWeapon && !isFirearm) || isArmor) ? "" : " disabled") + '>' + label + "</button>";
+        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + (isEquipped ? " • Terpasang" : "") + (isFirearm ? " • butuh amunisi" : "") + '</span><br><button type="button"' + ((canUse || (isWeapon && !isFirearm) || isArmor) ? "" : " disabled") + '>' + label + "</button>";
         cell.querySelector("button").addEventListener("click", function () {
           if (equipSlot) { toggleEquip(id, equipSlot); }
           else { useItem(id); }
@@ -572,7 +573,7 @@
       var box = $(el);
       if (itemId && ITEMS[itemId]) {
         box.className = "equip-slot";
-        box.innerHTML = '<img src="images/items/' + ITEMS[itemId].icon + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + ITEMS[itemId].name + "</div></div>";
+        box.innerHTML = '<img src="images/items/' + ITEMS[itemId].icon + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + "</div></div>";
       } else {
         box.className = "equip-slot empty";
         box.innerHTML = '<div><div class="slot-label">' + label + '</div><div class="slot-name">' + emptyText + "</div></div>";
@@ -1232,10 +1233,86 @@
   /* Damage battle dari data item ES: min = dmg-5, max = dmg+10
      (Parang Tua dmg 15 -> 10-25, sama seperti v0.2.3). AP 2 untuk
      senjata berat (dmg >= 25) dan Parang Tua, sisanya 1 AP. */
+  /* Tempa equipment ala ES: +20% stat/level, maks +10, gagal reset +0.
+     Level disimpan per itemId di save.upgrades. */
+  var TEMPA_CHANCES = [100, 92, 83, 75, 67, 58, 50, 42, 33, 25];
+  var TEMPA_SLOTS = [["weapon","SENJATA"],["head","KEPALA"],["chest","BADAN"],["legs","KAKI"],["offhand","TANGAN"],["accessory","AKSESORIS"]];
+  function upgradeLevel(s, id) { return (s && s.upgrades && s.upgrades[id]) || 0; }
+  function upgradedStat(base, lvl) { return Math.round(base * (1 + 0.20 * (lvl || 0))); }
+  function itemDisplayName(s, id) { var lvl = upgradeLevel(s, id); return ITEMS[id].name + (lvl > 0 ? " +" + lvl : ""); }
+  function tempaCost(lvl) { return { rupiah: Math.round(500 * Math.pow(1.2, lvl)), scrap: Math.round(5 * Math.pow(1.5, lvl)) }; }
+  function tempaBaseStat(id) { var e = ITEMS[id].effect || {}; return e.damage ? ["Damage", e.damage] : ["DEF", e.defense || 0]; }
+  var tempaSlot = "weapon";
+  function renderTempa() {
+    var s = loadSave(); if (!s) { return; }
+    var wrap = $("tempaSlots"); wrap.innerHTML = "";
+    TEMPA_SLOTS.forEach(function (pair) {
+      var id = s.equipment && s.equipment[pair[0]];
+      var btn = document.createElement("button"); btn.type = "button";
+      btn.className = "tempa-slot" + (tempaSlot === pair[0] ? " active" : "");
+      btn.innerHTML = id && ITEMS[id]
+        ? '<img src="images/items/' + ITEMS[id].icon + '" alt=""><span>' + pair[1] + '</span><b>' + itemDisplayName(s, id) + "</b>"
+        : "<span>" + pair[1] + "</span><b>Kosong</b>";
+      btn.disabled = !(id && ITEMS[id]);
+      btn.addEventListener("click", function () { tempaSlot = pair[0]; renderTempa(); });
+      wrap.appendChild(btn);
+    });
+    var id2 = s.equipment && s.equipment[tempaSlot];
+    var detail = $("tempaDetail"), btnTempa = $("btnTempa");
+    if (!id2 || !ITEMS[id2]) { detail.innerHTML = "<p>Slot ini kosong. Pasang equipment dulu di Tas.</p>"; btnTempa.disabled = true; return; }
+    var lvl = upgradeLevel(s, id2), st = tempaBaseStat(id2);
+    if (lvl >= 10) {
+      detail.innerHTML = "<p><b>" + itemDisplayName(s, id2) + "</b> sudah maksimal. " + st[0] + " " + upgradedStat(st[1], lvl) + ".</p>";
+      btnTempa.disabled = true; return;
+    }
+    var cost = tempaCost(lvl), chance = TEMPA_CHANCES[lvl];
+    var scrapHave = s.inventory.scrap_metal || 0;
+    detail.innerHTML = "<p><b>" + itemDisplayName(s, id2) + "</b> → +" + (lvl + 1) + "</p>"
+      + "<p>" + st[0] + " " + upgradedStat(st[1], lvl) + " → <b>" + upgradedStat(st[1], lvl + 1) + "</b> • Peluang sukses <b>" + chance + "%</b></p>"
+      + "<p>Biaya: Rp" + cost.rupiah.toLocaleString("id-ID") + " (punya Rp" + (s.rupiah || 0).toLocaleString("id-ID") + ") + Besi Rongsokan x" + cost.scrap + " (punya x" + scrapHave + ") • Kredit " + (s.kredit || 0) + "</p>";
+    btnTempa.disabled = (s.rupiah || 0) < cost.rupiah || scrapHave < cost.scrap;
+    btnTempa.textContent = "Tempa ke +" + (lvl + 1);
+  }
+  function tryTempa() {
+    var s = loadSave(); if (!s) { return; }
+    var id = s.equipment && s.equipment[tempaSlot];
+    if (!id || !ITEMS[id]) { return; }
+    var lvl = upgradeLevel(s, id);
+    if (lvl >= 10) { return; }
+    var protect = $("tempaProtect").checked, luck = $("tempaLuck").checked;
+    if (protect && luck) { $("tempaMsg").textContent = "Satu tempa hanya satu booster. Pilih salah satu."; return; }
+    var boosterCost = protect ? 200 : (luck ? 50 : 0);
+    if ((s.kredit || 0) < boosterCost) { $("tempaMsg").textContent = "Kredit tidak cukup untuk booster itu."; return; }
+    var cost = tempaCost(lvl);
+    if ((s.rupiah || 0) < cost.rupiah || (s.inventory.scrap_metal || 0) < cost.scrap) { $("tempaMsg").textContent = "Biaya tempa tidak cukup."; return; }
+    s.rupiah -= cost.rupiah;
+    s.inventory.scrap_metal -= cost.scrap;
+    if (s.inventory.scrap_metal <= 0) { delete s.inventory.scrap_metal; }
+    s.kredit = (s.kredit || 0) - boosterCost;
+    var chance = TEMPA_CHANCES[lvl] + (luck ? 10 : 0);
+    if (chance > 100) { chance = 100; }
+    var success = Math.random() * 100 < chance;
+    if (!s.upgrades) { s.upgrades = {}; }
+    if (success) {
+      s.upgrades[id] = lvl + 1;
+      $("tempaMsg").textContent = "Berhasil! " + itemDisplayName(s, id) + " sekarang " + tempaBaseStat(id)[0] + " " + upgradedStat(tempaBaseStat(id)[1], lvl + 1) + ".";
+      AudioMan.sfx("heal");
+    } else if (protect) {
+      $("tempaMsg").textContent = "Gagal, tapi Pelindung Tempa menahan level di +" + lvl + ". Biaya tetap hangus.";
+      AudioMan.sfx("click");
+    } else {
+      s.upgrades[id] = 0;
+      $("tempaMsg").textContent = "Gagal! " + ITEMS[id].name + " reset ke +0. Biaya hangus.";
+      AudioMan.sfx("click");
+    }
+    $("tempaProtect").checked = false; $("tempaLuck").checked = false;
+    saveGame(s); refreshHud(); renderTempa();
+  }
   function weaponFor(key) {
     if (key === "fist" || !ITEMS[key]) { return { name: "Tinju", dmgMin: 6, dmgMax: 10, range: 1, apCost: 1 }; }
-    var dmg = (ITEMS[key].effect && ITEMS[key].effect.damage) || 10;
-    return { name: ITEMS[key].name, dmgMin: Math.max(1, dmg - 5), dmgMax: dmg + 10, range: 1, apCost: key === "machete_01" ? 2 : (dmg >= 25 ? 2 : 1) };
+    var sv = loadSave();
+    var dmg = upgradedStat((ITEMS[key].effect && ITEMS[key].effect.damage) || 10, upgradeLevel(sv, key));
+    return { name: itemDisplayName(sv, key), dmgMin: Math.max(1, dmg - 5), dmgMax: dmg + 10, range: 1, apCost: key === "machete_01" ? 2 : (dmg >= 25 ? 2 : 1) };
   }
   var EQUIP_SLOTS = [
     ["weapon", "SENJATA"], ["head", "KEPALA"], ["chest", "BADAN"], ["legs", "KAKI"],
@@ -1246,7 +1323,7 @@
     var total = 0;
     ["head", "chest", "legs", "offhand", "accessory"].forEach(function (slot) {
       var id = s.equipment[slot];
-      if (id && ITEMS[id] && ITEMS[id].effect && ITEMS[id].effect.defense) { total += ITEMS[id].effect.defense; }
+      if (id && ITEMS[id] && ITEMS[id].effect && ITEMS[id].effect.defense) { total += upgradedStat(ITEMS[id].effect.defense, upgradeLevel(s, id)); }
     });
     return total;
   }
@@ -2451,6 +2528,9 @@
       if (bagReturn === "loot") { $("loot").classList.remove("hidden"); } else { openMap(); }
     });
     $("btnCampRest").addEventListener("click", restAtCamp);
+    $("btnOpenTempa").addEventListener("click", function () { $("tempaMsg").textContent = ""; $("tempa").classList.remove("hidden"); renderTempa(); });
+    $("tempaClose").addEventListener("click", function () { $("tempa").classList.add("hidden"); });
+    $("btnTempa").addEventListener("click", tryTempa);
     $("btnCampBack").addEventListener("click", function () {
       $("camp").classList.add("hidden");
       openMap();

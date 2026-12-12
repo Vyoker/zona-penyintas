@@ -991,3 +991,22 @@ h2, h3, .menu-actions button, .dash-slide-text b, .dash-pass-text b, .hud-left b
 .dash-pass { position: relative; width: 100%; text-align: left; cursor: pointer; }
 .dash-pass-badge { position: absolute; top: 6px; right: 8px; min-width: 20px; padding: 1px 5px; border-radius: 10px; background: #c0392b; color: #fff; font-size: 11px; font-weight: bold; text-align: center; }
 .dash-pass-badge.hidden { display: none; }
+
+/* Tempa equipment v0.2.24 */
+#tempa{position:fixed;inset:0;background:rgba(8,6,4,.72);display:flex;align-items:center;justify-content:center;z-index:80}
+#tempa.hidden{display:none}
+.tempa-box{position:relative;width:min(680px,94vw);max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#2b2118,#1c150f);border:2px solid #8a6b3f;border-radius:12px;padding:16px 18px;color:#f0e2c8;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.tempa-box h3{margin:0 0 2px;font-family:Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffd98a}
+.tempa-sub{margin:0 0 10px;opacity:.85;font-size:13px}
+#tempaClose{position:absolute;top:8px;right:10px;background:none;border:none;color:#f0e2c8;font-size:24px;cursor:pointer;box-shadow:none}
+#tempaSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tempa-slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;background:rgba(255,235,200,.07);border:1px solid #6d5636;border-radius:8px;color:#f0e2c8;cursor:pointer;font-size:11px}
+.tempa-slot img{width:40px;height:40px;object-fit:contain}
+.tempa-slot.active{border-color:#ffd98a;background:rgba(255,217,138,.16)}
+.tempa-slot:disabled{opacity:.45;cursor:default}
+#tempaDetail{background:rgba(0,0,0,.28);border:1px solid #57452c;border-radius:8px;padding:8px 12px;font-size:14px}
+#tempaDetail p{margin:4px 0}
+.tempa-boosters{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:13px}
+#btnTempa{width:100%;padding:11px;font-family:Oswald,sans-serif;font-size:17px;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(180deg,#a8742c,#7c521d);border:1px solid #ffd98a;border-radius:8px;color:#fff3d6;cursor:pointer}
+#btnTempa:disabled{opacity:.45;cursor:default}
+#tempaMsg{min-height:20px;text-align:center;color:#ffd98a;font-weight:600}

@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.23 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.24 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -296,6 +296,8 @@
           <p>Tidur 2 jam di markas. HP dan energi pulih penuh, radiasi -10. Lapar -5, haus -5.</p>
           <button id="btnCampRest" type="button">Istirahat 2 Jam</button>
           <p id="campRestLog" class="camp-log"></p>
+          <button id="btnOpenTempa" type="button">Tempa Equipment</button>
+          <p>Naikkan damage senjata dan DEF armor terpasang sampai +10. Biaya Rupiah + Besi Rongsokan, gagal level reset ke +0.</p>
         </div>
         <div class="camp-panel">
           <h3>Simpanan Camp</h3>
@@ -361,6 +363,23 @@
       <h3 id="modalTitle"></h3>
       <div id="modalBody"></div>
       <button id="modalClose" type="button">Tutup</button>
+    </div>
+  </div>
+
+  <!-- TEMPA EQUIPMENT - dibuka dari Camp -->
+  <div id="tempa" class="hidden">
+    <div class="tempa-box">
+      <button id="tempaClose" type="button" aria-label="Tutup">×</button>
+      <h3>Tempa Equipment</h3>
+      <p class="tempa-sub">Stat +20% per level, maks +10. Gagal = reset ke +0.</p>
+      <div id="tempaSlots"></div>
+      <div id="tempaDetail"></div>
+      <div class="tempa-boosters">
+        <label><input type="checkbox" id="tempaProtect"> Pelindung Tempa — 200 kredit (gagal tidak reset)</label>
+        <label><input type="checkbox" id="tempaLuck"> Batu Keberuntungan — 50 kredit (+10% peluang)</label>
+      </div>
+      <button id="btnTempa" type="button">Tempa</button>
+      <p id="tempaMsg"></p>
     </div>
   </div>
 
