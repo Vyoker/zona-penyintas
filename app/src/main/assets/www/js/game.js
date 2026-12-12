@@ -2874,13 +2874,17 @@
     $("btnHunt").addEventListener("click", startHunt);
     $("btnCancelLoot").addEventListener("click", cancelLoot);
     $("btnTakeAll").addEventListener("click", takeAll);
-    $("btnGlobe").addEventListener("click", function () {
+    function setPetaLuas(aktif) {
       var w = $("mapWrap");
-      w.classList.toggle("globe");
-      var globe = w.classList.contains("globe");
-      $("btnGlobe").title = globe ? "Peta Kota" : "Peta Dunia";
-      log(globe ? "Tampilan peta dunia. Bandung terlihat dari jauh, jarak antar lokasi tetap sama." : "Tampilan peta kota Bandung.");
+      w.classList.toggle("globe", aktif);
+      $("indonesiaLayer").classList.toggle("hidden", !aktif);
+      $("btnGlobe").title = aktif ? "Peta Kota" : "Peta Luas";
+      log(aktif ? "Peta luas kepulauan Indonesia. Bandung adalah satu-satunya zona aktif." : "Tampilan peta kota Bandung.");
+    }
+    $("btnGlobe").addEventListener("click", function () {
+      setPetaLuas(!$("mapWrap").classList.contains("globe"));
     });
+    $("bandungPoint").addEventListener("click", function () { setPetaLuas(false); });
     var btns = document.querySelectorAll(".tog");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function () {

@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.30 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.31 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -124,6 +124,7 @@
       <div class="prof-equip">
         <h3>Perlengkapan</h3>
         <div class="equip-slot" id="slotWeapon"></div>
+        <div class="equip-slot" id="slotWeapon2"></div>
         <div class="equip-slot" id="slotHead"></div>
         <div class="equip-slot" id="slotChest"></div>
         <div class="equip-slot" id="slotLegs"></div>
@@ -132,7 +133,6 @@
         <div class="equip-slot" id="slotVehicle"></div>
         <div class="equip-slot" id="slotPet"></div>
       </div>
-          <div class="equip-slot empty" id="slotWeapon2"><div><div class="slot-label">SENJATA CADANGAN</div><div class="slot-name">Kosong</div></div></div>
     </div>
     <div class="bottomnav">
       <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
@@ -169,6 +169,13 @@
         <div id="poiLayer"></div>
         <div id="playerMarker" title="Penyintas"><img id="playerMarkerImg" src="images/character/paperdoll.webp" alt="Penyintas"></div>
       </div>
+      <div id="indonesiaLayer" class="hidden">
+        <img class="indonesia-bg" src="images/indonesia-bg.webp" alt="Kepulauan Indonesia">
+        <button id="bandungPoint" type="button" title="Bandung — Zona Aktif">
+          <span class="bandung-ring"></span><span class="bandung-dot"></span>
+          <span class="bandung-label">Bandung<small>Zona Aktif</small></span>
+        </button>
+      </div>
       <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
       <div class="float-left">
         <button type="button" id="floatDash" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Beranda</span></button>
@@ -176,7 +183,7 @@
         <button type="button" id="btnRest" class="float-btn"><img class="ui-icon" src="images/icons/istirahat.webp" alt=""><span>Istirahat</span></button>
       </div>
       <div class="float-right">
-        <button type="button" id="btnGlobe" class="float-circle" title="Peta Dunia"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></button>
+        <button type="button" id="btnGlobe" class="float-circle" title="Peta Luas"><img class="globe-icon" src="images/icons/peta-dunia.webp" alt="Peta Luas"></button>
       </div>
     </div>
     <div class="travel" id="travelPanel">
