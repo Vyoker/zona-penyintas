@@ -1112,3 +1112,28 @@ body.night .stat-chip.clock{color:#bcd3ff}
 #board .tile{background:rgba(30,22,12,.08);border-color:rgba(20,14,8,.45)}
 #board .tile.blocked{background:rgba(30,22,12,.12)}
 .tile-img{width:96%;height:96%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55))}
+
+/* v0.2.34 misi cerita */
+#misi{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(10,7,4,.72)}
+#misi.hidden{display:none}
+.misi-box{position:relative;width:min(860px,96vw);max-height:92dvh;display:flex;flex-direction:column;padding:14px;background:linear-gradient(160deg,#3d2d18,#241a0c);border:2px solid #14100a;box-shadow:inset 0 0 0 1px rgba(232,194,106,.35),0 4px 14px rgba(0,0,0,.55)}
+.misi-box h3{text-align:center;color:var(--gold);letter-spacing:2px;margin:0 0 8px}
+#misiClose{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;padding:0;font-size:18px}
+.misi-tabs{display:flex;gap:6px;margin-bottom:8px}
+.misi-tab{flex:1;padding:8px;font-weight:bold}
+.misi-tab.active{background:var(--accent-orange);color:#14100a}
+#misiList{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.misi-card{background:url('../images/panels/equipment-bg.webp') center/cover;border:2px solid #4a3a22;padding:10px 12px;color:#2b1f10}
+.misi-card.locked{opacity:.45}
+.misi-card.done{opacity:.65}
+.misi-head{display:flex;justify-content:space-between;gap:10px}
+.misi-head span{font-size:11px;font-weight:bold;color:#7c521d}
+.misi-card p{margin:5px 0;font-size:13px}
+.misi-obj{display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border:1px solid #8a6b3f;border-radius:999px;font-size:12px;background:rgba(255,250,235,.55)}
+.misi-obj.ok{background:#d9e8b8;border-color:#5a7c2e}
+.misi-reward{margin-top:6px;font-size:12px;font-weight:bold;color:#7c521d}
+.misi-actions{display:flex;gap:8px;margin-top:8px}
+.misi-actions button{flex:1;padding:8px;font-weight:bold}
+.misi-dialog b{color:var(--gold)}
+.misi-dialog p{margin:8px 0;line-height:1.5}
+.misi-next{width:100%;padding:10px;font-weight:bold}

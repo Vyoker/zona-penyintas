@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.33 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.34 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -180,6 +180,7 @@
       <div class="float-left">
         <button type="button" id="floatDash" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Beranda</span></button>
         <button type="button" id="floatDaily" class="float-btn"><img class="ui-icon" src="images/icons/hadiah.webp" alt=""><span>Hadiah</span></button>
+        <button type="button" id="floatMisi" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Misi</span></button>
         <button type="button" id="btnRest" class="float-btn"><img class="ui-icon" src="images/icons/istirahat.webp" alt=""><span>Istirahat</span></button>
       </div>
       <div class="float-right">
@@ -370,6 +371,19 @@
   </section>
 
   <!-- MODAL -->
+  <div id="misi" class="hidden">
+    <div class="misi-box">
+      <button type="button" id="misiClose" aria-label="Tutup">×</button>
+      <h3>MISI CERITA</h3>
+      <div class="misi-tabs">
+        <button type="button" class="misi-tab active" data-misi="main">Utama</button>
+        <button type="button" class="misi-tab" data-misi="side">Sampingan</button>
+        <button type="button" class="misi-tab" data-misi="contract">Kontrak</button>
+        <button type="button" class="misi-tab" data-misi="event">Event</button>
+      </div>
+      <div id="misiList"></div>
+    </div>
+  </div>
   <div id="modal" class="hidden">
     <div class="modal-box">
       <h3 id="modalTitle"></h3>
