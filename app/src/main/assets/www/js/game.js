@@ -279,7 +279,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedPremium: [] } };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedPremium: [] } };
   }
   function loadSave() {
     var s = null;
@@ -323,6 +323,7 @@
     if (typeof s.pass.exp !== "number" || s.pass.exp < 0) { s.pass.exp = 0; }
     if (!Array.isArray(s.pass.claimedFree)) { s.pass.claimedFree = []; }
     if (!Array.isArray(s.pass.claimedPremium)) { s.pass.claimedPremium = []; }
+    if (!Array.isArray(s.redeemedCodes)) { s.redeemedCodes = []; }
     return s;
   }
   function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -2263,11 +2264,43 @@
     });
   }
 
+
+  /* ============ SERVER NETLIFY: REDEEM + SIMPAN ONLINE ============
+     Satu repo dengan game; Netlify hanya menjalankan folder netlify/.
+     Domain di bawah harus sama dengan site Netlify Zona Penyintas. */
+  var API_BASE = "https://zona-penyintas.netlify.app/.netlify/functions";
+  var SAVE_CODE_CHARSET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  function ensureSaveCode(s) {
+    if (s.saveCode && /^[A-Z2-9]{16}$/.test(s.saveCode)) { return s.saveCode; }
+    var code = "";
+    for (var i = 0; i < 16; i++) {
+      code += SAVE_CODE_CHARSET[Math.floor(Math.random() * SAVE_CODE_CHARSET.length)];
+    }
+    s.saveCode = code;
+    saveGame(s);
+    return code;
+  }
+  function apiPost(path, payload) {
+    return fetch(API_BASE + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      return res.json().catch(function () { return { ok: false, error: "Server tidak menjawab dengan benar." }; })
+        .then(function (data) { data._status = res.status; return data; });
+    });
+  }
+  function refreshSaveCodeText() {
+    var s = loadSave();
+    $("saveCodeText").textContent = s ? ensureSaveCode(s) : "-";
+  }
+
   /* Pengaturan (tombol Menu di navigasi): menu awal, simpan online,
      audio, redeem code. */
-  var REDEEM_CODES = {};
   function openSettings() {
     $("redeemMsg").textContent = "";
+    $("saveOnlineMsg").textContent = "";
+    refreshSaveCodeText();
     refreshToggles();
     $("settings").classList.remove("hidden");
   }
@@ -2299,21 +2332,75 @@
     $("settingsClose").addEventListener("click", closeSettings);
     $("btnSettingsMenu").addEventListener("click", function () { closeSettings(); goToMenu(); });
     $("btnSaveOnline").addEventListener("click", function () {
-      openModal("Simpan Online", "<p>Simpan online segera hadir. Untuk sekarang save tersimpan aman di perangkat ini.</p>");
+      var s = loadSave();
+      if (!s) { $("saveOnlineMsg").textContent = "Buat penyintas dulu, lalu simpan online."; return; }
+      var btn = $("btnSaveOnline");
+      btn.disabled = true;
+      $("saveOnlineMsg").textContent = "Menyimpan ke server...";
+      apiPost("/save", { action: "save", saveCode: ensureSaveCode(s), save: s }).then(function (data) {
+        btn.disabled = false;
+        $("saveOnlineMsg").textContent = data.ok
+          ? "Tersimpan online. Kode save-mu: " + s.saveCode + " — catat, jangan dibagikan."
+          : (data.error || "Gagal simpan online.");
+        if (data.ok) { AudioMan.sfx("coin"); }
+      }).catch(function () {
+        btn.disabled = false;
+        $("saveOnlineMsg").textContent = "Tidak bisa menghubungi server. Periksa internetmu.";
+      });
+    });
+    $("btnLoadOnline").addEventListener("click", function () {
+      var code = $("loadCodeInput").value.trim().toUpperCase().replace(/[^A-Z2-9]/g, "");
+      if (code.length !== 16) { $("saveOnlineMsg").textContent = "Kode save harus 16 karakter."; return; }
+      if (!window.confirm("Muat save online akan menimpa save di perangkat ini. Lanjutkan?")) { return; }
+      var btn = $("btnLoadOnline");
+      btn.disabled = true;
+      $("saveOnlineMsg").textContent = "Memuat dari server...";
+      apiPost("/save", { action: "load", saveCode: code }).then(function (data) {
+        btn.disabled = false;
+        if (!data.ok || !data.save) {
+          $("saveOnlineMsg").textContent = data.error || "Save online tidak ditemukan.";
+          return;
+        }
+        data.save.saveCode = code;
+        saveGame(data.save);
+        refreshHud();
+        refreshSaveCodeText();
+        $("saveOnlineMsg").textContent = "Save online dimuat" + (data.updatedAt ? " (tersimpan " + new Date(data.updatedAt).toLocaleString("id-ID") + ")" : "") + ".";
+        AudioMan.sfx("levelup");
+      }).catch(function () {
+        btn.disabled = false;
+        $("saveOnlineMsg").textContent = "Tidak bisa menghubungi server. Periksa internetmu.";
+      });
     });
     $("btnRedeem").addEventListener("click", function () {
       var code = $("redeemInput").value.trim().toUpperCase();
       var s = loadSave();
       if (!code) { $("redeemMsg").textContent = "Masukkan kode dulu."; return; }
       if (!s) { $("redeemMsg").textContent = "Buat penyintas dulu, lalu tukar kode."; return; }
-      var reward = REDEEM_CODES[code];
-      if (!reward) { $("redeemMsg").textContent = "Kode tidak valid."; return; }
-      if (reward.rupiah) { s.rupiah += reward.rupiah; }
-      if (reward.kredit) { s.kredit = (s.kredit || 0) + reward.kredit; }
-      saveGame(s);
-      refreshHud();
-      $("redeemMsg").textContent = "Berhasil! Hadiah masuk ke penyintasmu.";
-      AudioMan.sfx("coin");
+      var normalized = code.replace(/[^A-Z0-9]/g, "");
+      var btn = $("btnRedeem");
+      btn.disabled = true;
+      $("redeemMsg").textContent = "Memeriksa kode ke server...";
+      apiPost("/redeem", { code: code, saveCode: ensureSaveCode(s) }).then(function (data) {
+        btn.disabled = false;
+        if (!data.ok) { $("redeemMsg").textContent = data.error || "Kode tidak valid."; return; }
+        var s2 = loadSave();
+        if (!Array.isArray(s2.redeemedCodes)) { s2.redeemedCodes = []; }
+        if (s2.redeemedCodes.indexOf(normalized) >= 0) {
+          $("redeemMsg").textContent = "Kode ini sudah pernah kamu tukar.";
+          return;
+        }
+        s2.kredit = (s2.kredit || 0) + data.kredit;
+        s2.redeemedCodes.push(normalized);
+        saveGame(s2);
+        refreshHud();
+        $("redeemInput").value = "";
+        $("redeemMsg").textContent = "Berhasil! +" + data.kredit + " kredit masuk ke penyintasmu.";
+        AudioMan.sfx("coin");
+      }).catch(function () {
+        btn.disabled = false;
+        $("redeemMsg").textContent = "Tidak bisa menghubungi server. Periksa internetmu, kode belum hangus.";
+      });
     });
     $("dailyClose").addEventListener("click", function () { $("daily").classList.add("hidden"); });
     $("faksiClose").addEventListener("click", function () { $("faksi").classList.add("hidden"); });

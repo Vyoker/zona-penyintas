@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.21 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.22 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -371,6 +371,14 @@
       <h3>Pengaturan</h3>
       <button id="btnSettingsMenu" type="button" class="settings-btn">Kembali ke Menu Awal</button>
       <button id="btnSaveOnline" type="button" class="settings-btn">Simpan Online</button>
+      <div class="settings-redeem">
+        <span>Kode Save: <b id="saveCodeText">-</b></span>
+        <div class="redeem-row">
+          <input id="loadCodeInput" type="text" placeholder="Kode save untuk dimuat" autocomplete="off">
+          <button id="btnLoadOnline" type="button">Muat Online</button>
+        </div>
+        <span id="saveOnlineMsg"></span>
+      </div>
       <div class="settings-audio">
         <span>Audio</span>
         <div class="set-cell"><span>Musik</span><button class="tog" data-set="music" type="button">Nyala</button></div>

@@ -1,0 +1,13 @@
+# Netlify hanya untuk server Zona Penyintas (redeem code + simpan online).
+# APK tetap dibangun GitHub Actions dari repo yang sama.
+[build]
+  command = "echo 'Server Zona Penyintas: hanya Netlify Functions'"
+  publish = "netlify/public"
+  # Hemat kredit: deploy hanya kalau file server berubah.
+  # Push update game biasa tidak menyentuh Netlify sama sekali.
+  # (exit 0 = build dilewati; exit 1 = build jalan)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify netlify.toml package.json"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
