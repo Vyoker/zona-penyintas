@@ -85,9 +85,10 @@
           <button id="dashSlideBtn" type="button">Buka</button>
         </div>
         <div class="dash-dots" id="dashDots"></div>
-        <div class="dash-pass">
-          <div class="dash-pass-text"><b>EXTINCT PASS</b><span>Season Pass — trek gratis dan premium. Segera.</span></div>
-        </div>
+        <button class="dash-pass" id="dashPassCard" type="button">
+          <span class="dash-pass-text"><b>ZONE PASS</b><span id="dashPassSub">Season Pass — trek gratis dan premium.</span></span>
+          <span class="dash-pass-badge hidden" id="dashPassBadge"></span>
+        </button>
       </div>
     </div>
     <div class="bottomnav">
@@ -159,6 +160,7 @@
         <span class="stat-chip clock"><img class="ui-icon" src="images/icons/jam.webp" alt=""><b id="hudClock">Hari 1 — 08:00</b></span>
       </div>
       <div id="mapWorld">
+        <img class="map-bg" src="images/map-bg.webp" alt="">
         <svg id="mapSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Peta Bandung">
           <g id="roadLayer"></g>
           <circle id="globeCircle" cx="50" cy="50" r="46" fill="none" stroke="#ff8c2e" stroke-width="0.6" style="display:none"/>
@@ -393,6 +395,24 @@
       <p id="topupBalance" class="topup-balance"></p>
       <div id="topupGrid" class="topup-grid"></div>
       <p id="topupMsg" class="topup-msg"></p>
+    </div>
+  </div>
+
+  <div id="pass" class="hidden">
+    <div class="daily-box faksi-box pass-box">
+      <button id="passClose" type="button" aria-label="Tutup">&times;</button>
+      <div class="pass-hero">
+        <div class="pass-hero-text">
+          <span class="pass-kicker">SEASON PASS</span>
+          <h3>Zone Pass</h3>
+          <p id="passLevelText"></p>
+          <div class="pass-expbar"><i id="passExpFill"></i></div>
+          <p id="passBalance" class="pass-balance"></p>
+        </div>
+        <div class="pass-actions" id="passActions"></div>
+      </div>
+      <p id="passMsg" class="topup-msg"></p>
+      <div class="pass-road-wrap" id="passRoadWrap"><div class="pass-road" id="passRoad"></div></div>
     </div>
   </div>
 

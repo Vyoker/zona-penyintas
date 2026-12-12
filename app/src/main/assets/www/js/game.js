@@ -279,7 +279,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] } };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, pet: { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }, pets: defaultPetStates(), activePet: null, premium: { pet: false }, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedPremium: [] } };
   }
   function loadSave() {
     var s = null;
@@ -316,6 +316,13 @@
     if (!s.pet) { s.pet = { id: "anjing", name: "Anjing Kampung", level: 1, xp: 0, xpToNext: 50 }; }
     if (!s.premium) { s.premium = { pet: false }; }
     migratePets(s);
+    /* Zone Pass: save lama mulai level 1 (EXP lama tidak mundur). */
+    if (!s.pass || typeof s.pass !== "object") { s.pass = { level: 1, exp: 0, premium: false, claimedFree: [], claimedPremium: [] }; }
+    if (typeof s.pass.level !== "number" || s.pass.level < 1) { s.pass.level = 1; }
+    if (s.pass.level > 100) { s.pass.level = 100; }
+    if (typeof s.pass.exp !== "number" || s.pass.exp < 0) { s.pass.exp = 0; }
+    if (!Array.isArray(s.pass.claimedFree)) { s.pass.claimedFree = []; }
+    if (!Array.isArray(s.pass.claimedPremium)) { s.pass.claimedPremium = []; }
     return s;
   }
   function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -331,15 +338,19 @@
   }
   function log(msg) { $("mapLog").textContent = msg; }
   function gainXp(s, n) {
+    var passUp = addPassExp(s, n);
+    var charUp = false;
     s.xp = (s.xp || 0) + n;
     while (s.xp >= (s.xpToNext || 100)) {
       s.xp -= (s.xpToNext || 100);
       s.level += 1;
+      charUp = true;
       s.xpToNext = 100 + (s.level - 1) * 50;
       s.hp = 100;
       AudioMan.sfx("levelup");
       log("Naik level! Sekarang Lv " + s.level + ". HP pulih penuh.");
     }
+    if (passUp > 0 && !charUp) { log("Zone Pass naik ke level " + s.pass.level + ". Hadiah baru bisa diklaim di Dashboard."); }
   }
   function invCount(s) {
     var n = 0;
@@ -1756,7 +1767,7 @@
     { id: "topup", title: "Top Up Kredit", sub: "Isi kredit untuk membuka fitur premium seperti pet.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
     { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
     { id: "faksi", title: "Faksi", sub: "Pilih faksimu dan kerjakan misi harian untuk reputasi.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
-    { id: "pass", title: "Extinct Pass", sub: "Season Pass — trek gratis dan premium. Segera.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
+    { id: "pass", title: "Zone Pass", sub: "Season Pass — trek gratis dan premium.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
     { id: "camp", title: "Camp & Pet", sub: "Istirahat di markas, simpan barang, dan lihat pet-mu.", bg: "url('images/character/paperdoll.webp') right 84px center/auto 100% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" }
   ];
   var dashSlideIdx = 0, dashSlideTimer = null;
@@ -1766,6 +1777,14 @@
     var sl = DASH_SLIDES[i];
     var sub = sl.sub;
     var btnText = sl.id === "camp" ? "Buka Camp" : "Buka";
+    if (sl.id === "pass") {
+      var sp = loadSave();
+      if (sp) {
+        var nClaim = passClaimableCount(sp);
+        sub = "Level " + sp.pass.level + "/100" + (sp.pass.premium ? " — Premium aktif." : " — Premium 299 kredit.") + (nClaim ? " " + nClaim + " hadiah bisa diklaim." : "");
+        btnText = nClaim ? "Klaim" : "Buka";
+      }
+    }
     if (sl.id === "daily") {
       var s = loadSave();
       var claimed = !!(s && s.daily && s.daily.lastClaim === todayStr());
@@ -1853,15 +1872,219 @@
     refreshHud();
     log("Bantuan Harian Hari " + day + " diklaim: " + r.text + ".");
   }
+
+  /* ============ ZONE PASS (ala Elite Pass ES) ============
+     100 level, jalur Gratis + Premium. EXP Pass naik 1:1 dari EXP
+     karakter (hook di gainXp). Premium dibuka 299 kredit (keputusan
+     Alfi 12 Des 2026; ES 150), level Pass bisa dibeli 5 kredit/level.
+     Hadiah diskalakan ke ekonomi Zona Penyintas, bukan angka ES. */
+  var PASS_MAX = 100, PASS_PREMIUM_COST = 299, PASS_LEVEL_COST = 5;
+  var PASS_FREE_ITEMS = ["canned_food_01", "water_bottle_01", "bandage_01"];
+  var PASS_PREMIUM_ITEMS = [
+    ["leather_vest", 1], ["tin_shield", 1], ["ragged_hat", 1], ["first_aid_kit_01", 3],
+    ["field_ration", 3], ["snake_venom", 2], ["spare_parts", 3], ["ripped_pants", 1],
+    ["energy_drink_01", 3], ["first_aid_kit_01", 5], ["scrap_helmet", 1], ["field_ration", 5],
+    ["spare_parts", 5], ["snake_venom", 3], ["first_aid_kit_01", 5], ["energy_drink_01", 5],
+    ["field_ration", 5], ["spare_parts", 8], ["first_aid_kit_01", 8]
+  ];
+  function passExpNeed(level) { return 12 + level; }
+  function addPassExp(s, n) {
+    if (!s.pass || s.pass.level >= PASS_MAX) { return 0; }
+    var gained = 0;
+    s.pass.exp += n;
+    while (s.pass.level < PASS_MAX && s.pass.exp >= passExpNeed(s.pass.level)) {
+      s.pass.exp -= passExpNeed(s.pass.level);
+      s.pass.level += 1;
+      gained += 1;
+    }
+    if (s.pass.level >= PASS_MAX) { s.pass.exp = 0; }
+    return gained;
+  }
+  function passReward(level, track) {
+    var r = { rupiah: 0, kredit: 0, items: [] };
+    if (track === "premium") {
+      r.rupiah = 60 + level * 4;
+      if (level % 3 === 0) { r.kredit += 1; }
+      if (level % 25 === 0) { r.kredit += 10; }
+      if (level === PASS_MAX) {
+        r.kredit += 27;
+        r.items.push(["pass_mythic_blade", 1]);
+        r.items.push(["pass_mythic_armor", 1]);
+      } else if (level % 5 === 0) {
+        r.items.push(PASS_PREMIUM_ITEMS[level / 5 - 1]);
+      }
+    } else {
+      r.rupiah = 30 + level * 2;
+      if (level % 20 === 0) { r.kredit += 2; }
+      if (level === PASS_MAX) { r.kredit += 5; }
+      if (level % 5 === 0) { r.items.push([PASS_FREE_ITEMS[(level / 5 - 1) % 3], 2]); }
+    }
+    return r;
+  }
+  function passCanClaim(s, level, track) {
+    if (level > s.pass.level) { return false; }
+    if (track === "premium" && !s.pass.premium) { return false; }
+    var claimed = track === "premium" ? s.pass.claimedPremium : s.pass.claimedFree;
+    return claimed.indexOf(level) < 0;
+  }
+  function passClaimableCount(s) {
+    var n = 0;
+    for (var lv = 1; lv <= s.pass.level; lv++) {
+      if (passCanClaim(s, lv, "free")) { n++; }
+      if (passCanClaim(s, lv, "premium")) { n++; }
+    }
+    return n;
+  }
+  function passGrant(s, r) {
+    s.rupiah += r.rupiah;
+    s.kredit += r.kredit;
+    r.items.forEach(function (pair) {
+      s.inventory[pair[0]] = (s.inventory[pair[0]] || 0) + pair[1];
+    });
+  }
+  function passRewardText(r) {
+    var parts = ["Rp" + r.rupiah];
+    if (r.kredit) { parts.push(r.kredit + " kredit"); }
+    r.items.forEach(function (pair) { parts.push(ITEMS[pair[0]].name + " x" + pair[1]); });
+    return parts.join(" + ");
+  }
+  function passRewardIcon(r) {
+    if (r.items.length) { return '<img src="images/items/' + ITEMS[r.items[0][0]].icon + '" alt="">'; }
+    if (r.kredit) { return '<img src="images/icons/kredit.webp" alt="">'; }
+    return '<img src="images/icons/rupiah.webp" alt="">';
+  }
+  function updateDashPass() {
+    var s = loadSave();
+    var badge = $("dashPassBadge"), sub = $("dashPassSub");
+    if (!s) { badge.classList.add("hidden"); return; }
+    var n = passClaimableCount(s);
+    badge.textContent = n;
+    badge.classList.toggle("hidden", n === 0);
+    sub.textContent = "Level " + s.pass.level + "/100" + (s.pass.premium ? " — Premium aktif" : " — Premium 299 kredit") + (n ? " — " + n + " hadiah menunggu" : "");
+  }
+  function openPass() {
+    renderPass("");
+    $("pass").classList.remove("hidden");
+    var wrap = $("passRoadWrap"), s = loadSave();
+    if (s) { wrap.scrollLeft = Math.max(0, (s.pass.level - 3) * 76); }
+  }
+  function renderPass(msg) {
+    var s = loadSave(); if (!s) { return; }
+    var need = s.pass.level >= PASS_MAX ? 0 : passExpNeed(s.pass.level);
+    $("passLevelText").textContent = "Level " + s.pass.level + " / " + PASS_MAX +
+      (need ? " — EXP " + s.pass.exp + "/" + need : " — level maksimal");
+    $("passExpFill").style.width = (need ? Math.min(100, Math.round(s.pass.exp / need * 100)) : 100) + "%";
+    $("passBalance").textContent = "Saldo: " + s.kredit + " kredit" +
+      (s.pass.premium ? " — Jalur Premium aktif" : " — Jalur Premium belum dibuka");
+    $("passMsg").textContent = msg || "";
+    var act = $("passActions");
+    act.innerHTML = "";
+    function actionBtn(label, disabled, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.disabled = !!disabled;
+      b.addEventListener("click", fn);
+      act.appendChild(b);
+    }
+    if (!s.pass.premium) {
+      actionBtn("Buka Premium — " + PASS_PREMIUM_COST + " kredit", s.kredit < PASS_PREMIUM_COST, function () {
+        var s2 = loadSave();
+        if (s2.kredit < PASS_PREMIUM_COST) { renderPass("Kredit tidak cukup untuk membuka Premium."); return; }
+        s2.kredit -= PASS_PREMIUM_COST;
+        s2.pass.premium = true;
+        saveGame(s2); refreshHud(); updateDashPass();
+        AudioMan.sfx("levelup");
+        renderPass("Jalur Premium aktif. Semua hadiah premium sampai level " + s2.pass.level + " bisa diklaim.");
+      });
+    }
+    var nClaim = passClaimableCount(s);
+    actionBtn("Klaim Semua" + (nClaim ? " (" + nClaim + ")" : ""), nClaim === 0, function () {
+      var s2 = loadSave(), total = { rupiah: 0, kredit: 0, items: [] }, count = 0;
+      for (var lv = 1; lv <= s2.pass.level; lv++) {
+        ["free", "premium"].forEach(function (track) {
+          if (!passCanClaim(s2, lv, track)) { return; }
+          var r = passReward(lv, track);
+          passGrant(s2, r);
+          total.rupiah += r.rupiah; total.kredit += r.kredit;
+          r.items.forEach(function (pair) { total.items.push(pair); });
+          (track === "premium" ? s2.pass.claimedPremium : s2.pass.claimedFree).push(lv);
+          count++;
+        });
+      }
+      saveGame(s2); refreshHud(); updateDashPass();
+      AudioMan.sfx("coin");
+      renderPass(count + " hadiah diklaim: " + passRewardText(total) + ".");
+    });
+    function buyLevels(count) {
+      var s2 = loadSave();
+      var room = PASS_MAX - s2.pass.level;
+      var buy = Math.min(count, room);
+      var cost = buy * PASS_LEVEL_COST;
+      if (buy <= 0) { renderPass("Zone Pass sudah level maksimal."); return; }
+      if (s2.kredit < cost) { renderPass("Kredit tidak cukup: butuh " + cost + " kredit untuk " + buy + " level."); return; }
+      s2.kredit -= cost;
+      s2.pass.level += buy;
+      s2.pass.exp = 0;
+      saveGame(s2); refreshHud(); updateDashPass();
+      AudioMan.sfx("levelup");
+      renderPass("Membeli " + buy + " level seharga " + cost + " kredit. Zone Pass sekarang level " + s2.pass.level + ".");
+      var wrap = $("passRoadWrap");
+      wrap.scrollLeft = Math.max(0, (s2.pass.level - 3) * 76);
+    }
+    actionBtn("Beli 1 Level — " + PASS_LEVEL_COST + " kredit",
+      s.pass.level >= PASS_MAX || s.kredit < PASS_LEVEL_COST, function () { buyLevels(1); });
+    actionBtn("Beli 10 Level — " + (PASS_LEVEL_COST * 10) + " kredit",
+      s.pass.level >= PASS_MAX || s.kredit < Math.min(10, PASS_MAX - s.pass.level) * PASS_LEVEL_COST,
+      function () { buyLevels(10); });
+    var road = $("passRoad");
+    road.innerHTML = "";
+    for (var level = 1; level <= PASS_MAX; level++) {
+      (function (lv) {
+        var col = document.createElement("div");
+        col.className = "pass-col" + (lv === s.pass.level ? " now" : "") + (lv > s.pass.level ? " locked" : "");
+        ["premium", "free"].forEach(function (track, idx) {
+          if (idx === 1) {
+            var mid = document.createElement("div");
+            mid.className = "pass-level";
+            mid.textContent = lv;
+            col.appendChild(mid);
+          }
+          var r = passReward(lv, track);
+          var claimed = (track === "premium" ? s.pass.claimedPremium : s.pass.claimedFree).indexOf(lv) >= 0;
+          var can = passCanClaim(s, lv, track);
+          var cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "pass-cell " + track + (claimed ? " claimed" : can ? " can" : " locked");
+          cell.disabled = !can;
+          cell.title = (track === "premium" ? "Premium" : "Gratis") + " Lv " + lv + ": " + passRewardText(r);
+          cell.innerHTML = passRewardIcon(r) + "<span>" + passRewardText(r) + "</span>" +
+            (claimed ? '<b class="pass-check">✓</b>' : "");
+          cell.addEventListener("click", function () {
+            var s2 = loadSave();
+            if (!passCanClaim(s2, lv, track)) { return; }
+            passGrant(s2, r);
+            (track === "premium" ? s2.pass.claimedPremium : s2.pass.claimedFree).push(lv);
+            saveGame(s2); refreshHud(); updateDashPass();
+            AudioMan.sfx("coin");
+            renderPass("Hadiah " + (track === "premium" ? "Premium" : "Gratis") + " level " + lv + " diklaim: " + passRewardText(r) + ".");
+          });
+          col.appendChild(cell);
+        });
+        road.appendChild(col);
+      })(level);
+    }
+  }
+
   function dashSlideAction() {
     var sl = DASH_SLIDES[dashSlideIdx];
     if (sl.id === "daily") { openDaily(); return; }
     if (sl.id === "camp") { if (loadSave()) { openCamp(); } return; }
     if (sl.id === "faksi") { if (loadSave()) { openFaksi(); } return; }
     if (sl.id === "topup") { if (loadSave()) { openTopup(); } return; }
+    if (sl.id === "pass") { if (loadSave()) { openPass(); } return; }
     $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
   }
   function renderDashboard() {
+    updateDashPass();
     var s = loadSave();
     var dots = $("dashDots");
     if (dots.children.length === 0) {
@@ -2061,7 +2284,8 @@
     layer.innerHTML = ROADS.map(function (pair) {
       var a = byId[pair[0]], b = byId[pair[1]];
       if (!a || !b) { return ""; }
-      return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#6b5636" stroke-width="0.55" stroke-dasharray="1.8 1.3" opacity="0.85"/>';
+      return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="rgba(20,14,8,0.6)" stroke-width="0.9" opacity="0.7"/>' +
+        '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#e8c26a" stroke-width="0.38" stroke-dasharray="1.6 1.1" opacity="0.9"/>';
     }).join("");
   }
   function bind() {
@@ -2094,6 +2318,8 @@
     $("dailyClose").addEventListener("click", function () { $("daily").classList.add("hidden"); });
     $("faksiClose").addEventListener("click", function () { $("faksi").classList.add("hidden"); });
     $("topupClose").addEventListener("click", function () { $("topup").classList.add("hidden"); });
+    $("passClose").addEventListener("click", function () { $("pass").classList.add("hidden"); });
+    $("dashPassCard").addEventListener("click", function () { if (loadSave()) { openPass(); } });
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });
     $("btnWalk").addEventListener("click", walkTo);
