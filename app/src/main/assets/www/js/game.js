@@ -1859,7 +1859,7 @@
       row.appendChild(btn);
       return btn;
     }
-    actCard({ name: "Pindah", icon: SVG_RUN, apCost: 1, stats: ["1 AP/petak"], active: combat.pendingAction === "move", disabled: dis || combat.ap < 1, onClick: function () {
+    actCard({ name: "Pindah", icon: '<img src="images/battle/aksi-pindah.webp" alt="Pindah">', apCost: 1, stats: ["1 AP/petak"], active: combat.pendingAction === "move", disabled: dis || combat.ap < 1, onClick: function () {
       if (dis || combat.ap < 1) { return; }
       combat.pendingAction = combat.pendingAction === "move" ? null : "move";
       renderCombat();
@@ -1880,7 +1880,7 @@
         ammoHabis = sisa <= 0;
       }
       if (cadangan) { statList.push("cadangan"); }
-      actCard({ name: w.name, icon: key === "fist" ? "<b>T</b>" : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: ammoHabis ? ["amunisi habis"] : statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost || ammoHabis, onClick: function () {
+      actCard({ name: w.name, icon: key === "fist" ? '<img src="images/battle/aksi-tinju.webp" alt="Tinju">' : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: ammoHabis ? ["amunisi habis"] : statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost || ammoHabis, onClick: function () {
         if (dis || combat.ap < w.apCost || ammoHabis) { return; }
         combat.weapon = key;
         combat.pendingAction = combat.pendingAction === key ? null : key;
@@ -1889,9 +1889,9 @@
     }
     weaponCard(combat.weapon || "fist", false);
     if (combat.weapon2) { weaponCard(combat.weapon2, true); }
-    actCard({ name: "Pakai Item", icon: SVG_BAG, apCost: 0, stats: ["consumable"], active: false, disabled: dis, onClick: function () { toggleCombatItems(); } });
+    actCard({ name: "Pakai Item", icon: '<img src="images/battle/aksi-pakai-item.webp" alt="Pakai Item">', apCost: 0, stats: ["consumable"], active: false, disabled: dis, onClick: function () { toggleCombatItems(); } });
     if (!combat.weapon2) {
-      var kosong = actCard({ name: "Slot Kosong", icon: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>', apCost: null, stats: ["senjata cadangan"], active: false, disabled: true, onClick: function () {} });
+      var kosong = actCard({ name: "Slot Kosong", icon: '<img src="images/battle/aksi-slot-kosong.webp" alt="Slot Kosong">', apCost: null, stats: ["senjata cadangan"], active: false, disabled: true, onClick: function () {} });
       kosong.classList.add("slot-empty");
     }
   }
