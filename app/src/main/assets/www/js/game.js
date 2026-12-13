@@ -220,6 +220,7 @@
     whiteghost_purity_necklace: { name: "Kalung Kemurnian", icon: "whiteghost_purity_necklace.webp", type: "armor", slot: "accessory", effect: {"defense": 10}, desc: "Kalung pusaka Hantu Putih, dipercaya menjaga pemakainya tetap murni dari pengaruh buruk dunia luar." },
     pass_mythic_blade: { name: "Pisau Pas Elite", icon: "elite_parang.jpg", type: "weapon", effect: {"damage": 50}, desc: "Senjata puncak Elite Pass, cuma didapat pemain yang menuntaskan jalur premium sampai level maksimal." },
     pass_mythic_armor: { name: "Zirah Pas Elite", icon: "elite_armor.jpg", type: "armor", slot: "chest", effect: {"defense": 50}, desc: "Zirah eksklusif Elite Pass, lambang pemain yang benar-benar menuntaskan seluruh jalur premium." },
+    zirah_radiasi: { name: "Zirah Radiasi", icon: "zirah_radiasi.webp", type: "armor", slot: "chest", effect: {"defense": 100}, mockup: "zirah-radiasi.webp", counter: 0.5, desc: "Zirah rompi besi berjubah hijau dengan aura sihir hijau. DEF 100 dan membalas 50% serangan musuh dengan sihir hijau. Selama terpasang, wujudmu di peta berubah dengan aura hijau berdenyut." },
     stone_axe: { name: "Kapak Batu", icon: "stone_axe.webp", type: "weapon", effect: {"damage": 10}, desc: "Kapak primitif dari batu asah dan gagang kayu. Kasar, tapi cukup untuk membelah kayu dan tengkorak." },
     bone_dagger: { name: "Belati Tulang", icon: "bone_dagger.webp", type: "weapon", effect: {"damage": 18}, desc: "Belati yang diasah dari tulang paha binatang buas. Ringan, senyap, dan mematikan." },
     wolf_fang_blade: { name: "Pisau Taring Serigala", icon: "wolf_fang_blade.webp", type: "weapon", effect: {"damage": 22}, desc: "Taring serigala liar yang dirangkai jadi pisau. Setiap goresannya membawa dendam rimba." },
@@ -626,6 +627,8 @@
     $("playerMarker").style.top = p.y + "%";
     var img = $("playerMarkerImg");
     if (img) { img.src = playerMarkerImage(); }
+    var chestIt = (s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
+    $("playerMarker").classList.toggle("radiasi-aura", !!(chestIt && chestIt.counter));
   }
   function renderPois() {
     var s = loadSave(); if (!s) { return; }
@@ -1918,7 +1921,7 @@
     { id: "first_aid_kit_01", harga: 500 },
     { id: "energy_drink_01", harga: 500 }
   ];
-  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common" };
+  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", zirah_radiasi: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common" };
   var HARGA_JUAL_KELANGKAAN = { common: 50, uncommon: 150, rare: 400, epic: 1000, legendary: 2500, mythic: 6000 };
   var NAMA_KELANGKAAN = { common: "Biasa", uncommon: "Tidak Biasa", rare: "Langka", epic: "Epik", legendary: "Legendaris", mythic: "Mitos" };
   function hargaJual(id) {
@@ -2645,7 +2648,21 @@
           showFloat(combat.px, combat.py, (r.crit ? "CRITICAL " : "") + "-" + dmg, r.crit ? "crit" : "");
           AudioMan.sfx("hit");
           if (s && s.hp <= 0) { endCombat(false); return; }
-          $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (combat.parmor > 0 ? " (armor menahan " + (raw - dmg) + ")" : "") + (r.crit ? " — CRITICAL!" : "") + ". Giliranmu lagi.";
+          var counterText = "";
+          var chestItem = (s && s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
+          if (chestItem && chestItem.counter) {
+            var counterDmg = Math.max(1, Math.round(raw * chestItem.counter));
+            combat.ehp = Math.max(0, combat.ehp - counterDmg);
+            combat.flashCell = { x: combat.ex, y: combat.ey };
+            showFloat(combat.ex, combat.ey, "Sihir Hijau -" + counterDmg, "radiasi");
+            counterText = " Zirah Radiasi membalas dengan sihir hijau " + counterDmg + " damage.";
+            if (combat.ehp <= 0) {
+              $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + "." + counterText;
+              endCombat(true);
+              return;
+            }
+          }
+          $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (combat.parmor > 0 ? " (armor menahan " + (raw - dmg) + ")" : "") + (r.crit ? " — CRITICAL!" : "") + "." + counterText + " Giliranmu lagi.";
         }
       } else {
         $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
@@ -2792,6 +2809,7 @@
 
   /* ============ FASE 6: DASHBOARD ============ */
   var DASH_SLIDES = [
+    { id: "radiasi", title: "Zirah Radiasi", sub: "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.", bg: "url('images/zirah-radiasi-poster.webp') right 56px center/auto 100% no-repeat, linear-gradient(160deg, #16240f, #0c1408)" },
     { id: "topup", title: "Isi Kredit", sub: "Isi kredit untuk membuka fitur premium seperti pet.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
     { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
     { id: "faksi", title: "Faksi", sub: "Pilih faksimu dan kerjakan misi harian untuk reputasi.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
@@ -2812,6 +2830,12 @@
         sub = "Level " + sp.pass.level + "/100" + (sp.pass.premium ? " — Berbayar aktif." : " — Berbayar 299 kredit.") + (nClaim ? " " + nClaim + " hadiah bisa diklaim." : "");
         btnText = nClaim ? "Klaim" : "Buka";
       }
+    }
+    if (sl.id === "radiasi") {
+      var sd = loadSave();
+      var owned = !!(sd && ((sd.inventory && sd.inventory.zirah_radiasi > 0) || (sd.equipment && sd.equipment.chest === "zirah_radiasi")));
+      sub = owned ? "Sudah kamu miliki. Pasang dari Tas untuk mengaktifkan aura hijau dan serangan baliknya." : "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.";
+      btnText = owned ? "Dimiliki" : "Beli 1.999 Kredit";
     }
     if (sl.id === "daily") {
       var s = loadSave();
@@ -3102,6 +3126,26 @@
     }
   }
 
+  var RADIASI_PRICE = 1999;
+  function buyZirahRadiasi() {
+    var s = loadSave(); if (!s) { return; }
+    if ((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi")) {
+      $("dashSlideSub").textContent = "Zirah Radiasi sudah kamu miliki. Pasang dari Tas.";
+      return;
+    }
+    if ((s.kredit || 0) < RADIASI_PRICE) {
+      $("dashSlideSub").textContent = "Kredit tidak cukup. Zirah Radiasi 1.999 kredit, saldomu " + (s.kredit || 0) + " kredit.";
+      return;
+    }
+    s.kredit -= RADIASI_PRICE;
+    if (!s.inventory) { s.inventory = {}; }
+    s.inventory.zirah_radiasi = (s.inventory.zirah_radiasi || 0) + 1;
+    saveGame(s);
+    refreshHud();
+    renderBeranda();
+    showDashSlide(dashSlideIdx);
+    $("dashSlideSub").textContent = "Zirah Radiasi terbeli 1.999 kredit dan masuk Tas. Pasang di slot Badan untuk mengaktifkan aura hijau.";
+  }
   function dashSlideAction() {
     var sl = DASH_SLIDES[dashSlideIdx];
     if (sl.id === "daily") { openDaily(); return; }
@@ -3109,6 +3153,7 @@
     if (sl.id === "faksi") { if (loadSave()) { openFaksi(); } return; }
     if (sl.id === "topup") { if (loadSave()) { openIsiKredit(); } return; }
     if (sl.id === "pass") { if (loadSave()) { openPass(); } return; }
+    if (sl.id === "radiasi") { buyZirahRadiasi(); return; }
     $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
   }
   function renderBeranda() {

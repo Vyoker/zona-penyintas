@@ -1215,3 +1215,17 @@ html, body { overscroll-behavior: none; }
 .kendaraan-img { width: 100%; max-height: 240px; object-fit: contain; background: #000; border: 2px solid #14100a; }
 #kendaraanBody p { font-size: 13px; line-height: 1.5; margin: 6px 0; }
 #kendaraanBody .settings-btn { width: 100%; margin-top: 6px; }
+
+/* v0.2.43 Zirah Radiasi: aura hijau smooth di marker POI saat terpasang */
+#playerMarker .aura-particle{display:none}
+#playerMarker.radiasi-aura::before{content:"";position:absolute;left:50%;top:52%;width:64px;height:76px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(90,255,140,.42) 0%,rgba(60,220,110,.20) 45%,rgba(40,180,90,0) 72%);animation:radiasiAuraPulse 2.6s ease-in-out infinite;pointer-events:none;z-index:-1}
+#playerMarker.radiasi-aura::after{content:"";position:absolute;left:50%;bottom:-3px;width:42px;height:12px;transform:translateX(-50%);border-radius:50%;border:2px solid rgba(120,255,150,.85);box-shadow:0 0 12px 3px rgba(80,255,130,.55),inset 0 0 8px rgba(80,255,130,.45);animation:radiasiFeetPulse 2.6s ease-in-out infinite;pointer-events:none}
+#playerMarker.radiasi-aura img{filter:drop-shadow(0 0 7px rgba(80,255,130,.75)) drop-shadow(0 6px 5px rgba(0,0,0,.65))}
+#playerMarker.radiasi-aura .aura-particle{display:block;position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:#8dffab;box-shadow:0 0 7px 2px rgba(90,255,140,.8);opacity:0;pointer-events:none;animation:radiasiParticle 3.2s ease-in-out infinite}
+#playerMarker.radiasi-aura .aura-particle.p1{left:26%}
+#playerMarker.radiasi-aura .aura-particle.p2{left:52%;animation-delay:1.05s}
+#playerMarker.radiasi-aura .aura-particle.p3{left:74%;animation-delay:2.1s}
+@keyframes radiasiAuraPulse{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(.92)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+@keyframes radiasiFeetPulse{0%,100%{opacity:.6;transform:translateX(-50%) scale(.9)}50%{opacity:1;transform:translateX(-50%) scale(1.12)}}
+@keyframes radiasiParticle{0%{transform:translateY(0) scale(.7);opacity:0}25%{opacity:.95}100%{transform:translateY(-52px) scale(1.15);opacity:0}}
+.dmgFloat.radiasi{color:#7dff9e;text-shadow:0 0 9px rgba(60,255,120,.95),0 2px 3px rgba(0,0,0,.85)}
