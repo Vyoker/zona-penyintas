@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +100,37 @@ private val PlateBorder = Color(0xFF6B5636)
 private val AccentOrange = Color(0xFFFF8C2E)
 
 @Composable
+private fun rememberAssetBitmap(path: String): androidx.compose.ui.graphics.ImageBitmap? {
+    val context = LocalContext.current
+    return remember(path) {
+        try {
+            context.assets.open(path).use {
+                BitmapFactory.decodeStream(it)?.asImageBitmap()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+/** Latar frame gambar plat tombol (btn-plate / btn-plate-accent). */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PlateBackground(accent: Boolean) {
+    val bitmap = rememberAssetBitmap(
+        if (accent) "www/images/ui/btn-plate-accent.webp"
+        else "www/images/ui/btn-plate.webp"
+    )
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.matchParentSize()
+        )
+    }
+}
+
+@Composable
 private fun AssetIcon(name: String, sizeDp: Int) {
     val context = LocalContext.current
     val bitmap = remember(name) {
@@ -119,14 +151,12 @@ private fun AssetIcon(name: String, sizeDp: Int) {
 
 @Composable
 private fun StatChip(icon: String?, text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(PlateDark)
-            .border(1.dp, PlateBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 3.dp)
-    ) {
+    Box {
+        PlateBackground(accent = false)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
         if (icon != null) {
             AssetIcon(icon, 15)
             Spacer(modifier = Modifier.width(4.dp))
@@ -137,7 +167,8 @@ private fun StatChip(icon: String?, text: String) {
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
-        )
+            )
+        }
     }
 }
 
@@ -149,27 +180,23 @@ private fun FloatButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Box(modifier = modifier.width(52.dp)) {
+    Box(modifier = modifier.width(56.dp)) {
+        PlateBackground(accent = false)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xE63A2C1A), Color(0xE6241A10))
-                    )
-                )
-                .border(1.dp, PlateBorder, RoundedCornerShape(8.dp))
                 .clickable { onClick() }
-                .padding(vertical = 2.dp)
+                .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
-            AssetIcon(icon, 16)
+            AssetIcon(icon, 14)
             Text(
                 text = label,
                 color = Cream,
-                fontSize = 8.sp,
+                fontSize = 7.5.sp,
+                lineHeight = 9.sp,
+                maxLines = 1,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
             )
@@ -204,28 +231,30 @@ private fun NavItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
         modifier = modifier
             .fillMaxHeight()
             .padding(3.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (active) Brush.verticalGradient(listOf(Color(0xFFFFB054), Color(0xFFD97A1E)))
-                else Brush.verticalGradient(listOf(Color(0xFF3A2C1A), Color(0xFF241A10)))
-            )
-            .border(1.dp, PlateBorder, RoundedCornerShape(8.dp))
-            .clickable { onClick() }
     ) {
-        AssetIcon(icon, 20)
-        Text(
-            text = label,
-            color = if (active) Color(0xFF14100A) else Cream,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
-        )
+        PlateBackground(accent = active)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { onClick() }
+        ) {
+            AssetIcon(icon, 20)
+            Text(
+                text = label,
+                color = if (active) Color(0xFF14100A) else Cream,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
     }
 }
 
