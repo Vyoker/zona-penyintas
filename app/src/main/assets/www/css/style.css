@@ -1339,3 +1339,18 @@ html, body { overscroll-behavior: none; }
 .trade-qty { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .trade-qty button { width: 34px; height: 30px; font-size: 16px; }
 #playerCardTrade { margin-top: 8px; padding: 6px 14px; font-weight: bold; }
+
+/* v0.2.53 overlay UI Kotlin: HUD/tombol/globe/nav peta digambar Compose native.
+   Elemen HTML lama disembunyikan (tetap di DOM untuk tutorial + aksi),
+   tutorial menampilkan lagi versi HTML-nya. */
+body.native-overlay #map { padding-bottom: 58px; }
+body.native-overlay #map .float-stats,
+body.native-overlay #map .float-money,
+body.native-overlay #map .float-left,
+body.native-overlay #map .float-right,
+body.native-overlay #map > .bottomnav { display: none; }
+body.native-overlay.tut-on #map .float-stats,
+body.native-overlay.tut-on #map .float-money,
+body.native-overlay.tut-on #map .float-left,
+body.native-overlay.tut-on #map .float-right,
+body.native-overlay.tut-on #map > .bottomnav { display: flex; }

@@ -609,6 +609,7 @@
     $("bagCount").textContent = invCount(s) + " barang";
     $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
     if (typeof updateRideButton === "function") { updateRideButton(s); }
+    if (typeof publishOverlayState === "function") { publishOverlayState(); }
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
      mockup-nya; kalau tidak ada, pakai karakter default (paperdoll). */
@@ -3185,6 +3186,60 @@
       pb.classList.toggle("hidden", !n);
     }
   }
+
+  /* ===== v0.2.53 overlay UI Kotlin (Compose) =====
+     HUD, 7 tombol pinggir, globe+chip online, navigasi bawah peta digambar
+     native. JS mengirim state, Kotlin mengirim aksi balik ke tombol lama. */
+  var overlayLastJson = "";
+  function overlayPanelOpen() {
+    var ids = ["daily","pass","faksi","topup","misi","settings","modal","chatPanel","tradePanel","radiasiPopup","playerCard","travelPanel","kendaraan","tempa","kerajinan","toko","mall","combat"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = $(ids[i]);
+      if (el && !el.classList.contains("hidden")) { return true; }
+    }
+    return false;
+  }
+  function publishOverlayState() {
+    if (!window.ZpOverlay) { return; }
+    document.body.classList.add("native-overlay");
+    var tut = $("tutorial");
+    var tutOn = !!(tut && !tut.classList.contains("hidden"));
+    document.body.classList.toggle("tut-on", tutOn);
+    var s = loadSave();
+    var mapVisible = !$("map").classList.contains("hidden");
+    var chip = $("chipOnline");
+    var rb = $("floatRadiasiBadge"), pb = $("floatPassBadge");
+    var state = {
+      visible: !!(mapVisible && s && !tutOn && !overlayPanelOpen()),
+      level: s ? s.level : 1,
+      hp: s ? s.hp : 0, hunger: s ? s.hunger : 0,
+      thirst: s ? s.thirst : 0, energy: s ? s.energy : 0,
+      rupiah: s ? s.rupiah : 0, kredit: s ? (s.kredit || 0) : 0,
+      fuel: s ? s.fuel : 0,
+      clock: $("hudClock") ? $("hudClock").textContent : "",
+      radiation: s ? s.radiation : 0,
+      online: (chip && !chip.classList.contains("hidden") && $("valOnline")) ? $("valOnline").textContent : "",
+      radiasiBadge: (rb && !rb.classList.contains("hidden")) ? rb.textContent : "",
+      passBadge: (pb && !pb.classList.contains("hidden")) ? pb.textContent : ""
+    };
+    var json = JSON.stringify(state);
+    if (json !== overlayLastJson) {
+      overlayLastJson = json;
+      try { window.ZpOverlay.state(json); } catch (e) {}
+    }
+  }
+  window.__zpAction = function (name) {
+    var map = {
+      radiasi: "floatRadiasi", pass: "floatPass", faksi: "floatFaksi",
+      kredit: "floatTopup", hadiah: "floatDaily", misi: "floatMisi",
+      istirahat: "btnRest", globe: "btnGlobe"
+    };
+    if (map[name]) { var el = $(map[name]); if (el) { el.click(); } return; }
+    if (name.indexOf("nav:") === 0) {
+      var nav = document.querySelector('#map [data-nav="' + name.slice(4) + '"]');
+      if (nav) { nav.click(); }
+    }
+  };
   function refreshRadiasiPopup() {
     var s = loadSave(); if (!s) { return; }
     var owned = !!((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi"));
@@ -3693,6 +3748,8 @@
     }).join("");
   }
   function bind() {
+    publishOverlayState();
+    setInterval(publishOverlayState, 400);
     $("btnContinue").addEventListener("click", function () { if (loadSave()) { openMap(); } });
     $("btnNew").addEventListener("click", newGame);
     $("prologNext").addEventListener("click", function () { prologAdvance(true); });

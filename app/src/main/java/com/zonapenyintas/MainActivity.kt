@@ -12,10 +12,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AppCompatActivity
+import android.widget.FrameLayout
+import androidx.compose.ui.platform.ComposeView
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private val overlayHolder = OverlayHolder()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,7 +31,30 @@ class MainActivity : AppCompatActivity() {
         webView.isHorizontalScrollBarEnabled = false
         webView.isLongClickable = false
         webView.setOnLongClickListener { true }
-        setContentView(webView)
+        val root = FrameLayout(this)
+        root.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        val overlayView = ComposeView(this)
+        overlayView.setContent {
+            MapOverlay(overlayHolder.state) { action ->
+                webView.evaluateJavascript(
+                    "window.__zpAction && window.__zpAction('$action')", null
+                )
+            }
+        }
+        root.addView(
+            overlayView,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(root)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val controller = WindowInsetsControllerCompat(window, webView)
         controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -44,6 +70,12 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(PresenceBridge(webView), "ZpNative")
+        webView.addJavascriptInterface(
+            OverlayBridge { newState ->
+                runOnUiThread { overlayHolder.state = newState }
+            },
+            "ZpOverlay"
+        )
         webView.loadUrl("file:///android_asset/www/index.html")
     }
 
