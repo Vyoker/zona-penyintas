@@ -35,8 +35,45 @@
     lelah: { name: "Lelah", jam: 2, desc: "Efek samping minuman energi: energi boros 50%", debuff: true },
     kenyang: { name: "Kenyang", jam: 5, desc: "Lapar turun 50% lebih lambat" },
     pemulihan: { name: "Pemulihan", jam: 4, desc: "HP pulih perlahan tiap jam" },
-    kebal_racun: { name: "Kebal Racun", jam: 6, desc: "Radiasi yang masuk berkurang 50%" }
+    kebal_racun: { name: "Kebal Racun", jam: 6, desc: "Radiasi yang masuk berkurang 50%" },
+    tarptent: { name: "Istirahat Tarptent", jam: 1, desc: "+10 HP, lapar, haus, dan energi" }
   };
+  /* v0.2.42 kendaraan: sepeda gunung + upgrade modifikasi.
+     Spesifikasi Alfi: 20 km/jam +25 kg; modifikasi 15 km/jam
+     +50 kg + buff istirahat tarptent. Berat item setengah dari
+     rancangan awal atas perintah Alfi. */
+  var VEHICLE_DEFS = {
+    sepeda: { name: "Sepeda Gunung Survival", img: "images/kendaraan/sepeda-gunung.webp", speed: 20, kapasitas: 25, lapar: 2, haus: 2.5, energi: 2, encounter: 0.5, aus: 0.5 },
+    sepeda_modif: { name: "Sepeda Gunung Modifikasi", img: "images/kendaraan/sepeda-modifikasi.webp", speed: 15, kapasitas: 50, lapar: 2.5, haus: 3, energi: 2.5, encounter: 0.5, aus: 0.5 }
+  };
+  var KIT_UPGRADE = ["kit_keranjang_depan", "kit_keranjang_belakang", "tarptent_ekspedisi"];
+  function ensureVehicle(s) {
+    if (s.vehicle && !VEHICLE_DEFS[s.vehicle.id]) { s.vehicle = null; }
+    if (s.vehicle) {
+      if (typeof s.vehicle.kondisi !== "number") { s.vehicle.kondisi = 100; }
+      if (!s.vehicle.poi) { s.vehicle.poi = s.poi; }
+    }
+    return s.vehicle || null;
+  }
+  function itemWeight(id) {
+    var it = ITEMS[id]; if (!it) { return 0.5; }
+    if (id.indexOf("ammo_") === 0) { return 0.1; }
+    if (it.type === "consumable") { return 0.25; }
+    if (it.type === "weapon") { return 1.5; }
+    if (it.type === "armor") { return 2; }
+    return 0.5;
+  }
+  function bagWeight(s) {
+    var total = 0;
+    for (var k in s.inventory) { total += itemWeight(k) * s.inventory[k]; }
+    return Math.round(total * 100) / 100;
+  }
+  function bagCapacity(s) {
+    var v = ensureVehicle(s);
+    var bonus = (v && v.poi === s.poi) ? VEHICLE_DEFS[v.id].kapasitas : 0;
+    return 30 + bonus;
+  }
+  function fmtKg(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
   function gameMinutes(s) { return ((s.day - 1) * 24 + s.hour) * 60 + s.minute; }
   function ensureSkills(s) {
     if (!s.skills || typeof s.skills !== "object") { s.skills = {}; }
@@ -76,9 +113,9 @@
     ensureSkills(s);
     return !!(s.buffs[id] && s.buffs[id] > gameMinutes(s));
   }
-  function beriBuff(s, id) {
+  function beriBuff(s, id, menit) {
     ensureSkills(s);
-    s.buffs[id] = gameMinutes(s) + BUFF_DEFS[id].jam * 60;
+    s.buffs[id] = gameMinutes(s) + (menit || BUFF_DEFS[id].jam * 60);
   }
   function kondisiList(s) {
     ensureSkills(s);
@@ -138,6 +175,9 @@
   var ITEMS = {
     machete_01: { name: "Parang Tua", icon: "machete.webp", type: "weapon", effect: {"damage": 15}, desc: "Parang berkarat tapi masih tajam. Senjata andalan di hutan Kalimantan." },
     rusty_knife_01: { name: "Pisau Dapur Berkarat", icon: "rusty_knife.webp", type: "weapon", effect: {"damage": 8}, desc: "Pisau dapur biasa yang sudah berkarat. Lebih baik daripada tangan kosong." },
+    kit_keranjang_depan: { name: "Kit Keranjang Depan", icon: "kit-keranjang-depan.webp", type: "material", effect: {}, desc: "Keranjang besi untuk setang sepeda. Bahan upgrade modifikasi, hanya dijual di Mall." },
+    kit_keranjang_belakang: { name: "Kit Keranjang Belakang", icon: "kit-keranjang-belakang.webp", type: "material", effect: {}, desc: "Keranjang besi rak belakang sepeda. Bahan upgrade modifikasi, hanya dijual di Mall." },
+    tarptent_ekspedisi: { name: "Tarptent Ekspedisi", icon: "tarptent-ekspedisi.webp", type: "material", effect: {}, desc: "Terpal tenda ekspedisi lengkap tiang dan pasak. Bahan upgrade modifikasi, hanya dijual di Mall." },
     canned_food_01: { name: "Makanan Kaleng", icon: "canned_food.webp", type: "consumable", effect: {"hunger": 25}, desc: "Kaleng tua tanpa label, tapi masih layak dimakan." },
     water_bottle_01: { name: "Botol Air Bersih", icon: "water_bottle.webp", type: "consumable", effect: {"thirst": 30}, desc: "Air hasil saringan dari stasiun pemurnian Surabaya Stronghold." },
     energy_drink_01: { name: "Minuman Energi", icon: "energy_drink.webp", type: "consumable", effect: {"energy": 20}, desc: "Minuman berenergi langka, hasil temuan dari reruntuhan minimarket lama." },
@@ -566,7 +606,8 @@
     $("charXpText").textContent = "Pengalaman: " + (s.xp || 0) + "/" + (s.xpToNext || 100);
     $("charStats").innerHTML = "HP: <b>" + s.hp + "</b> — Lapar: <b>" + s.hunger + "</b> — Haus: <b>" + s.thirst + "</b> — Energi: <b>" + s.energy + "</b><br>Radiasi: <b>" + s.radiation + "</b> — Bensin: <b>" + s.fuel + " L</b><br>Rupiah: <b>Rp" + s.rupiah + "</b> — " + fmtClock(s);
     $("bagCount").textContent = invCount(s) + " barang";
-    $("bagWeight").textContent = "Tas: " + invCount(s) + " barang";
+    $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
+    if (typeof updateRideButton === "function") { updateRideButton(s); }
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
      mockup-nya; kalau tidak ada, pakai karakter default (paperdoll). */
@@ -912,7 +953,14 @@
     slot("slotLegs", "KAKI", s.equipment && s.equipment.legs, "Kosong");
     slot("slotOffhand", "TANGAN", s.equipment && s.equipment.offhand, "Kosong");
     slot("slotAccessory", "AKSESORIS", s.equipment && s.equipment.accessory, "Kosong");
-    slot("slotVehicle", "KENDARAAN", s.equipment && s.equipment.vehicle, "Kosong");
+    slot("slotVehicle", "KENDARAAN", null, "Kosong");
+    var vehSlot = ensureVehicle(s);
+    if (vehSlot) {
+      var vDef = VEHICLE_DEFS[vehSlot.id];
+      var vBox = $("slotVehicle");
+      vBox.className = "equip-slot";
+      vBox.innerHTML = '<img src="' + vDef.img + '" alt="' + vDef.name + '"><div><div class="slot-label">KENDARAAN</div><div class="slot-name">' + vDef.name + '</div><div class="slot-sub">Kondisi ' + Math.round(vehSlot.kondisi) + ' — parkir di ' + poiById(vehSlot.poi).name + '</div></div>';
+    }
     if ($("slotWeapon2")) { slot("slotWeapon2", "SENJATA CADANGAN", s.equipment && s.equipment.weapon2, "Kosong"); }
     var petBox = $("slotPet");
     var apSlot = activePet(s);
@@ -962,6 +1010,7 @@
       $("travelMeta").textContent = "";
       $("btnWalk").disabled = true;
       $("btnEnter").disabled = false;
+      updateRideButton(s);
     } else {
       var d = distKm(cur, p);
       var mins = Math.round(d / 4 * 60);
@@ -969,6 +1018,7 @@
       $("travelDesc").textContent = p.desc;
       $("travelMeta").textContent = d + " km — " + mins + " mnt — Lapar -" + Math.round(d * 4) + " Haus -" + Math.round(d * 5) + " Energi -" + Math.round(d * 6);
       $("btnWalk").disabled = s.energy < 10;
+      updateRideButton(s);
       $("btnEnter").disabled = true;
       if (s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); }
     }
@@ -1464,25 +1514,45 @@
     }
   }
   function newGame() { openProlog(); }
-  function walkTo() {
+  function updateRideButton(s) {
+    var btn = $("btnRide"), camp = $("btnTarptent");
+    if (!btn) { return; }
+    var v = s ? ensureVehicle(s) : null;
+    var here = v && v.poi === s.poi;
+    btn.classList.toggle("hidden", !here);
+    if (here) {
+      btn.textContent = "Berkendara (" + VEHICLE_DEFS[v.id].speed + " km/jam)";
+      btn.disabled = !selectedPoi || selectedPoi.id === s.poi || v.kondisi <= 0;
+    }
+    if (camp) { camp.classList.toggle("hidden", !(here && v.id === "sepeda_modif")); }
+  }
+  function walkTo() { travelTo(false); }
+  function rideTo() { travelTo(true); }
+  function travelTo(berkendara) {
     if (isWalking || !selectedPoi) { return; }
     var s = loadSave(); if (!s) { return; }
     var from = poiById(s.poi), to = selectedPoi;
     if (to.id === s.poi) { return; }
-    if (s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); return; }
+    var veh = berkendara ? ensureVehicle(s) : null;
+    if (berkendara && (!veh || veh.poi !== s.poi)) { log("Kendaraan tidak ada di lokasi ini."); return; }
+    if (berkendara && veh.kondisi <= 0) { log("Kendaraan rusak total. Perbaiki di Markas dulu."); return; }
+    if (!berkendara && s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); return; }
     var d = distKm(from, to);
     var nm = nightMult(s);
+    var vDef = veh ? VEHICLE_DEFS[veh.id] : null;
     ensureSkills(s);
     var hemat = Math.min(80, skillBonus(s, "bertahan")) / 100;
     var laparMult = (1 - hemat) * (1 - subPct(s, "perut_besi") / 100) * (buffAktif(s, "kenyang") ? 0.5 : 1);
     var energiMult = (1 - hemat) * (1 - subPct(s, "langkah_ringan") / 100) * (buffAktif(s, "terjaga") ? 0.5 : 1) * (buffAktif(s, "lelah") ? 1.5 : 1);
-    var totalHunger = Math.round(d * 4 * nm * laparMult), totalThirst = Math.round(d * 5 * nm * (1 - hemat)), totalEnergy = Math.round(d * 6 * nm * energiMult);
-    var duration = Math.max(1500, d * 2000);
+    var totalHunger = Math.round(d * (vDef ? vDef.lapar : 4) * nm * laparMult);
+    var totalThirst = Math.round(d * (vDef ? vDef.haus : 5) * nm * (1 - hemat));
+    var totalEnergy = Math.round(d * (vDef ? vDef.energi : 6) * nm * energiMult);
+    var duration = Math.max(1200, d * (berkendara ? 700 : 2000));
     var start = Date.now();
     isWalking = true;
     $("btnWalk").disabled = true; $("btnEnter").disabled = true;
     $("walkOverlay").classList.remove("hidden");
-    log("Berjalan ke " + to.name + " — " + d + " km." + (isNight(s) ? " Malam hari: konsumsi 1,5x, encounter lebih sering." : ""));
+    log((berkendara ? "Berkendara " + vDef.name + " ke " : "Berjalan ke ") + to.name + " — " + d + " km." + (isNight(s) ? " Malam hari: konsumsi 1,5x, encounter lebih sering." : ""));
     var timer = setInterval(function () {
       var prog = Math.min(1, (Date.now() - start) / duration);
       var nx = from.x + (to.x - from.x) * prog;
@@ -1498,7 +1568,15 @@
         s.energy = clamp(s.energy - totalEnergy);
         if (s.hunger === 0 || s.thirst === 0) { s.hp = clamp(s.hp - 10); }
         if (s.radiation >= 90) { s.hp = Math.max(1, s.hp - 1); }
-        addMinutes(s, Math.round(d / 4 * 60));
+        var mogok = false;
+        if (veh) {
+          veh.kondisi = Math.max(0, veh.kondisi - d * vDef.aus);
+          if (veh.kondisi < 30 && Math.random() * 100 < (30 - veh.kondisi)) {
+            mogok = true; veh.kondisi = 0;
+          }
+          veh.poi = to.id;
+        }
+        addMinutes(s, Math.round(d / (vDef ? vDef.speed : 4) * 60) + (mogok ? 30 : 0));
         gainXp(s, 5);
         s.poi = to.id; s.location = to.name;
         saveGame(s);
@@ -1510,8 +1588,8 @@
         $("travelDesc").textContent = to.desc;
         $("travelMeta").textContent = "";
         $("btnEnter").disabled = false;
-        log("Tiba di " + to.name + ". Lapar " + s.hunger + ", Haus " + s.thirst + ", Energi " + s.energy + "." + (s.radiation >= 90 ? " Radiasi merah menggerogoti tubuhmu, HP -1." : ""));
-        if (Math.random() < encounterChance(s)) {
+        log("Tiba di " + to.name + ". Lapar " + s.hunger + ", Haus " + s.thirst + ", Energi " + s.energy + "." + (mogok ? " Kendaraan mogok di jalan, kondisi 0, perbaiki di Markas." : "") + (s.radiation >= 90 ? " Radiasi merah menggerogoti tubuhmu, HP -1." : ""));
+        if (Math.random() < encounterChance(s) * (vDef ? vDef.encounter : 1)) {
           setTimeout(function () { openCombat("map"); }, 600);
         }
       }
@@ -1661,6 +1739,11 @@
   }
   function takeAll() {
     var s = loadSave(); if (!s || pendingLoot.length === 0) { return; }
+    var tambahKg = pendingLoot.reduce(function (a, l) { return a + itemWeight(l.id) * l.qty; }, 0);
+    if (bagWeight(s) + tambahKg > bagCapacity(s)) {
+      $("lootLog").textContent = "Tas penuh: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg. Jual, simpan di Markas, atau pakai kendaraan berkapasitas besar dulu.";
+      return;
+    }
     for (var i = 0; i < pendingLoot.length; i++) {
       var id = pendingLoot[i].id;
       if (!s.inventory[id]) { s.inventory[id] = 0; }
@@ -1876,6 +1959,10 @@
       TOKO_KATALOG.forEach(function (k) {
         baris(k.id, "Rp" + k.harga.toLocaleString("id-ID") + " per barang • punya x" + (s.inventory[k.id] || 0), k.harga, 99, "Beli", function (qty, total) {
           var s2 = loadSave(); if (!s2 || s2.rupiah < total) { return; }
+          if (bagWeight(s2) + itemWeight(k.id) * qty > bagCapacity(s2)) {
+            $("tokoMsg").textContent = "Tas penuh: " + fmtKg(bagWeight(s2)) + "/" + bagCapacity(s2) + " kg.";
+            return;
+          }
           s2.rupiah -= total;
           s2.inventory[k.id] = (s2.inventory[k.id] || 0) + qty;
           saveGame(s2); refreshHud();
@@ -1917,6 +2004,11 @@
     { id: "factory_rifle", harga: 150 },
     { id: "factory_sniper", harga: 200 }
   ];
+  var MALL_KIT = [
+    { id: "kit_keranjang_depan", harga: 25 },
+    { id: "kit_keranjang_belakang", harga: 25 },
+    { id: "tarptent_ekspedisi", harga: 50 }
+  ];
   function renderMall() {
     var s = loadSave(); if (!s) { return; }
     $("mallSaldo").textContent = "Kredit: " + s.kredit.toLocaleString("id-ID");
@@ -1935,6 +2027,10 @@
       row.querySelector(".toko-aksi").addEventListener("click", function () {
         var s2 = loadSave(); if (!s2 || s2.kredit < k.harga) { return; }
         if ((s2.inventory[k.id] || 0) > 0) { return; }
+        if (bagWeight(s2) + itemWeight(k.id) > bagCapacity(s2)) {
+          $("mallMsg").textContent = "Tas penuh: " + fmtKg(bagWeight(s2)) + "/" + bagCapacity(s2) + " kg.";
+          return;
+        }
         s2.kredit -= k.harga;
         s2.inventory[k.id] = (s2.inventory[k.id] || 0) + 1;
         saveGame(s2); refreshHud();
@@ -1943,6 +2039,111 @@
       });
       list.appendChild(row);
     });
+    MALL_KIT.forEach(function (k) {
+      var dimiliki = (s.inventory[k.id] || 0) > 0;
+      var cukup = s.kredit >= k.harga;
+      var row = document.createElement("div"); row.className = "toko-row";
+      row.innerHTML = '<img src="images/items/' + ITEMS[k.id].icon + '" alt="">' +
+        '<div class="toko-meta"><b>' + ITEMS[k.id].name + '</b><span>Bahan upgrade Sepeda Gunung Modifikasi</span></div>' +
+        '<button type="button" class="toko-aksi"' + ((dimiliki || !cukup) ? " disabled" : "") + ">" +
+        (dimiliki ? "Dimiliki" : "Beli " + k.harga + " kredit") + "</button>";
+      row.querySelector(".toko-aksi").addEventListener("click", function () {
+        var s2 = loadSave(); if (!s2 || s2.kredit < k.harga || (s2.inventory[k.id] || 0) > 0) { return; }
+        s2.kredit -= k.harga;
+        s2.inventory[k.id] = (s2.inventory[k.id] || 0) + 1;
+        saveGame(s2); refreshHud();
+        $("mallMsg").textContent = "Membeli " + ITEMS[k.id].name + " seharga " + k.harga + " kredit. Pasang lewat panel Kendaraan di Markas.";
+        renderMall();
+      });
+      list.appendChild(row);
+    });
+  }
+  /* Panel Kendaraan di Markas: rakit sepeda, upgrade modifikasi,
+     perbaikan kondisi. Motor dan mobil menyusul fase berikutnya. */
+  function renderKendaraan() {
+    var s = loadSave(); if (!s) { return; }
+    var v = ensureVehicle(s);
+    var box = $("kendaraanBody");
+    var html = "";
+    if (!v) {
+      html += '<img class="kendaraan-img" src="images/kendaraan/sepeda-gunung.webp" alt="Sepeda Gunung Survival">' +
+        '<p><b>Sepeda Gunung Survival</b> — 20 km/jam, tanpa bensin, kapasitas tas +25 kg.</p>' +
+        '<p>Rakit: Besi Rongsokan ' + (s.inventory.scrap_metal || 0) + '/10, Suku Cadang ' + (s.inventory.spare_parts || 0) + '/5, Kayu ' + (s.inventory.wood_plank || 0) + '/5.</p>' +
+        '<button type="button" id="btnRakitSepeda" class="settings-btn">Rakit Sepeda Gunung</button>';
+    } else {
+      var def = VEHICLE_DEFS[v.id];
+      html += '<img class="kendaraan-img" src="' + def.img + '" alt="' + def.name + '">' +
+        '<p><b>' + def.name + '</b> — ' + def.speed + ' km/jam, tanpa bensin, kapasitas tas +' + def.kapasitas + ' kg.</p>' +
+        '<p>Kondisi ' + Math.round(v.kondisi) + '/100 — parkir di ' + poiById(v.poi).name + (v.poi === s.poi ? " (di sini)" : "") + '.</p>';
+      if (v.kondisi < 100) {
+        html += '<button type="button" id="btnPerbaikiKendaraan" class="settings-btn">Perbaiki +20 kondisi (1 Suku Cadang, punya ' + (s.inventory.spare_parts || 0) + ')</button>';
+      }
+      if (v.id === "sepeda") {
+        html += '<p>Upgrade Modifikasi: 15 km/jam, kapasitas tas +50 kg, tarptent untuk berkemah dan buff istirahat +10 semua status.</p><p>' +
+          KIT_UPGRADE.map(function (id) {
+            return ITEMS[id].name + ": " + ((s.inventory[id] || 0) > 0 ? "ada" : "belum, beli di Mall");
+          }).join("<br>") + '</p>' +
+          '<button type="button" id="btnUpgradeSepeda" class="settings-btn">Pasang Upgrade Modifikasi</button>';
+      }
+    }
+    box.innerHTML = html;
+    var bRakit = $("btnRakitSepeda");
+    if (bRakit) { bRakit.addEventListener("click", function () {
+      var s2 = loadSave(); if (!s2 || ensureVehicle(s2)) { return; }
+      if ((s2.inventory.scrap_metal || 0) < 10 || (s2.inventory.spare_parts || 0) < 5 || (s2.inventory.wood_plank || 0) < 5) {
+        $("kendaraanMsg").textContent = "Bahan kurang. Butuh Besi Rongsokan x10, Suku Cadang x5, Kayu x5.";
+        return;
+      }
+      s2.inventory.scrap_metal -= 10; s2.inventory.spare_parts -= 5; s2.inventory.wood_plank -= 5;
+      ["scrap_metal", "spare_parts", "wood_plank"].forEach(function (id) { if (s2.inventory[id] <= 0) { delete s2.inventory[id]; } });
+      s2.vehicle = { id: "sepeda", poi: s2.poi, kondisi: 100 };
+      gainSkill(s2, "kerajinan", 10);
+      saveGame(s2); refreshHud(); renderKendaraan();
+      $("kendaraanMsg").textContent = "Sepeda Gunung Survival selesai dirakit. Kapasitas tas sekarang " + bagCapacity(s2) + " kg.";
+      AudioMan.sfx("coin");
+    }); }
+    var bUp = $("btnUpgradeSepeda");
+    if (bUp) { bUp.addEventListener("click", function () {
+      var s2 = loadSave(); var v2 = s2 && ensureVehicle(s2);
+      if (!v2 || v2.id !== "sepeda") { return; }
+      if (KIT_UPGRADE.some(function (id) { return !(s2.inventory[id] > 0); })) {
+        $("kendaraanMsg").textContent = "Kit upgrade belum lengkap. Beli Kit Keranjang Depan 25, Kit Keranjang Belakang 25, dan Tarptent Ekspedisi 50 kredit di Mall.";
+        return;
+      }
+      KIT_UPGRADE.forEach(function (id) { s2.inventory[id] -= 1; if (s2.inventory[id] <= 0) { delete s2.inventory[id]; } });
+      v2.id = "sepeda_modif";
+      gainSkill(s2, "kerajinan", 10);
+      saveGame(s2); refreshHud(); renderKendaraan();
+      $("kendaraanMsg").textContent = "Upgrade selesai: Sepeda Gunung Modifikasi, kapasitas tas " + bagCapacity(s2) + " kg, tarptent siap untuk berkemah.";
+      AudioMan.sfx("levelup");
+    }); }
+    var bFix = $("btnPerbaikiKendaraan");
+    if (bFix) { bFix.addEventListener("click", function () {
+      var s2 = loadSave(); var v2 = s2 && ensureVehicle(s2);
+      if (!v2) { return; }
+      if (!(s2.inventory.spare_parts > 0)) { $("kendaraanMsg").textContent = "Suku Cadang habis."; return; }
+      s2.inventory.spare_parts -= 1;
+      if (s2.inventory.spare_parts <= 0) { delete s2.inventory.spare_parts; }
+      v2.kondisi = Math.min(100, v2.kondisi + 20);
+      saveGame(s2); refreshHud(); renderKendaraan();
+      $("kendaraanMsg").textContent = "Kondisi kendaraan sekarang " + Math.round(v2.kondisi) + "/100.";
+    }); }
+  }
+  function berkemahTarptent() {
+    var s = loadSave(); if (!s) { return; }
+    var v = ensureVehicle(s);
+    if (!v || v.id !== "sepeda_modif" || v.poi !== s.poi) { log("Tarptent hanya bisa dipakai bila Sepeda Modifikasi ada di lokasi ini."); return; }
+    s.hp = clamp(s.hp + 40 + 10);
+    s.energy = clamp(s.energy + 60 + 10);
+    s.hunger = clamp(s.hunger + 10);
+    s.thirst = clamp(s.thirst + 10);
+    s.bleeding = false;
+    gainSkill(s, "bertahan", 6);
+    addMinutes(s, 120);
+    beriBuff(s, "tarptent", 10);
+    saveGame(s); refreshHud();
+    log("Berkemah dengan tarptent 2 jam. HP, lapar, haus, energi +10 dari buff istirahat.");
+    if (Math.random() < 0.25) { setTimeout(function () { openCombat("map"); }, 700); }
   }
   function renderKerajinan() {
     var s = loadSave(); if (!s) { return; }
@@ -1975,6 +2176,11 @@
   function rakit(id) {
     var s = loadSave(); if (!s || !bisaRakit(s, id)) { return; }
     var r = RESEP[id];
+    var beratBahan = Object.keys(r.bahan).reduce(function (a, m) { return a + itemWeight(m) * r.bahan[m]; }, 0);
+    if (bagWeight(s) - beratBahan + itemWeight(id) * r.hasil > bagCapacity(s)) {
+      $("kerajinanMsg").textContent = "Tas penuh: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg. Kosongkan tas dulu.";
+      return;
+    }
     Object.keys(r.bahan).forEach(function (m) {
       s.inventory[m] -= r.bahan[m];
       if (s.inventory[m] <= 0) { delete s.inventory[m]; }
@@ -3256,6 +3462,10 @@
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });
     $("btnWalk").addEventListener("click", walkTo);
+    if ($("btnRide")) { $("btnRide").addEventListener("click", rideTo); }
+    if ($("btnTarptent")) { $("btnTarptent").addEventListener("click", berkemahTarptent); }
+    if ($("btnOpenKendaraan")) { $("btnOpenKendaraan").addEventListener("click", function () { $("kendaraanMsg").textContent = ""; $("kendaraan").classList.remove("hidden"); renderKendaraan(); }); }
+    if ($("kendaraanClose")) { $("kendaraanClose").addEventListener("click", function () { $("kendaraan").classList.add("hidden"); }); }
     $("btnEnter").addEventListener("click", openLoot);
     $("btnRest").addEventListener("click", rest);
     document.addEventListener("click", function (e) {

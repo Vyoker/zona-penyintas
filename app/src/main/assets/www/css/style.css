@@ -1207,3 +1207,11 @@ html, body { overscroll-behavior: none; }
 #introVideo::-webkit-media-controls, #introVideo::-webkit-media-controls-enclosure,
 #introVideo::-webkit-media-controls-panel, #introVideo::-webkit-media-controls-play-button,
 #introVideo::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+
+/* v0.2.42 kendaraan */
+#kendaraan { position: fixed; inset: 0; background: rgba(8,6,3,0.72); z-index: 40; display: flex; align-items: center; justify-content: center; }
+#kendaraan.hidden { display: none; }
+.kendaraan-box { width: min(560px, 94vw); max-height: 92dvh; overflow-y: auto; }
+.kendaraan-img { width: 100%; max-height: 240px; object-fit: contain; background: #000; border: 2px solid #14100a; }
+#kendaraanBody p { font-size: 13px; line-height: 1.5; margin: 6px 0; }
+#kendaraanBody .settings-btn { width: 100%; margin-top: 6px; }

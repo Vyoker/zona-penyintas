@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.41 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.42 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -194,6 +194,8 @@
       <div class="travel-meta" id="travelMeta"></div>
       <div class="travel-actions">
         <button id="btnWalk" type="button" disabled>Jalan Kaki</button>
+        <button id="btnRide" type="button" class="hidden">Berkendara</button>
+        <button id="btnTarptent" type="button" class="hidden">Berkemah Tarptent</button>
         <button id="btnEnter" type="button" disabled>Masuk Lokasi</button>
       </div>
     </div>
@@ -311,6 +313,7 @@
           <button id="btnOpenKerajinan" type="button">Kerajinan</button>
           <button id="btnOpenToko" type="button">Toko</button>
           <button id="btnOpenMall" type="button">Mall</button>
+          <button id="btnOpenKendaraan" type="button">Kendaraan</button>
           <p>Rakit senjata, armor, konsumsi, material, senjata api rakitan, dan amunisi dari bahan di tas.</p>
           <p>Naikkan damage senjata dan DEF armor terpasang sampai +10. Biaya Rupiah + Besi Rongsokan, gagal level reset ke +0.</p>
         </div>
@@ -447,6 +450,16 @@
       <p class="tempa-sub">Senjata Pabrikan dibeli memakai kredit. Amunisi tidak dijual di sini — rakit sendiri di Kerajinan.</p>
       <div id="mallList"></div>
       <p id="mallMsg"></p>
+    </div>
+  </div>
+
+  <div id="kendaraan" class="hidden">
+    <div class="tempa-box kendaraan-box">
+      <button id="kendaraanClose" type="button" aria-label="Tutup">×</button>
+      <h3>Kendaraan</h3>
+      <p class="tempa-sub">Kendaraan parkir di lokasi terakhir dipakai. Perbaiki kondisinya sebelum mogok.</p>
+      <div id="kendaraanBody"></div>
+      <p id="kendaraanMsg"></p>
     </div>
   </div>
 
