@@ -3023,6 +3023,13 @@
     { text: "Rp1000 + Ransum + Minuman Energi", rupiah: 1000, items: [["field_ration", 1], ["energy_drink_01", 1]] }
   ];
   function dailyNextDay(s) { return s.daily.day >= 7 ? 1 : s.daily.day + 1; }
+  /* Tanggal lokal perangkat format YYYY-MM-DD, penanda klaim harian.
+     Fungsi ini hilang sejak kalender 7 hari dibuat, sehingga
+     renderDaily() selalu error dan panel Hadiah tidak pernah tampil. */
+  function todayStr() {
+    var d = new Date(), m = d.getMonth() + 1, t = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (t < 10 ? "0" + t : t);
+  }
   function openDaily() {
     var s = loadSave(); if (!s) { return; }
     if (!s.daily) { s.daily = { day: 0, lastClaim: null }; }
