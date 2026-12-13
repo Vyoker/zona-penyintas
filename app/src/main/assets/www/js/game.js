@@ -220,7 +220,7 @@
     whiteghost_purity_necklace: { name: "Kalung Kemurnian", icon: "whiteghost_purity_necklace.webp", type: "armor", slot: "accessory", effect: {"defense": 10}, desc: "Kalung pusaka Hantu Putih, dipercaya menjaga pemakainya tetap murni dari pengaruh buruk dunia luar." },
     pass_mythic_blade: { name: "Pisau Pas Elite", icon: "elite_parang.jpg", type: "weapon", effect: {"damage": 50}, desc: "Senjata puncak Elite Pass, cuma didapat pemain yang menuntaskan jalur premium sampai level maksimal." },
     pass_mythic_armor: { name: "Zirah Pas Elite", icon: "elite_armor.jpg", type: "armor", slot: "chest", effect: {"defense": 50}, desc: "Zirah eksklusif Elite Pass, lambang pemain yang benar-benar menuntaskan seluruh jalur premium." },
-    zirah_radiasi: { name: "Zirah Radiasi", icon: "zirah_radiasi.webp", type: "armor", slot: "chest", effect: {"defense": 100}, mockup: "zirah-radiasi.webp", counter: 0.5, desc: "Zirah rompi besi berjubah hijau dengan aura sihir hijau. DEF 100 dan membalas 50% serangan musuh dengan sihir hijau. Selama terpasang, wujudmu di peta berubah dengan aura hijau berdenyut." },
+    zirah_radiasi: { name: "Zirah Radiasi", icon: "zirah_radiasi.webp", type: "armor", slot: "chest", effect: {"defense": 100}, mockup: "zirah-radiasi.webp", counter: 0.5, desc: "Zirah rompi besi berjubah hijau dengan aura sihir hijau. DEF 100, membalas 50% serangan musuh dengan sihir hijau, dan menahan radiasi: radiasi badan berkurang 1 per menit selama terpasang. Selama terpasang, wujudmu di peta berubah dengan aura hijau berdenyut." },
     stone_axe: { name: "Kapak Batu", icon: "stone_axe.webp", type: "weapon", effect: {"damage": 10}, desc: "Kapak primitif dari batu asah dan gagang kayu. Kasar, tapi cukup untuk membelah kayu dan tengkorak." },
     bone_dagger: { name: "Belati Tulang", icon: "bone_dagger.webp", type: "weapon", effect: {"damage": 18}, desc: "Belati yang diasah dari tulang paha binatang buas. Ringan, senyap, dan mematikan." },
     wolf_fang_blade: { name: "Pisau Taring Serigala", icon: "wolf_fang_blade.webp", type: "weapon", effect: {"damage": 22}, desc: "Taring serigala liar yang dirangkai jadi pisau. Setiap goresannya membawa dendam rimba." },
@@ -498,6 +498,9 @@
         s.hp = Math.max(1, s.hp - darah);
       }
       if (s.radiation >= 90) { s.hp = Math.max(1, s.hp - Math.round(1 * jam)); }
+      if (s.equipment && s.equipment.chest === "zirah_radiasi") {
+        s.radiation = clamp(s.radiation - langkah);
+      }
       Object.keys(s.buffs).forEach(function (id) {
         if (s.buffs[id] <= gameMinutes(s)) {
           delete s.buffs[id];
@@ -3243,7 +3246,7 @@
   function refreshRadiasiPopup() {
     var s = loadSave(); if (!s) { return; }
     var owned = !!((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi"));
-    $("radiasiPopupDesc").textContent = owned ? "Sudah kamu miliki. Pasang dari Tas untuk aura hijau + serangan balik." : "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang. Saldo: " + (s.kredit || 0) + " kredit.";
+    $("radiasiPopupDesc").textContent = owned ? "Sudah kamu miliki. Pasang dari Tas untuk aura hijau + serangan balik." : "DEF 100 + serangan balik sihir hijau 50% + radiasi -1/menit saat terpasang. Aura hijau di peta. Saldo: " + (s.kredit || 0) + " kredit.";
     $("radiasiBuy").textContent = owned ? "Dimiliki" : "Beli 1.999 Kredit";
     $("radiasiBuy").disabled = owned;
   }
