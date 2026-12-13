@@ -190,12 +190,12 @@ private fun FloatButton(
                 .clickable { onClick() }
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
-            AssetIcon(icon, 14)
+            AssetIcon(icon, 16)
             Text(
                 text = label,
                 color = Cream,
-                fontSize = 7.5.sp,
-                lineHeight = 9.sp,
+                fontSize = 8.sp,
+                lineHeight = 10.sp,
                 maxLines = 1,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
@@ -298,7 +298,7 @@ fun MapOverlay(state: OverlayState, onAction: (String) -> Unit) {
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .padding(start = 6.dp, top = 46.dp, bottom = 128.dp)
+                .padding(start = 6.dp, top = 46.dp, bottom = 66.dp)
         ) {
             FloatButton("radiasi", "Radiasi", state.radiasiBadge, Modifier.weight(1f)) { onAction("radiasi") }
             FloatButton("menu", "Pas Zona", state.passBadge, Modifier.weight(1f)) { onAction("pass") }
