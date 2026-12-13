@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.45 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.46 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -172,10 +172,20 @@
       </div>
       <div id="playerCard" class="hidden"><button type="button" id="playerCardClose">Tutup</button><div id="playerCardBody"></div></div>
       <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
+      <div id="chatPanel" class="chat-panel hidden">
+        <div class="chat-head"><b>Chat Global</b><span id="chatStatus">Menghubungkan…</span><button type="button" id="chatClose">Tutup</button></div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" maxlength="200" placeholder="Tulis pesan untuk semua penyintas…" autocomplete="off">
+          <span id="chatCount">200</span>
+          <button type="button" id="chatSend">Kirim</button>
+        </div>
+      </div>
       <div class="float-left">
         <button type="button" id="floatDash" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Beranda</span></button>
         <button type="button" id="floatDaily" class="float-btn"><img class="ui-icon" src="images/icons/hadiah.webp" alt=""><span>Hadiah</span></button>
         <button type="button" id="floatMisi" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Misi</span></button>
+        <button type="button" id="floatChat" class="float-btn chat-float-btn"><span>Chat</span><span id="chatBadge" class="chat-badge hidden">0</span></button>
         <button type="button" id="btnRest" class="float-btn"><img class="ui-icon" src="images/icons/istirahat.webp" alt=""><span>Istirahat</span></button>
       </div>
       <div class="float-right">

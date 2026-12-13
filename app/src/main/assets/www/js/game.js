@@ -683,6 +683,7 @@
         renderPresence();
       } catch (e) {}
     };
+    window.__zpChat = onChatPayload;
     presencePublish();
     setInterval(presencePublish, 20000);
   }
@@ -737,6 +738,104 @@
       "<br>Lokasi: " + poi.name +
       "<br>Armor badan: " + (chestIt ? chestIt.name : "Tidak ada");
     $("playerCard").classList.remove("hidden");
+  }
+
+  /* Chat global native: pesan lewat PresenceBridge Kotlin (ZpNative.sendChat),
+     50 pesan terakhir diterima lewat window.__zpChat. */
+  var chatMessages = [], chatSeen = {}, chatUnread = 0, chatOpen = false;
+  var chatLastSent = 0, chatConnected = false;
+  var CHAT_BAD = ["anjing","bangsat","kontol","memek","ngentot","bajingan","tolol","goblok","jancok","asu","babi","kampret","sialan","brengsek","tai","perek","lonte"];
+  function chatCensor(text) {
+    var out = text;
+    CHAT_BAD.forEach(function (w) {
+      out = out.replace(new RegExp("\\b" + w + "\\b", "gi"), function (m) { return m[0] + "***"; });
+    });
+    return out;
+  }
+  function chatTime(ts) {
+    var d = new Date(ts || Date.now());
+    var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+    return hh + ":" + mm;
+  }
+  function renderChat() {
+    var box = $("chatMessages"); if (!box) { return; }
+    if (!chatMessages.length) {
+      box.innerHTML = '<div class="chat-empty">Belum ada pesan. Jadilah penyintas pertama yang menyapa.</div>';
+      return;
+    }
+    box.innerHTML = chatMessages.map(function (m) {
+      var f = m.faction ? factionById(m.faction) : null;
+      var mine = presenceUid && m.uid === presenceUid;
+      return '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+        '<div class="chat-meta"><b style="color:' + (f ? f.color : "#d8b96a") + '">' + escapeHtml(m.name || "Penyintas") + '</b>' +
+        '<span>Lv ' + (m.level || 1) + (f ? " · " + escapeHtml(f.name) : "") + '</span><span>' + chatTime(m.ts) + '</span></div>' +
+        '<div class="chat-text">' + escapeHtml(m.text || "") + '</div></div>';
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+  function updateChatBadge() {
+    var b = $("chatBadge"); if (!b) { return; }
+    b.textContent = chatUnread > 99 ? "99+" : String(chatUnread);
+    b.classList.toggle("hidden", chatUnread === 0);
+  }
+  function onChatPayload(json) {
+    try {
+      var payload = JSON.parse(json);
+      if (payload.uid) { presenceUid = payload.uid; }
+      var msgs = payload.messages || [];
+      chatConnected = true;
+      var st = $("chatStatus"); if (st) { st.textContent = "Terhubung"; }
+      msgs.forEach(function (m) {
+        if (m.id && !chatSeen[m.id]) {
+          chatSeen[m.id] = true;
+          if (!chatOpen && chatMessages.length && m.uid !== presenceUid) { chatUnread++; }
+        }
+      });
+      chatMessages = msgs.slice(-50);
+      updateChatBadge();
+      if (chatOpen) { renderChat(); }
+    } catch (e) {}
+  }
+  function openChat() {
+    chatOpen = true; chatUnread = 0; updateChatBadge();
+    $("chatPanel").classList.remove("hidden");
+    var st = $("chatStatus");
+    if (st) { st.textContent = chatConnected ? "Terhubung" : (window.ZpNative ? "Menghubungkan…" : "Tidak terhubung"); }
+    renderChat();
+  }
+  function closeChat() { chatOpen = false; $("chatPanel").classList.add("hidden"); }
+  function chatCooldownLeft() { return Math.max(0, 15000 - (Date.now() - chatLastSent)); }
+  function sendChatMessage() {
+    var input = $("chatInput"); if (!input) { return; }
+    var text = input.value.trim();
+    if (!text) { return; }
+    if (/https?:\/\/|www\.|\.(com|net|org|id|io|gg|xyz)\b/i.test(text)) {
+      log("Pesan berisi tautan tidak boleh dikirim ke chat global."); return;
+    }
+    var left = chatCooldownLeft();
+    if (left > 0) { log("Tunggu " + Math.ceil(left / 1000) + " detik sebelum mengirim lagi."); return; }
+    if (!window.ZpNative || !window.ZpNative.sendChat) {
+      log("Chat tidak terhubung. Periksa internet lalu coba lagi."); return;
+    }
+    var sv = loadSave(); if (!sv) { return; }
+    var data = {
+      name: String(sv.name || "Penyintas").slice(0, 16),
+      level: sv.level || 1,
+      faction: (sv.faction && sv.faction.id) || "",
+      text: chatCensor(text.slice(0, 200))
+    };
+    try { window.ZpNative.sendChat(JSON.stringify(data)); } catch (e) { return; }
+    chatLastSent = Date.now();
+    input.value = ""; $("chatCount").textContent = "200";
+    var btn = $("chatSend");
+    if (btn) {
+      btn.disabled = true;
+      var iv = setInterval(function () {
+        var l = chatCooldownLeft();
+        if (l <= 0) { btn.disabled = false; btn.textContent = "Kirim"; clearInterval(iv); }
+        else { btn.textContent = Math.ceil(l / 1000) + "s"; }
+      }, 250);
+    }
   }
   function refreshContinue() {
     var save = loadSave();
@@ -3623,6 +3722,11 @@
       log(aktif ? "Peta luas kepulauan Indonesia. Bandung adalah satu-satunya zona aktif." : "Tampilan peta kota Bandung.");
     }
     $("floatMisi").addEventListener("click", openMisi);
+    $("floatChat").addEventListener("click", openChat);
+    $("chatClose").addEventListener("click", closeChat);
+    $("chatSend").addEventListener("click", sendChatMessage);
+    $("chatInput").addEventListener("input", function () { $("chatCount").textContent = String(200 - this.value.length); });
+    $("chatInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { sendChatMessage(); } });
     $("misiClose").addEventListener("click", function () { $("misi").classList.add("hidden"); });
     document.querySelectorAll(".misi-tab").forEach(function (b) {
       b.addEventListener("click", function () { misiTab = b.getAttribute("data-misi"); renderMisi(); });
