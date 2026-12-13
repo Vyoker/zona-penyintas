@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.36 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.37 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -474,6 +474,7 @@
       <h3>Pengaturan</h3>
       <button id="btnSettingsMenu" type="button" class="settings-btn">Kembali ke Menu Awal</button>
       <button id="btnSaveOnline" type="button" class="settings-btn">Simpan Online</button>
+      <button id="btnTutorial" type="button" class="settings-btn">Putar Ulang Tutorial</button>
       <div class="settings-redeem">
         <span>Kode Save: <b id="saveCodeText">-</b></span>
         <div class="redeem-row">
@@ -548,5 +549,18 @@
 
 </div>
 <script src="js/game.js"></script>
+
+  <div id="tutorial" class="hidden">
+    <div id="tutRing"></div>
+    <div id="tutCard">
+      <div id="tutLangkah"></div>
+      <h3 id="tutJudul"></h3>
+      <p id="tutTeks"></p>
+      <div class="tut-btns">
+        <button id="tutSkip" type="button">Lewati</button>
+        <button id="tutNext" type="button">Lanjut</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

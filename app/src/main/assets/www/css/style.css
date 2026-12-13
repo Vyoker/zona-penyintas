@@ -1141,3 +1141,17 @@ body.night .stat-chip.clock{color:#bcd3ff}
 .misi-dialog{display:flex;gap:14px;align-items:flex-start}
 .misi-portrait{width:150px;max-height:240px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
 .misi-dialog-text{flex:1;min-width:0}
+
+/* Tutorial v0.2.37 */
+#tutorial{position:fixed;inset:0;z-index:70;pointer-events:none}
+#tutRing{position:fixed;border:3px solid #ffd76a;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,6,2,.62),0 0 22px rgba(255,190,60,.9);animation:tutPulse 1s ease-in-out infinite;pointer-events:none;transition:all .35s ease}
+@keyframes tutPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+#tutCard{position:fixed;transform:translateX(-50%);width:min(520px,86vw);background:linear-gradient(180deg,#2b1d0e,#1a1107);border:2px solid #c9a24d;border-radius:14px;padding:14px 18px;color:#f3e2bb;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:tutIn .35s ease}
+@keyframes tutIn{from{opacity:0;transform:translateX(-50%) translateY(14px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+#tutLangkah{font-size:11px;letter-spacing:2px;color:#c9a24d;text-transform:uppercase}
+#tutJudul{margin:4px 0 6px;font-size:20px;color:#ffd76a}
+#tutTeks{margin:0 0 12px;line-height:1.45;font-size:14px}
+.tut-btns{display:flex;justify-content:space-between;gap:10px}
+.tut-btns button{padding:9px 20px;border-radius:10px;border:1px solid #c9a24d;background:#3a2812;color:#f3e2bb;font-weight:700;cursor:pointer}
+#tutNext{background:linear-gradient(180deg,#b8862e,#7d5514);color:#fff8e6}
+#tutNext:disabled{opacity:.55;cursor:default}
