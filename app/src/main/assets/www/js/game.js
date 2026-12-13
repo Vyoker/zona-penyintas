@@ -2,6 +2,107 @@
   "use strict";
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
+  /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
+     Lv 10 = +50%), 12 sub-skill emblem pilihan acak 3 tiap karakter
+     naik level dengan progres murni Bronze>Silver>Golden, dan
+     buff/debuff item+kondisi berbasis jam game. Tanpa poin atribut. */
+  var SKILL_DEFS = [
+    { id: "bertahan", name: "Bertahan", desc: "Konsumsi lapar, haus, dan energi lebih hemat" },
+    { id: "berburu", name: "Berburu", desc: "Peluang drop tambahan dari musuh" },
+    { id: "mencari", name: "Mencari Barang", desc: "Peluang loot tambahan saat Cari" },
+    { id: "kerajinan", name: "Kerajinan", desc: "Peluang hasil rakitan ekstra" },
+    { id: "medis", name: "Medis", desc: "Item penyembuh lebih efektif" },
+    { id: "senjata", name: "Senjata", desc: "Akurasi dan damage senjata naik" }
+  ];
+  var SUBSKILL_DEFS = [
+    { id: "perut_besi", name: "Perut Besi", skill: "bertahan", img: "images/emblem/perut-besi.webp", desc: "Lapar turun lebih lambat" },
+    { id: "langkah_ringan", name: "Langkah Ringan", skill: "bertahan", img: "images/emblem/langkah-ringan.webp", desc: "Energi berjalan lebih hemat" },
+    { id: "mata_pemburu", name: "Mata Pemburu", skill: "berburu", img: "images/emblem/mata-pemburu.webp", desc: "Peluang drop musuh tambahan" },
+    { id: "tangan_senyap", name: "Tangan Senyap", skill: "berburu", img: "images/emblem/tangan-senyap.webp", desc: "Damage serangan pertama naik" },
+    { id: "mata_elang", name: "Mata Elang", skill: "mencari", img: "images/emblem/mata-elang.webp", desc: "Peluang loot tambahan" },
+    { id: "pembongkar", name: "Pembongkar", skill: "mencari", img: "images/emblem/pembongkar.webp", desc: "Peluang material ekstra saat Cari" },
+    { id: "tangan_terampil", name: "Tangan Terampil", skill: "kerajinan", img: "images/emblem/tangan-terampil.webp", desc: "Peluang hasil rakitan ekstra" },
+    { id: "hemat_bahan", name: "Hemat Bahan", skill: "kerajinan", img: "images/emblem/hemat-bahan.webp", desc: "Peluang bahan rakitan kembali" },
+    { id: "perawat_lapangan", name: "Perawat Lapangan", skill: "medis", img: "images/emblem/perawat-lapangan.webp", desc: "Item penyembuh lebih efektif" },
+    { id: "darah_beku", name: "Darah Beku", skill: "medis", img: "images/emblem/darah-beku.webp", desc: "Pendarahan lebih ringan" },
+    { id: "bidik_stabil", name: "Bidik Stabil", skill: "senjata", img: "images/emblem/bidik-stabil.webp", desc: "Akurasi senjata api naik" },
+    { id: "pukulan_berat", name: "Pukulan Berat", skill: "senjata", img: "images/emblem/pukulan-berat.webp", desc: "Damage senjata jarak dekat naik" }
+  ];
+  var SUB_PCT = [0, 5, 10, 15, 25, 30, 35, 50];
+  var SUB_TIER = ["Bronze", "Bronze", "Bronze", "Silver", "Silver", "Silver", "Golden"];
+  var BUFF_DEFS = {
+    terjaga: { name: "Terjaga", jam: 3, desc: "Energi berjalan hemat 50%" },
+    lelah: { name: "Lelah", jam: 2, desc: "Efek samping minuman energi: energi boros 50%", debuff: true },
+    kenyang: { name: "Kenyang", jam: 5, desc: "Lapar turun 50% lebih lambat" },
+    pemulihan: { name: "Pemulihan", jam: 4, desc: "HP pulih perlahan tiap jam" },
+    kebal_racun: { name: "Kebal Racun", jam: 6, desc: "Radiasi yang masuk berkurang 50%" }
+  };
+  function gameMinutes(s) { return ((s.day - 1) * 24 + s.hour) * 60 + s.minute; }
+  function ensureSkills(s) {
+    if (!s.skills || typeof s.skills !== "object") { s.skills = {}; }
+    SKILL_DEFS.forEach(function (d) {
+      if (!s.skills[d.id]) { s.skills[d.id] = { level: 0, xp: 0 }; }
+      s.skills[d.id].level = Math.max(0, Math.min(10, s.skills[d.id].level || 0));
+      if (typeof s.skills[d.id].xp !== "number") { s.skills[d.id].xp = 0; }
+    });
+    if (!s.subskills || typeof s.subskills !== "object") { s.subskills = {}; }
+    SUBSKILL_DEFS.forEach(function (d) {
+      s.subskills[d.id] = Math.max(0, Math.min(7, s.subskills[d.id] || 0));
+    });
+    if (typeof s.pendingSub !== "number") {
+      var chosen = 0;
+      SUBSKILL_DEFS.forEach(function (d) { chosen += s.subskills[d.id]; });
+      s.pendingSub = Math.max(0, (s.level - 1) - chosen);
+    }
+    if (!s.buffs || typeof s.buffs !== "object") { s.buffs = {}; }
+    if (typeof s.bleeding !== "boolean") { s.bleeding = false; }
+    return s;
+  }
+  function skillBonus(s, id) { ensureSkills(s); return s.skills[id].level * 5; }
+  function subPct(s, id) { ensureSkills(s); return SUB_PCT[s.subskills[id] || 0]; }
+  function skillXpNeed(level) { return 30 + level * 20; }
+  function gainSkill(s, id, amount) {
+    ensureSkills(s);
+    var sk = s.skills[id]; if (!sk || sk.level >= 10) { return; }
+    sk.xp += amount;
+    while (sk.level < 10 && sk.xp >= skillXpNeed(sk.level)) {
+      sk.xp -= skillXpNeed(sk.level); sk.level += 1;
+      var def = SKILL_DEFS.filter(function (d) { return d.id === id; })[0];
+      log("Keahlian " + def.name + " naik ke Lv " + sk.level + " (bonus +" + (sk.level * 5) + "%).");
+    }
+    if (sk.level >= 10) { sk.xp = 0; }
+  }
+  function buffAktif(s, id) {
+    ensureSkills(s);
+    return !!(s.buffs[id] && s.buffs[id] > gameMinutes(s));
+  }
+  function beriBuff(s, id) {
+    ensureSkills(s);
+    s.buffs[id] = gameMinutes(s) + BUFF_DEFS[id].jam * 60;
+  }
+  function kondisiList(s) {
+    ensureSkills(s);
+    var out = [];
+    Object.keys(BUFF_DEFS).forEach(function (id) {
+      if (buffAktif(s, id)) {
+        var sisa = Math.ceil((s.buffs[id] - gameMinutes(s)) / 60);
+        out.push({ name: BUFF_DEFS[id].name, desc: BUFF_DEFS[id].desc, sisa: sisa + " jam", debuff: !!BUFF_DEFS[id].debuff });
+      }
+    });
+    if (s.bleeding) { out.push({ name: "Pendarahan", desc: "HP turun perlahan, pakai perban atau obat", sisa: "sampai diperban", debuff: true }); }
+    if (s.hunger <= 0) { out.push({ name: "Kelaparan", desc: "Damage melemah 20%", sisa: "sampai makan", debuff: true }); }
+    if (s.thirst <= 0) { out.push({ name: "Kehauusan", desc: "Damage melemah 20%", sisa: "sampai minum", debuff: true }); }
+    if (s.energy <= 0) { out.push({ name: "Keletihan", desc: "Damage melemah 20%", sisa: "sampai istirahat", debuff: true }); }
+    if (s.radiation >= 90) { out.push({ name: "Keracunan Radiasi", desc: "HP turun perlahan", sisa: "radiasi " + s.radiation, debuff: true }); }
+    return out;
+  }
+  function damageMultKondisi(s) {
+    var m = 1;
+    if (s.hunger <= 0) { m *= 0.8; }
+    if (s.thirst <= 0) { m *= 0.8; }
+    if (s.energy <= 0) { m *= 0.8; }
+    return m;
+  }
   var POIS = [
     { id: "alun", name: "Alun-Alun Bandung", x: 50, y: 55, desc: "Lapangan kota yang kini jadi titik kumpul penyintas. Rumput liar menutup ubin, tapi masih aman untuk beristirahat sejenak.", rad: 0 },
     { id: "asia", name: "Asia-Afrika", x: 31, y: 62, desc: "Jalan bersejarah di tengah kota. Toko-toko tua di sisinya masih menyimpan barang yang bisa dipakai.", rad: 0 },
@@ -327,6 +428,7 @@
     if (!Array.isArray(s.pass.claimedBerbayar)) { s.pass.claimedBerbayar = Array.isArray(s.pass.claimedPremium) ? s.pass.claimedPremium : []; }
     if (!Array.isArray(s.redeemedCodes)) { s.redeemedCodes = []; }
     if (s.tutorial === undefined) { s.tutorial = true; }
+    ensureSkills(s);
     return s;
   }
   function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -341,9 +443,28 @@
   function nightMult(s) { return isNight(s) ? 1.5 : 1; }
   function encounterChance(s) { return isNight(s) ? 0.52 : 0.35; }
   function addMinutes(s, mins) {
-    s.minute += mins;
-    while (s.minute >= 60) { s.minute -= 60; s.hour += 1; }
-    while (s.hour >= 24) { s.hour -= 24; s.day += 1; }
+    ensureSkills(s);
+    var sisa = mins;
+    while (sisa > 0) {
+      var langkah = Math.min(30, sisa); sisa -= langkah;
+      s.minute += langkah;
+      while (s.minute >= 60) { s.minute -= 60; s.hour += 1; }
+      while (s.hour >= 24) { s.hour -= 24; s.day += 1; }
+      var jam = langkah / 60;
+      if (buffAktif(s, "pemulihan")) { s.hp = clamp(s.hp + Math.round(4 * jam)); }
+      if (s.bleeding) {
+        var darah = Math.max(0, Math.round(2 * jam * (1 - subPct(s, "darah_beku") / 100)));
+        s.hp = Math.max(1, s.hp - darah);
+      }
+      if (s.radiation >= 90) { s.hp = Math.max(1, s.hp - Math.round(1 * jam)); }
+      Object.keys(s.buffs).forEach(function (id) {
+        if (s.buffs[id] <= gameMinutes(s)) {
+          delete s.buffs[id];
+          if (id === "terjaga") { beriBuff(s, "lelah"); log("Efek Terjaga habis. Badan terasa Lelah."); }
+          else if (BUFF_DEFS[id]) { log("Efek " + BUFF_DEFS[id].name + " habis."); }
+        }
+      });
+    }
   }
   function log(msg) { $("mapLog").textContent = msg; }
   function gainXp(s, n) {
@@ -355,11 +476,60 @@
       s.level += 1;
       charUp = true;
       s.xpToNext = 100 + (s.level - 1) * 50;
-      s.hp = 100;
+      ensureSkills(s); s.pendingSub += 1;
       AudioMan.sfx("levelup");
-      log("Naik level! Sekarang Lv " + s.level + ". HP pulih penuh.");
+      log("Naik level! Sekarang Lv " + s.level + ". Pilih sub-skill emblem.");
     }
     if (passUp > 0 && !charUp) { log("Pas Zona naik ke level " + s.pass.level + ". Hadiah baru bisa diklaim di Beranda."); }
+    if (charUp) { setTimeout(maybeShowSubChoice, 900); }
+  }
+  var subChoiceOpen = false;
+  function maybeShowSubChoice() {
+    var s = loadSave(); if (!s) { return; }
+    ensureSkills(s);
+    if (s.pendingSub <= 0 || combatOpen) { return; }
+    if (subChoiceOpen && !$("modal").classList.contains("hidden")) { return; }
+    subChoiceOpen = false;
+    var modal = $("modal");
+    if (modal && !modal.classList.contains("hidden")) { return; }
+    var pool = SUBSKILL_DEFS.filter(function (d) { return s.subskills[d.id] < 7; });
+    if (!pool.length) { s.pendingSub = 0; saveGame(s); return; }
+    var picks = [];
+    var copy = pool.slice();
+    while (picks.length < Math.min(3, copy.length)) {
+      picks.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+    }
+    subChoiceOpen = true;
+    var html = '<p class="sub-pilih-info">Naik level! Pilih 1 sub-skill emblem. Pilihan tersisa: ' + s.pendingSub + '. Progres murni Bronze, lalu Silver, lalu Golden.</p><div class="sub-pilih-grid">';
+    picks.forEach(function (d) {
+      var stage = s.subskills[d.id];
+      var tierBerikut = SUB_TIER[stage], pctBerikut = SUB_PCT[stage + 1];
+      var sekarang = stage === 0 ? "Baru" : (SUB_TIER[stage - 1] + " " + SUB_PCT[stage] + "%");
+      html += '<button type="button" class="sub-pilih-card tier-' + tierBerikut.toLowerCase() + '" data-sub="' + d.id + '">' +
+        '<img src="' + d.img + '" alt="' + d.name + '"><b>' + d.name + '</b>' +
+        '<span class="sub-tier">' + sekarang + ' &rarr; ' + tierBerikut + ' ' + pctBerikut + '%</span>' +
+        '<small>' + d.desc + '</small></button>';
+    });
+    html += "</div>";
+    openModal("Pilih Sub-Skill", html, "sub");
+    document.querySelectorAll(".sub-pilih-card").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var s2 = loadSave(); if (!s2) { return; }
+        ensureSkills(s2);
+        var id = btn.getAttribute("data-sub");
+        if (s2.pendingSub <= 0 || s2.subskills[id] >= 7) { return; }
+        s2.subskills[id] += 1; s2.pendingSub -= 1;
+        var def = SUBSKILL_DEFS.filter(function (d) { return d.id === id; })[0];
+        saveGame(s2);
+        subChoiceOpen = false;
+        $("modal").classList.add("hidden");
+        AudioMan.sfx("levelup");
+        log(def.name + " naik ke " + SUB_TIER[s2.subskills[id] - 1] + " " + SUB_PCT[s2.subskills[id]] + "%.");
+        refreshHud();
+        if (!$("profile").classList.contains("hidden")) { renderProfile(); }
+        setTimeout(maybeShowSubChoice, 400);
+      });
+    });
   }
   function invCount(s) {
     var n = 0;
@@ -549,7 +719,7 @@
     $("modalTitle").textContent = title;
     $("modalBody").innerHTML = html;
     var box = document.querySelector(".modal-box");
-    if (box) { box.classList.toggle("modal-vn", cls === "modal-vn"); }
+    if (box) { box.classList.toggle("modal-vn", cls === "modal-vn"); box.classList.toggle("modal-sub", cls === "sub"); }
     $("modal").classList.remove("hidden");
   }
   function effectText(it) {
@@ -641,10 +811,21 @@
     var s = loadSave(); if (!s || !s.inventory[id]) { return; }
     var it = ITEMS[id]; if (!it || it.type !== "consumable") { return; }
     var e = it.effect;
+    ensureSkills(s);
     if (e.hunger) { s.hunger = clamp(s.hunger + e.hunger); }
     if (e.thirst) { s.thirst = clamp(s.thirst + e.thirst); }
-    if (e.health) { s.hp = clamp(s.hp + e.health); }
+    if (e.health) {
+      var healMult = 1 + (skillBonus(s, "medis") + subPct(s, "perawat_lapangan")) / 100;
+      s.hp = clamp(s.hp + Math.round(e.health * healMult));
+      if (s.bleeding) { s.bleeding = false; log("Pendarahan berhenti."); }
+      gainSkill(s, "medis", 6);
+    }
     if (e.energy) { s.energy = clamp(s.energy + e.energy); }
+    if (e.hunger || e.thirst || e.energy) { gainSkill(s, "bertahan", 4); }
+    if (id === "energy_drink_01") { beriBuff(s, "terjaga"); }
+    if (id === "hunter_stew" || id === "field_ration") { beriBuff(s, "kenyang"); }
+    if (id === "sturdy_bandage" || id === "herbal_poultice") { beriBuff(s, "pemulihan"); }
+    if (id === "venom_antidote") { beriBuff(s, "kebal_racun"); }
     s.inventory[id] -= 1;
     if (s.inventory[id] <= 0) { delete s.inventory[id]; }
     saveGame(s);
@@ -686,6 +867,35 @@
     $("profStats").innerHTML = rows.map(function (r) {
       return '<div class="prof-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
     }).join("");
+    ensureSkills(s);
+    var skHtml = SKILL_DEFS.map(function (d) {
+      var sk = s.skills[d.id];
+      var pct = sk.level >= 10 ? 100 : Math.round(sk.xp / skillXpNeed(sk.level) * 100);
+      return '<div class="skill-row"><span>' + d.name + '</span><b>Lv ' + sk.level + ' (+' + (sk.level * 5) + '%)</b>' +
+        '<div class="skill-bar"><i style="width:' + pct + '%"></i></div></div>';
+    }).join("");
+    var owned = SUBSKILL_DEFS.filter(function (d) { return s.subskills[d.id] > 0; });
+    if (owned.length) {
+      skHtml += '<div class="sub-grid">' + owned.map(function (d) {
+        var stage = s.subskills[d.id];
+        return '<div class="sub-cell tier-' + SUB_TIER[stage - 1].toLowerCase() + '" title="' + d.name + ' — ' + d.desc + '">' +
+          '<img src="' + d.img + '" alt="' + d.name + '"><span>' + d.name + '</span><b>' + SUB_TIER[stage - 1] + ' ' + SUB_PCT[stage] + '%</b></div>';
+      }).join("") + "</div>";
+    } else {
+      skHtml += '<p class="skill-kosong">Belum ada sub-skill emblem. Naik level untuk memilih.</p>';
+    }
+    var kond = kondisiList(s);
+    if (kond.length) {
+      skHtml += kond.map(function (k) {
+        return '<div class="kondisi-row' + (k.debuff ? " debuff" : "") + '"><b>' + k.name + '</b><span>' + k.desc + ' (' + k.sisa + ')</span></div>';
+      }).join("");
+    }
+    if (s.pendingSub > 0) {
+      skHtml += '<button type="button" id="btnPilihSub" class="settings-btn">Pilih Sub-Skill (' + s.pendingSub + ')</button>';
+    }
+    $("profSkills").innerHTML = skHtml;
+    var btnSub = $("btnPilihSub");
+    if (btnSub) { btnSub.addEventListener("click", maybeShowSubChoice); }
     function slot(el, label, itemId, emptyText) {
       var box = $(el);
       if (itemId && ITEMS[itemId]) {
@@ -971,7 +1181,8 @@
   }
   function restAtCamp() {
     var s = loadSave(); if (!s) { return; }
-    s.hp = 100; s.energy = 100;
+    s.hp = 100; s.energy = 100; s.bleeding = false;
+    gainSkill(s, "bertahan", 6);
     s.radiation = clamp(s.radiation - 10);
     s.hunger = clamp(s.hunger - 5); s.thirst = clamp(s.thirst - 5);
     addMinutes(s, 120);
@@ -1261,7 +1472,11 @@
     if (s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); return; }
     var d = distKm(from, to);
     var nm = nightMult(s);
-    var totalHunger = d * 4 * nm, totalThirst = d * 5 * nm, totalEnergy = d * 6 * nm;
+    ensureSkills(s);
+    var hemat = Math.min(80, skillBonus(s, "bertahan")) / 100;
+    var laparMult = (1 - hemat) * (1 - subPct(s, "perut_besi") / 100) * (buffAktif(s, "kenyang") ? 0.5 : 1);
+    var energiMult = (1 - hemat) * (1 - subPct(s, "langkah_ringan") / 100) * (buffAktif(s, "terjaga") ? 0.5 : 1) * (buffAktif(s, "lelah") ? 1.5 : 1);
+    var totalHunger = Math.round(d * 4 * nm * laparMult), totalThirst = Math.round(d * 5 * nm * (1 - hemat)), totalEnergy = Math.round(d * 6 * nm * energiMult);
     var duration = Math.max(1500, d * 2000);
     var start = Date.now();
     isWalking = true;
@@ -1309,6 +1524,7 @@
     s.hunger = clamp(s.hunger - 5);
     s.thirst = clamp(s.thirst - 5);
     s.radiation = clamp(s.radiation - 5);
+    gainSkill(s, "bertahan", 3);
     addMinutes(s, 30);
     saveGame(s);
     refreshHud();
@@ -1333,8 +1549,15 @@
       if (!out[id]) { out[id] = 0; }
       out[id] += qty;
     }
+    ensureSkills(s);
     var n = 3;
     for (var i = 0; i < n; i++) { add(pickWeighted(table), 1 + Math.floor(Math.random() * 2)); }
+    if (Math.random() * 100 < skillBonus(s, "mencari") + subPct(s, "mata_elang")) {
+      add(pickWeighted(table), 1);
+    }
+    if (Math.random() * 100 < subPct(s, "pembongkar")) {
+      add(["scrap_metal", "wood_plank", "rope", "stone"][Math.floor(Math.random() * 4)], 1);
+    }
     if ((p.id === "stasiun" || p.id === "pasar") && Math.random() < 0.4) {
       lootFuelGain = 1 + Math.floor(Math.random() * 2);
     }
@@ -1397,6 +1620,8 @@
     setLootButtons(false);
     var radGain = 3;
     radGain += p.rad || 0;
+    if (buffAktif(s, "kebal_racun")) { radGain = Math.ceil(radGain / 2); }
+    gainSkill(s, "mencari", 8);
     var lootEnergyCost = Math.round(5 * nightMult(s));
     s.energy = clamp(s.energy - lootEnergyCost);
     s.radiation = clamp(s.radiation + radGain);
@@ -1754,9 +1979,21 @@
       s.inventory[m] -= r.bahan[m];
       if (s.inventory[m] <= 0) { delete s.inventory[m]; }
     });
-    s.inventory[id] = (s.inventory[id] || 0) + r.hasil;
+    ensureSkills(s);
+    var hasilTotal = r.hasil;
+    var ekstra = Math.random() * 100 < skillBonus(s, "kerajinan") + subPct(s, "tangan_terampil");
+    if (ekstra) { hasilTotal += 1; }
+    var bahanKembali = "";
+    if (Math.random() * 100 < subPct(s, "hemat_bahan")) {
+      var bahanIds = Object.keys(r.bahan);
+      var kembali = bahanIds[Math.floor(Math.random() * bahanIds.length)];
+      s.inventory[kembali] = (s.inventory[kembali] || 0) + 1;
+      bahanKembali = " Hemat Bahan: " + ITEMS[kembali].name + " x1 kembali.";
+    }
+    s.inventory[id] = (s.inventory[id] || 0) + hasilTotal;
+    gainSkill(s, "kerajinan", 6);
     saveGame(s); refreshHud(); renderKerajinan();
-    $("kerajinanMsg").textContent = "Berhasil merakit " + ITEMS[id].name + (r.hasil > 1 ? " x" + r.hasil : "") + ". Masuk ke Tas.";
+    $("kerajinanMsg").textContent = "Berhasil merakit " + ITEMS[id].name + (hasilTotal > 1 ? " x" + hasilTotal : "") + (ekstra ? " (hasil ekstra keahlian)" : "") + ". Masuk ke Tas." + bahanKembali;
     AudioMan.sfx("coin");
   }
   var DROP_MUSUH = {
@@ -2092,7 +2329,8 @@
     combat.ap -= w.apCost;
     combat.acted = true;
     combat.pendingAction = null;
-    var hc = hitChance(dist);
+    ensureSkills(s);
+    var hc = Math.min(97, hitChance(dist) + skillBonus(s, "senjata") + (w.ammo ? subPct(s, "bidik_stabil") : 0));
     if (Math.random() * 100 >= hc) {
       showFloat(combat.ex, combat.ey, "MISS", "miss");
       AudioMan.sfx("swing");
@@ -2102,6 +2340,12 @@
       return;
     }
     var r = weaponDmg(w);
+    var dmgMult = (1 + skillBonus(s, "senjata") / 100) * damageMultKondisi(s);
+    if (!w.ammo) { dmgMult *= 1 + subPct(s, "pukulan_berat") / 100; }
+    if (!combat.firstHitDone) { dmgMult *= 1 + subPct(s, "tangan_senyap") / 100; }
+    r.dmg = Math.max(1, Math.round(r.dmg * dmgMult));
+    combat.firstHitDone = true;
+    gainSkill(s, "senjata", 3); saveGame(s);
     combat.ehp = Math.max(0, combat.ehp - r.dmg);
     combat.flashCell = { x: combat.ex, y: combat.ey };
     showFloat(combat.ex, combat.ey, (r.crit ? "CRITICAL " : "") + "-" + r.dmg, r.crit ? "crit" : "");
@@ -2271,7 +2515,14 @@
       var reward = pickWeighted(table);
       if (!s.inventory[reward]) { s.inventory[reward] = 0; }
       s.inventory[reward] += 1;
+      ensureSkills(s);
+      gainSkill(s, "berburu", 10);
       var dropTxt = "";
+      if (Math.random() * 100 < skillBonus(s, "berburu") + subPct(s, "mata_pemburu")) {
+        var bonusDrop = pickWeighted(table);
+        s.inventory[bonusDrop] = (s.inventory[bonusDrop] || 0) + 1;
+        dropTxt += ", drop tambahan " + ITEMS[bonusDrop].name + " x1";
+      }
       (DROP_MUSUH[combat.enemy.name] || []).forEach(function (d) {
         s.inventory[d[0]] = (s.inventory[d[0]] || 0) + d[1];
         dropTxt += ", dapat " + ITEMS[d[0]].name + " x" + d[1];
@@ -2304,12 +2555,13 @@
       var expLost = Math.floor((s.xpToNext || 100) * 0.05);
       s.xp = Math.max(0, (s.xp || 0) - expLost);
       s.hp = 20;
+      ensureSkills(s); s.bleeding = true;
       saveGame(s);
       AudioMan.sfx("defeat");
       AudioMan.playBgm("main");
       $("banner").textContent = "Kalah...";
       $("banner").classList.remove("hidden");
-      $("combatLog").textContent = "Kamu pingsan... Seseorang menyeretmu kembali ke jalan. HP jadi 20, -" + expLost + " EXP.";
+      $("combatLog").textContent = "Kamu pingsan... Seseorang menyeretmu kembali ke jalan. HP jadi 20, pendarahan, -" + expLost + " EXP. Pakai perban.";
       log("Kalah melawan " + combat.enemy.name + ". Kamu pingsan, HP jadi 20, -" + expLost + " EXP.");
     }
     refreshHud();
