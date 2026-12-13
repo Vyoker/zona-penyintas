@@ -248,5 +248,4 @@ class PresenceBridge(private val webView: WebView) {
         db.orderByChild("from").equalTo(id).limitToLast(10).addValueEventListener(listener())
     }
 
-    }
 }
