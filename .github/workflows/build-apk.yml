@@ -55,17 +55,26 @@ jobs:
           tail -n 40 /tmp/build.log
           exit $CODE
 
+      - name: Ganti nama hasil build sesuai versi
+        run: |
+          VERSI=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)
+          echo "VERSI=$VERSI" >> $GITHUB_ENV
+          mkdir -p hasil
+          cp app/build/outputs/apk/release/*.apk "hasil/zona-penyintas-v$VERSI.apk"
+          cp app/build/outputs/bundle/release/*.aab "hasil/zona-penyintas-v$VERSI.aab"
+          ls -la hasil
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: zona-penyintas-apk-release
-          path: app/build/outputs/apk/release/*.apk
+          name: zona-penyintas-v${{ env.VERSI }}-apk
+          path: hasil/zona-penyintas-v${{ env.VERSI }}.apk
 
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: zona-penyintas-aab-release
-          path: app/build/outputs/bundle/release/*.aab
+          name: zona-penyintas-v${{ env.VERSI }}-aab
+          path: hasil/zona-penyintas-v${{ env.VERSI }}.aab
 
       - name: Tulis error ke Issue (kalau build gagal)
         if: failure()
