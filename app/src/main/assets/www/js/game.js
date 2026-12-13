@@ -684,6 +684,7 @@
       } catch (e) {}
     };
     window.__zpChat = onChatPayload;
+    window.__zpTrade = onTradePayload;
     presencePublish();
     setInterval(presencePublish, 20000);
   }
@@ -716,7 +717,7 @@
       b.style.left = (poi.x + off.dx) + "%";
       b.style.top = (poi.y + off.dy) + "%";
       b.innerHTML = '<span class="aura-particle p1"></span><span class="aura-particle p2"></span><img src="' + img + '" alt=""><span class="presence-label">' + escapeHtml(pl.name) + "<small>Lv " + (pl.level || 1) + "</small></span>";
-      b.addEventListener("click", function (e) { e.stopPropagation(); showPlayerCard(pl, poi); });
+      b.addEventListener("click", function (e) { e.stopPropagation(); pl._uid = uid; showPlayerCard(pl, poi); });
       layer.appendChild(b);
     });
     var chip = $("chipOnline");
@@ -738,6 +739,188 @@
       "<br>Lokasi: " + poi.name +
       "<br>Armor badan: " + (chestIt ? chestIt.name : "Tidak ada");
     $("playerCard").classList.remove("hidden");
+    var s = loadSave();
+    var btn = $("playerCardTrade");
+    if (btn) {
+      var bisa = !!(s && pl._uid && pl.poi === s.poi && !tradeAktif);
+      btn.classList.toggle("hidden", !bisa);
+      btn.onclick = function () { $("playerCard").classList.add("hidden"); bukaPilihBarter(pl); };
+    }
+  }
+
+  /* ===== Barter antar pemain (Firebase native, POI sama) ===== */
+  var tradeAktif = null, tradePilih = null, tradeQty = 1, tradeTarget = null, tradeMode = null;
+  function tradableItems(s) {
+    var terpasang = {};
+    Object.keys(s.equipment || {}).forEach(function (k) { if (s.equipment[k]) { terpasang[s.equipment[k]] = true; } });
+    return Object.keys(s.inventory || {}).filter(function (id) {
+      return s.inventory[id] > 0 && ITEMS[id] && !terpasang[id] && !(s.upgrades && s.upgrades[id] > 0);
+    });
+  }
+  function tradeWrite(obj) {
+    if (window.ZpNative && window.ZpNative.tradeWrite) { window.ZpNative.tradeWrite(JSON.stringify(obj)); }
+  }
+  function escrowAmbil(s, tradeId, item, qty) {
+    s.inventory[item] -= qty;
+    if (s.inventory[item] <= 0) { delete s.inventory[item]; }
+    s.tradeEscrow = { tradeId: tradeId, item: item, qty: qty };
+  }
+  function escrowKembali(s, tradeId) {
+    if (s.tradeEscrow && s.tradeEscrow.tradeId === tradeId) {
+      var e = s.tradeEscrow;
+      s.inventory[e.item] = (s.inventory[e.item] || 0) + e.qty;
+      delete s.tradeEscrow;
+      return true;
+    }
+    return false;
+  }
+  function panelBarter(judul, bodyHtml, aksi) {
+    $("tradeTitle").textContent = judul;
+    $("tradeBody").innerHTML = bodyHtml;
+    var box = $("tradeActions"); box.innerHTML = "";
+    (aksi || []).forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = a.label;
+      b.disabled = !!a.disabled;
+      b.addEventListener("click", a.fn);
+      box.appendChild(b);
+    });
+    $("tradePanel").classList.remove("hidden");
+  }
+  function tutupPanelBarter() { $("tradePanel").classList.add("hidden"); }
+  function gridPilihBarang(s) {
+    var ids = tradableItems(s);
+    if (!ids.length) { return "<p>Tasmu tidak punya barang yang bisa dibarter. Barang terpasang dan hasil Tempa tidak bisa dibarter.</p>"; }
+    return '<div class="trade-items">' + ids.map(function (id) {
+      var it = ITEMS[id];
+      return '<button type="button" class="trade-item' + (tradePilih === id ? " sel" : "") + '" data-trade-item="' + id + '"><img src="images/items/' + it.icon + '" alt="">' + escapeHtml(it.name) + " x" + s.inventory[id] + "</button>";
+    }).join("") + "</div>" +
+      '<div class="trade-qty"><span>Jumlah:</span><button type="button" id="tradeMinus">-</button><b id="tradeQtyVal">' + tradeQty + '</b><button type="button" id="tradePlus">+</button></div>';
+  }
+  function bindPilihBarang(s, renderUlang) {
+    document.querySelectorAll("[data-trade-item]").forEach(function (el) {
+      el.addEventListener("click", function () { tradePilih = el.getAttribute("data-trade-item"); tradeQty = 1; renderUlang(); });
+    });
+    var minus = $("tradeMinus"), plus = $("tradePlus");
+    if (minus) { minus.addEventListener("click", function () { tradeQty = Math.max(1, tradeQty - 1); renderUlang(); }); }
+    if (plus) { plus.addEventListener("click", function () {
+      var maks = tradePilih ? (s.inventory[tradePilih] || 1) : 1;
+      tradeQty = Math.min(maks, tradeQty + 1); renderUlang();
+    }); }
+  }
+  function bukaPilihBarter(pl) {
+    var s = loadSave(); if (!s) { return; }
+    tradeTarget = pl; tradeMode = "offer"; tradePilih = null; tradeQty = 1;
+    function render() {
+      panelBarter("Barter dengan " + pl.name,
+        "<p>Pilih barang yang kamu tawarkan. Barang ditahan sementara sampai barter selesai atau batal.</p>" + gridPilihBarang(s),
+        [
+          { label: "Kirim Tawaran", disabled: !tradePilih, fn: function () { kirimTawaran(pl); } },
+          { label: "Batal", fn: tutupPanelBarter }
+        ]);
+      bindPilihBarang(s, render);
+    }
+    render();
+  }
+  function kirimTawaran(pl) {
+    var s = loadSave(); if (!s || !tradePilih) { return; }
+    if ((s.inventory[tradePilih] || 0) < tradeQty) { log("Barang tidak cukup di Tas."); return; }
+    var id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    escrowAmbil(s, id, tradePilih, tradeQty);
+    saveGame(s);
+    tradeAktif = { id: id, status: "offered" };
+    tradeWrite({ create: true, id: id, from: presenceUid, to: pl._uid, fromName: s.name, toName: pl.name,
+      poi: s.poi, offerItem: tradePilih, offerQty: tradeQty, askItem: "", askQty: 0,
+      status: "offered", ts: Date.now(), expires: Date.now() + 120000 });
+    panelBarter("Menunggu balasan", "<p>Tawaran terkirim ke <b>" + escapeHtml(pl.name) + "</b>: " +
+      escapeHtml(ITEMS[tradePilih].name) + " x" + tradeQty + ". Menunggu dia memilih barang balasan, maksimal 2 menit.</p>",
+      [{ label: "Batalkan Tawaran", fn: function () { batalBarter(id); } }]);
+    refreshHud();
+  }
+  function batalBarter(id) {
+    tradeWrite({ id: id, status: "cancelled" });
+    var s = loadSave();
+    if (s && escrowKembali(s, id)) { saveGame(s); }
+    if (tradeAktif && tradeAktif.id === id) { tradeAktif = null; }
+    tutupPanelBarter(); refreshHud();
+    log("Barter dibatalkan, barang kembali ke Tas.");
+  }
+  function terimaTawaranMasuk(tr) {
+    var s = loadSave(); if (!s) { return; }
+    tradeAktif = tr; tradeMode = "counter"; tradePilih = null; tradeQty = 1;
+    function render() {
+      panelBarter("Tawaran dari " + tr.fromName,
+        "<p><b>" + escapeHtml(tr.fromName) + "</b> menawarkan <b>" + escapeHtml(ITEMS[tr.offerItem] ? ITEMS[tr.offerItem].name : tr.offerItem) +
+        " x" + tr.offerQty + "</b>. Pilih barang balasanmu:</p>" + gridPilihBarang(s),
+        [
+          { label: "Kirim Balasan", disabled: !tradePilih, fn: function () {
+              var s2 = loadSave();
+              if ((s2.inventory[tradePilih] || 0) < tradeQty) { log("Barang tidak cukup di Tas."); return; }
+              escrowAmbil(s2, tr.id, tradePilih, tradeQty); saveGame(s2);
+              tradeWrite({ id: tr.id, askItem: tradePilih, askQty: tradeQty, status: "countered" });
+              panelBarter("Menunggu konfirmasi", "<p>Balasan terkirim. Menunggu <b>" + escapeHtml(tr.fromName) + "</b> mengonfirmasi barter.</p>",
+                [{ label: "Batalkan", fn: function () { batalBarter(tr.id); } }]);
+              refreshHud();
+            } },
+          { label: "Tolak", fn: function () {
+              tradeWrite({ id: tr.id, status: "declined" });
+              tradeAktif = null; tutupPanelBarter();
+            } }
+        ]);
+      bindPilihBarang(s, render);
+    }
+    render();
+  }
+  function konfirmasiAkhir(tr) {
+    panelBarter("Konfirmasi Barter",
+      "<p>Kamu memberi: <b>" + escapeHtml(ITEMS[tr.offerItem].name) + " x" + tr.offerQty + "</b><br>" +
+      "Kamu menerima: <b>" + escapeHtml(ITEMS[tr.askItem] ? ITEMS[tr.askItem].name : tr.askItem) + " x" + tr.askQty + "</b><br>" +
+      "dari <b>" + escapeHtml(tr.toName) + "</b>.</p>",
+      [
+        { label: "Konfirmasi Tukar", fn: function () {
+            var s = loadSave();
+            s.tradesDone = s.tradesDone || [];
+            if (s.tradesDone.indexOf(tr.id) < 0) {
+              s.tradesDone.push(tr.id);
+              delete s.tradeEscrow;
+              s.inventory[tr.askItem] = (s.inventory[tr.askItem] || 0) + tr.askQty;
+              saveGame(s);
+            }
+            tradeWrite({ id: tr.id, status: "done" });
+            tradeAktif = null; tutupPanelBarter(); refreshHud();
+            log("Barter selesai dengan " + tr.toName + ".");
+          } },
+        { label: "Batal", fn: function () { batalBarter(tr.id); } }
+      ]);
+  }
+  function onTradePayload(json) {
+    var data;
+    try { data = typeof json === "string" ? JSON.parse(json) : json; } catch (e) { return; }
+    if (data.uid) { presenceUid = data.uid; }
+    (data.trades || []).forEach(function (tr) {
+      var s = loadSave(); if (!s) { return; }
+      var sayaPengaju = tr.from === presenceUid;
+      if (tr.status === "offered" && !sayaPengaju && (!tradeAktif || tradeAktif.id !== tr.id)) {
+        if (Date.now() > tr.expires) { return; }
+        terimaTawaranMasuk(tr);
+      } else if (tr.status === "countered" && sayaPengaju && tradeAktif && tradeAktif.id === tr.id) {
+        tradeAktif = tr;
+        konfirmasiAkhir(tr);
+      } else if (tr.status === "done" && !sayaPengaju) {
+        s.tradesDone = s.tradesDone || [];
+        if (s.tradesDone.indexOf(tr.id) < 0) {
+          s.tradesDone.push(tr.id);
+          delete s.tradeEscrow;
+          s.inventory[tr.offerItem] = (s.inventory[tr.offerItem] || 0) + tr.offerQty;
+          saveGame(s);
+          log("Barter selesai dengan " + tr.fromName + ": dapat " + (ITEMS[tr.offerItem] ? ITEMS[tr.offerItem].name : tr.offerItem) + " x" + tr.offerQty + ".");
+        }
+        if (tradeAktif && tradeAktif.id === tr.id) { tradeAktif = null; tutupPanelBarter(); refreshHud(); }
+      } else if ((tr.status === "cancelled" || tr.status === "declined") && tradeAktif && tradeAktif.id === tr.id) {
+        if (escrowKembali(s, tr.id)) { saveGame(s); }
+        tradeAktif = null; tutupPanelBarter(); refreshHud();
+        log(tr.status === "declined" ? "Tawaran barter ditolak." : "Barter dibatalkan, barang kembali ke Tas.");
+      }
+    });
   }
 
   /* Chat global native: pesan lewat PresenceBridge Kotlin (ZpNative.sendChat),

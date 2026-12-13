@@ -58,6 +58,29 @@
           ".validate": false
         }
       }
+    },
+    "trades": {
+      ".indexOn": [
+        "to",
+        "from"
+      ],
+      "$id": {
+        ".read": "auth != null && (data.child('from').val() === auth.uid || data.child('to').val() === auth.uid)",
+        ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid) || data.child('from').val() === auth.uid || data.child('to').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['from','to','fromName','toName','poi','offerItem','offerQty','askItem','askQty','status','ts','expires'])",
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'offered' || newData.val() === 'countered' || newData.val() === 'done' || newData.val() === 'cancelled' || newData.val() === 'declined')"
+        },
+        "offerQty": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+        },
+        "askQty": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+        },
+        "$other": {
+          ".validate": true
+        }
+      }
     }
   }
 }

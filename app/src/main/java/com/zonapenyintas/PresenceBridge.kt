@@ -21,6 +21,7 @@ class PresenceBridge(private val webView: WebView) {
     private var uid: String? = null
     private var listening = false
     private var chatListening = false
+    private var tradeListening = false
     private val pendingChat = mutableListOf<String>()
     private var pendingJson: String? = null
 
@@ -34,6 +35,7 @@ class PresenceBridge(private val webView: WebView) {
             writePresence(json)
             startListening()
             startChatListening()
+            startTradeListening()
             flushPendingChat()
         } else {
             auth.signInAnonymously().addOnSuccessListener { result ->
@@ -47,6 +49,7 @@ class PresenceBridge(private val webView: WebView) {
                 pendingJson?.let { writePresence(it) }
                 startListening()
                 startChatListening()
+                startTradeListening()
                 flushPendingChat()
             }
         }
@@ -178,5 +181,72 @@ class PresenceBridge(private val webView: WebView) {
                     // Chat gagal dibaca: game lanjut offline.
                 }
             })
+    }
+
+    /** Barter: JS menulis/memperbarui tawaran, Kotlin meneruskan tawaran
+     *  yang melibatkan pemain ini balik ke JS lewat window.__zpTrade. */
+    @JavascriptInterface
+    fun tradeWrite(json: String) {
+        val id = uid ?: return
+        try {
+            val o = JSONObject(json)
+            val tradeId = o.optString("id", "").take(64)
+            if (tradeId.isEmpty()) return
+            val data = mutableMapOf<String, Any>()
+            listOf("from","to","fromName","toName","poi","offerItem","askItem","status").forEach { k ->
+                if (o.has(k)) data[k] = o.optString(k, "").take(64)
+            }
+            listOf("offerQty","askQty").forEach { k ->
+                if (o.has(k)) data[k] = o.optInt(k, 0).coerceIn(0, 999)
+            }
+            if (o.has("ts")) data["ts"] = o.optLong("ts", System.currentTimeMillis())
+            if (o.has("expires")) data["expires"] = o.optLong("expires", 0L)
+            val ref = FirebaseDatabase.getInstance().getReference("trades/$tradeId")
+            if (o.optBoolean("create")) ref.setValue(data) else ref.updateChildren(data)
+            startTradeListening()
+        } catch (e: Exception) {
+            // Tawaran tidak valid: abaikan.
+        }
+    }
+
+    private fun startTradeListening() {
+        val id = uid ?: return
+        if (tradeListening) return
+        tradeListening = true
+        val db = FirebaseDatabase.getInstance().getReference("trades")
+        val seen = mutableMapOf<String, JSONObject>()
+        fun emit() {
+            val arr = org.json.JSONArray()
+            seen.values.forEach { arr.put(it) }
+            val payload = JSONObject()
+            payload.put("uid", id)
+            payload.put("trades", arr)
+            val js = "window.__zpTrade && window.__zpTrade(" + JSONObject.quote(payload.toString()) + ");"
+            webView.post { webView.evaluateJavascript(js, null) }
+        }
+        fun listener() = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                for (child in snapshot.children) {
+                    val key = child.key ?: continue
+                    val m = JSONObject()
+                    m.put("id", key)
+                    listOf("from","to","fromName","toName","poi","offerItem","askItem","status").forEach { k ->
+                        m.put(k, child.child(k).getValue(String::class.java) ?: "")
+                    }
+                    listOf("offerQty","askQty").forEach { k ->
+                        m.put(k, child.child(k).getValue(Long::class.java) ?: 0L)
+                    }
+                    m.put("ts", child.child("ts").getValue(Long::class.java) ?: 0L)
+                    m.put("expires", child.child("expires").getValue(Long::class.java) ?: 0L)
+                    seen[key] = m
+                }
+                emit()
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        db.orderByChild("to").equalTo(id).limitToLast(10).addValueEventListener(listener())
+        db.orderByChild("from").equalTo(id).limitToLast(10).addValueEventListener(listener())
+    }
+
     }
 }

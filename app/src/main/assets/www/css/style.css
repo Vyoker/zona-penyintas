@@ -1325,3 +1325,17 @@ html, body { overscroll-behavior: none; }
 .float-btn { flex: 1 1 0; max-height: none; }
 .radiasi-popup { width: min(330px, 66vw); align-items: stretch; }
 .radiasi-popup img { width: 104px; height: auto; object-fit: contain; background: rgba(8,12,4,0.85); }
+
+/* v0.2.52 panel barter */
+.trade-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 45; width: min(430px, 92vw); max-height: 86%; display: flex; flex-direction: column; background: rgba(24,17,8,0.92); border: 1px solid rgba(216,185,106,0.6); border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,0.65); color: #f0e2c4; overflow: hidden; }
+.trade-panel.hidden { display: none; }
+.trade-body { padding: 10px; overflow-y: auto; font-size: 12px; line-height: 1.5; }
+.trade-items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.trade-item { display: flex; align-items: center; gap: 6px; padding: 6px; text-align: left; font-size: 11px; }
+.trade-item img { width: 26px; height: 26px; object-fit: contain; }
+.trade-item.sel { outline: 2px solid #e8c26a; }
+.trade-actions { display: flex; gap: 8px; padding: 10px; }
+.trade-actions button { flex: 1; padding: 8px; font-weight: bold; }
+.trade-qty { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.trade-qty button { width: 34px; height: 30px; font-size: 16px; }
+#playerCardTrade { margin-top: 8px; padding: 6px 14px; font-weight: bold; }
