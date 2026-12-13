@@ -2907,8 +2907,10 @@
     $("settingsClose").addEventListener("click", closeSettings);
     var btnTut = $("btnTutorial");
     if (btnTut) { btnTut.addEventListener("click", function () { closeSettings(); openMap(); startTutorial(); }); }
-    $("tutNext").addEventListener("click", function () { if (tutStep >= TUT.length - 1) { endTutorial(); } else { tutStep += 1; tutShow(); } });
-    $("tutSkip").addEventListener("click", endTutorial);
+    var btnTutNext = $("tutNext");
+    if (btnTutNext) { btnTutNext.addEventListener("click", function () { if (tutStep >= TUT.length - 1) { endTutorial(); } else { tutStep += 1; tutShow(); } }); }
+    var btnTutSkip = $("tutSkip");
+    if (btnTutSkip) { btnTutSkip.addEventListener("click", endTutorial); }
     $("btnSettingsMenu").addEventListener("click", function () { closeSettings(); goToMenu(); });
     $("btnSaveOnline").addEventListener("click", function () {
       var s = loadSave();
@@ -3126,7 +3128,7 @@
       setTimeout(function () {
         scr.classList.add("hidden");
         $("loading").classList.remove("hidden");
-        AudioMan.unlock();
+        try { AudioMan.unlock(); } catch (e) {}
         runLoading();
       }, 4000);
     }
@@ -3143,9 +3145,25 @@
       });
     }
   }
-  bind();
-  refreshToggles();
-  AudioMan.setMusic(settings.music);
-  AudioMan.setSfx(settings.sfx);
+  try { bind(); } catch (e) {}
+  try { refreshToggles(); } catch (e) {}
+  try { AudioMan.setMusic(settings.music); } catch (e) {}
+  try { AudioMan.setSfx(settings.sfx); } catch (e) {}
   startIntro();
+  /* Watchdog anti-stuck: kalau alur pembuka macet, paksa masuk menu. */
+  setTimeout(function () {
+    var stuck = ["intro", "logoScreen", "loading"].some(function (id) {
+      var el = $(id);
+      return el && !el.classList.contains("hidden");
+    });
+    if (stuck) {
+      ["intro", "logoScreen", "loading"].forEach(function (id) {
+        var el = $(id);
+        if (el) { el.classList.add("hidden"); }
+      });
+      $("menu").classList.remove("hidden");
+      try { refreshContinue(); } catch (e) {}
+      try { refreshToggles(); } catch (e) {}
+    }
+  }, 25000);
 })();
