@@ -773,6 +773,14 @@
     }).join("");
     box.scrollTop = box.scrollHeight;
   }
+  function renderMiniChat() {
+    var box = $("miniChatBody"); if (!box) { return; }
+    var last = chatMessages.slice(-3);
+    box.innerHTML = last.length ? last.map(function (m) {
+      var f = m.faction ? factionById(m.faction) : null;
+      return '<div class="mini-chat-line"><b style="color:' + (f ? f.color : "#d8b96a") + '">[' + escapeHtml(m.name || "Penyintas") + ']</b> ' + escapeHtml(m.text || "") + '</div>';
+    }).join("") : '<div class="mini-chat-line">Belum ada pesan. Ketuk untuk menyapa.</div>';
+  }
   function updateChatBadge() {
     var b = $("chatBadge"); if (!b) { return; }
     b.textContent = chatUnread > 99 ? "99+" : String(chatUnread);
@@ -792,7 +800,7 @@
         }
       });
       chatMessages = msgs.slice(-50);
-      updateChatBadge();
+      updateChatBadge(); renderMiniChat();
       if (chatOpen) { renderChat(); }
     } catch (e) {}
   }
@@ -973,7 +981,6 @@
     $("loot").classList.add("hidden");
     $("menu").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("bag").classList.remove("hidden");
     bagPage = 0;
@@ -1079,7 +1086,6 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("dashboard").classList.add("hidden");
     $("profile").classList.remove("hidden");
     renderProfile();
     refreshHud();
@@ -1223,27 +1229,11 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("menu").classList.remove("hidden");
     refreshContinue();
   }
   /* Beranda di dalam game (v0.2.6): dibuka dari tombol floating. */
-  function openBeranda() {
-    var s = loadSave(); if (!s) { return; }
-    $("menu").classList.add("hidden");
-    $("loading").classList.add("hidden");
-    $("map").classList.add("hidden");
-    $("loot").classList.add("hidden");
-    $("bag").classList.add("hidden");
-    $("camp").classList.add("hidden");
-    $("profile").classList.add("hidden");
-    $("dashboard").classList.remove("hidden");
-    $("dashLoc").textContent = s.location;
-    $("dashClock").textContent = fmtClock(s);
-    renderBeranda();
-    refreshHud();
-  }
 
   /* ============ FASE 5: CAMP + PET ============ */
   function activePet(s) {
@@ -1335,7 +1325,6 @@
     $("map").classList.add("hidden");
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
-    $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("camp").classList.remove("hidden");
     renderCamp();
@@ -1475,7 +1464,6 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("map").classList.remove("hidden");
     selectedPoi = null;
@@ -1487,6 +1475,7 @@
     $("btnEnter").disabled = true;
     renderPois();
     placePlayer();
+    updateFloatBadges(); renderMiniChat();
     applyMapView();
     refreshHud();
   }
@@ -1554,7 +1543,7 @@
     wrap.addEventListener("touchcancel", endTouch);
     wrap.addEventListener("click", function (e) {
       if (suppressMapClick) { e.stopPropagation(); e.preventDefault(); return; }
-      if (!e.target.closest(".poi, .float-left, .float-right, .travel-popup, .chat-panel, #playerCard, .presence-marker, .float-stats, .float-money")) { hideTravel(); }
+      if (!e.target.closest(".poi, .float-left, .float-right, .travel-popup, .chat-panel, .mini-chat, .radiasi-popup, #playerCard, .presence-marker, .float-stats, .float-money")) { hideTravel(); }
     }, true);
   }
   function openLoot() {
@@ -1563,7 +1552,6 @@
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("loot").classList.remove("hidden");
     $("lootTitle").textContent = p.name;
@@ -1649,7 +1637,7 @@
     { sel: "#camp .camp-left", judul: "Fasilitas Markas", teks: "Di Markas ada Istirahat untuk memulihkan energi, Simpanan, Pet pendamping, Tempa untuk memperkuat perlengkapan sampai +10, Kerajinan untuk merakit senjata api dan amunisi, Toko untuk jual beli pakai Rupiah, dan Mall untuk senjata pabrikan pakai kredit." },
     { sel: '#camp [data-nav="map"]', judul: "Kembali ke Peta", teks: "Ketuk Peta untuk kembali menjelajah Bandung.", klik: true },
     { sel: "#floatMisi", judul: "Misi Cerita", teks: "Tombol Misi berisi cerita dan tugasmu. Selesaikan untuk dapat EXP, Rupiah, dan hadiah. Ketuk untuk melihatnya.", klik: true, setelah: function () { var m = $("misi"); if (m) { m.classList.add("hidden"); } } },
-    { sel: ".float-left", judul: "Beranda, Hadiah, Istirahat", teks: "Beranda berisi info Faksi, Pas Zona, dan Isi Kredit. Hadiah memberi bantuan harian gratis. Istirahat memulihkan energi di tempat. Gabung Faksi untuk misi harian dan reputasi, dan Pas Zona memberi hadiah tiap naik level." },
+    { sel: ".float-left", judul: "Tombol Pinggir Peta", teks: "Semua menu ada di tombol kecil pinggir kiri: Zirah Radiasi, Pas Zona, Faksi, Isi Kredit, Hadiah harian, Misi, dan Istirahat. Di kiri bawah ada chat global mini, ketuk untuk membuka panel chat dan ngobrol dengan penyintas lain yang online." },
     { sel: null, judul: "Bertarung", teks: "Saat bertemu musuh, kamu bertarung di petak 7x7. Tiap giliran punya 10 AP: Pindah 1 AP per petak, menyerang memakai kartu senjata, Pakai Item untuk obat. Senjata api butuh amunisi hasil Kerajinan. Akhiri Putaran bila AP habis, Kabur bila kalah kuat. Menang dapat EXP, Rupiah, dan barang." },
     { sel: '#map [data-nav="menu"]', judul: "Menu dan Simpan Online", teks: "Terakhir, ketuk Menu untuk Pengaturan. Di sana ada Simpan Online dan kode save-mu. Catat kode itu dan jangan dibagikan ke siapa pun, karena siapa pun yang tahu bisa memuat save-mu.", klik: true },
     { sel: "#settings .settings-box", judul: "Selamat Bertahan", teks: "Tutorial selesai. Mulai dari Misi pertama, kumpulkan bahan, dan jangan mati di zona ini. Tutorial bisa diputar ulang dari Pengaturan." }
@@ -2999,51 +2987,29 @@
   }
 
   /* ============ FASE 6: DASHBOARD ============ */
-  var DASH_CARDS = [
-    { id: "radiasi", title: "Zirah Radiasi", bg: "url('images/zirah-radiasi-poster.webp') right center/auto 100% no-repeat, linear-gradient(160deg, #16240f, #0c1408)" },
-    { id: "pass", title: "Pas Zona", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
-    { id: "faksi", title: "Faksi", bg: "url('images/character/vn_bluetiger.png') right center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
-    { id: "topup", title: "Isi Kredit", bg: "url('images/menu-bg.webp') center/cover no-repeat" }
-  ];
-  function dashCardInfo(id, s) {
-    if (id === "radiasi") {
-      var owned = !!(s && ((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi")));
-      return { sub: owned ? "Sudah kamu miliki. Pasang dari Tas untuk aura hijau + serangan balik." : "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.", btn: owned ? "Dimiliki" : "Beli 1.999 Kredit" };
-    }
-    if (id === "pass") {
-      if (!s) { return { sub: "Season Pass — trek gratis dan premium.", btn: "Buka" }; }
-      var n = passClaimableCount(s);
-      return { sub: "Level " + s.pass.level + "/100" + (s.pass.premium ? " — Berbayar aktif." : " — Berbayar 299 kredit.") + (n ? " " + n + " hadiah bisa diklaim." : ""), btn: n ? "Klaim" : "Buka", badge: n || 0 };
-    }
-    if (id === "faksi") {
-      var f = s && s.faction && s.faction.id ? factionById(s.faction.id) : null;
-      return { sub: f ? f.name + " — Reputasi " + (s.faction.rep || 0) + ". Kerjakan misi harian faksimu." : "Pilih faksimu dan kerjakan misi harian untuk reputasi.", btn: "Buka" };
-    }
-    return { sub: "Saldo kreditmu: " + (s ? s.kredit : 0) + " kredit. Isi untuk membuka fitur premium.", btn: "Buka" };
-  }
-  function dashCardAction(id) {
-    if (id === "radiasi") { buyZirahRadiasi(); renderDashGrid(); return; }
-    if (!loadSave()) { return; }
-    if (id === "pass") { openPass(); }
-    else if (id === "faksi") { openFaksi(); }
-    else if (id === "topup") { openIsiKredit(); }
-  }
-  function renderDashGrid() {
-    var grid = $("dashGrid"); if (!grid) { return; }
+  function updateFloatBadges() {
     var s = loadSave();
-    grid.innerHTML = "";
-    DASH_CARDS.forEach(function (card) {
-      var info = dashCardInfo(card.id, s);
-      var div = document.createElement("div");
-      div.className = "dash-card";
-      div.style.background = card.bg;
-      div.innerHTML = '<div class="dash-card-text"><b>' + card.title + "</b><span>" + info.sub + "</span></div>" +
-        (info.badge ? '<span class="dash-card-badge">' + info.badge + "</span>" : "") +
-        '<button type="button">' + info.btn + "</button>";
-      div.addEventListener("click", function () { dashCardAction(card.id); });
-      grid.appendChild(div);
-    });
+    var rb = $("floatRadiasiBadge"), pb = $("floatPassBadge");
+    if (rb) {
+      var owned = !!(s && ((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi")));
+      rb.textContent = owned ? "Dimiliki" : "1.999";
+      rb.classList.toggle("hidden", owned);
+    }
+    if (pb) {
+      var n = s ? passClaimableCount(s) : 0;
+      pb.textContent = String(n);
+      pb.classList.toggle("hidden", !n);
+    }
   }
+  function refreshRadiasiPopup() {
+    var s = loadSave(); if (!s) { return; }
+    var owned = !!((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi"));
+    $("radiasiPopupDesc").textContent = owned ? "Sudah kamu miliki. Pasang dari Tas untuk aura hijau + serangan balik." : "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang. Saldo: " + (s.kredit || 0) + " kredit.";
+    $("radiasiBuy").textContent = owned ? "Dimiliki" : "Beli 1.999 Kredit";
+    $("radiasiBuy").disabled = owned;
+  }
+  function openRadiasiPopup() { refreshRadiasiPopup(); $("radiasiPopup").classList.remove("hidden"); }
+  function closeRadiasiPopup() { $("radiasiPopup").classList.add("hidden"); }
   /* Bantuan Harian: kalender 7 hari ala referensi, bonus di Hari 7.
      Selesai Hari 7, siklus mulai lagi dari Hari 1 keesokan harinya. */
   var DAILY_REWARDS = [
@@ -3188,7 +3154,7 @@
     if (r.kredit) { return '<img src="images/icons/kredit.webp" alt="">'; }
     return '<img src="images/icons/rupiah.webp" alt="">';
   }
-  function updateDashPass() { renderDashGrid(); }
+  function updateDashPass() { updateFloatBadges(); }
   function openPass() {
     renderPass("");
     $("pass").classList.remove("hidden");
@@ -3317,30 +3283,9 @@
     s.inventory.zirah_radiasi = (s.inventory.zirah_radiasi || 0) + 1;
     saveGame(s);
     refreshHud();
-    renderBeranda();
+    updateFloatBadges(); refreshRadiasiPopup();
     log("Zirah Radiasi terbeli 1.999 kredit dan masuk Tas. Pasang di slot Badan untuk mengaktifkan aura hijau.");
   }
-  function renderBeranda() {
-    var s = loadSave();
-    if (!s) {
-      $("dashName").textContent = "Penyintas";
-      $("dashLevel").textContent = "Lv 1";
-      $("dashXpFill").style.width = "0%";
-      $("dashXpText").textContent = "Pengalaman: 0/100";
-      $("dashStats").innerHTML = "Belum ada save. Buat permainan baru.";
-      $("dashEquip").innerHTML = "";
-    } else {
-      $("dashName").textContent = s.name;
-      $("dashLevel").textContent = "Lv " + s.level;
-      $("dashXpFill").style.width = Math.min(100, Math.round(s.xp / s.xpToNext * 100)) + "%";
-      $("dashXpText").textContent = "Pengalaman: " + s.xp + "/" + s.xpToNext;
-      $("dashStats").innerHTML = "HP: <b>" + s.hp + "</b> — Energi: <b>" + s.energy + "</b> — Radiasi: <b>" + s.radiation + "</b><br>Rupiah: <b>Rp" + s.rupiah + "</b> — " + fmtClock(s) + "<br>Lokasi: <b>" + s.location + "</b>";
-      var w = s.equipment && s.equipment.weapon ? ITEMS[s.equipment.weapon] : null;
-      $("dashEquip").innerHTML = "Senjata: <b>" + (w ? w.name : "Tinju") + "</b><br>Pertahanan: <b>DEF " + armorDef(s) + "</b>";
-    }
-    renderDashGrid();
-  }
-
   /* ============ FASE FAKSI (v0.2.17, data ES) ============ */
   var FACTIONS = [
     { id: "blue_tiger", name: "Harimau Biru", theme: "Air & Hewan", color: "#3b82f6", desc: "Kelompok pemburu yang bergerak selincah air dan setajam insting hewan buas. Anggotanya mahir membaca medan basah dan jejak satwa liar." },
@@ -3562,7 +3507,12 @@
     $("prologSkip").addEventListener("click", function () { prologStep = PROLOG_TEKS.length - 2; prologAdvance(true); });
     $("prologNameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { finishProlog(); } });
     $("btnProfile").addEventListener("click", openProfile);
-    $("floatDash").addEventListener("click", openBeranda);
+    $("floatRadiasi").addEventListener("click", openRadiasiPopup);
+    $("radiasiClose").addEventListener("click", closeRadiasiPopup);
+    $("radiasiBuy").addEventListener("click", buyZirahRadiasi);
+    $("floatPass").addEventListener("click", function () { if (loadSave()) { openPass(); } });
+    $("floatFaksi").addEventListener("click", function () { if (loadSave()) { openFaksi(); } });
+    $("floatTopup").addEventListener("click", function () { if (loadSave()) { openIsiKredit(); } });
     $("floatDaily").addEventListener("click", openDaily);
     bindMapTouch();
     renderRoads();
@@ -3730,7 +3680,7 @@
       log(aktif ? "Peta luas kepulauan Indonesia. Bandung adalah satu-satunya zona aktif." : "Tampilan peta kota Bandung.");
     }
     $("floatMisi").addEventListener("click", openMisi);
-    $("floatChat").addEventListener("click", openChat);
+    $("miniChat").addEventListener("click", openChat);
     $("travelClose").addEventListener("click", hideTravel);
     $("chatClose").addEventListener("click", closeChat);
     $("chatSend").addEventListener("click", sendChatMessage);

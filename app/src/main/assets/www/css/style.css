@@ -1295,3 +1295,23 @@ html, body { overscroll-behavior: none; }
 .travel-popup .travel-meta { color: #c9b183; }
 .travel-close { position: absolute; top: -11px; right: 10px; padding: 2px 10px; font-size: 10px; font-weight: bold; border-radius: 999px; }
 .chat-panel { bottom: 14px; }
+
+/* v0.2.48: UI pinggir peta ala Day R, mini chat, popup Radiasi. */
+.float-left { top: 42px; gap: 3px; }
+.float-btn { width: 46px; min-height: 38px; padding: 3px 1px; font-size: 7.5px; position: relative; }
+.float-btn .ui-icon { width: 14px; height: 14px; }
+.float-badge { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 14px; padding: 0 3px; border-radius: 7px; background: #b91c1c; color: #fff; font-size: 8px; font-weight: bold; line-height: 14px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.mini-chat { position: absolute; left: 58px; bottom: 8px; z-index: 30; width: min(330px, 40vw); background: rgba(10,8,5,0.62); border: 1px solid rgba(216,185,106,0.35); border-radius: 8px; padding: 5px 8px 6px; color: #f0e2c4; cursor: pointer; backdrop-filter: blur(2px); }
+.mini-chat-head { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: bold; letter-spacing: 0.5px; color: #d8b96a; border-bottom: 1px solid rgba(216,185,106,0.3); padding-bottom: 3px; margin-bottom: 3px; position: relative; }
+.mini-chat-head .chat-badge { position: static; }
+.mini-chat-arrow { margin-left: auto; font-size: 9px; }
+.mini-chat-line { font-size: 11px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.radiasi-popup { position: absolute; left: 58px; top: 42px; z-index: 38; width: min(300px, 62vw); display: flex; gap: 9px; padding: 9px; border-radius: 12px; border: 1px solid rgba(140,200,90,0.55); background: rgba(16,24,10,0.88); box-shadow: 0 8px 28px rgba(0,0,0,0.6); color: #eef5dd; animation: travelPop 0.22s ease-out; }
+.radiasi-popup img { width: 84px; height: 118px; object-fit: cover; border-radius: 8px; }
+.radiasi-popup-info { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.radiasi-popup-info b { font-size: 14px; color: #b7e28a; }
+.radiasi-popup-info span { flex: 1; font-size: 11px; line-height: 1.4; }
+.radiasi-popup-info button { padding: 6px 10px; font-size: 11px; font-weight: bold; }
+.chat-head button { padding: 3px 9px; font-size: 10px; border-width: 4px; border-image-width: 4px 5px; min-height: 0; }
+.chat-input-row button { padding: 5px 11px; font-size: 11px; border-width: 4px; border-image-width: 4px 5px; min-height: 0; }
+.chat-input-row input { padding: 6px 8px; font-size: 12px; }

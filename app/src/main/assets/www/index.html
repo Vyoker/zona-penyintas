@@ -60,36 +60,9 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.47 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.48 — VyokerDEV</div>
   </section>
 
-  <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
-  <section id="dashboard" class="screen hidden">
-    <div class="hud">
-      <div class="hud-left"><b>Beranda</b><span id="dashLoc">Alun-Alun Bandung</span></div>
-      <div class="hud-right"><span id="dashClock">Hari 1 — 08:00</span></div>
-    </div>
-    <div class="dash-body">
-      <div class="dash-player">
-        <div class="dash-avatar"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
-        <b id="dashName">Penyintas</b>
-        <span id="dashLevel">Lv 1</span>
-        <div class="bar"><div id="dashXpFill"></div></div>
-        <span id="dashXpText">Pengalaman: 0/100</span>
-        <div class="dash-stats" id="dashStats"></div>
-        <div class="dash-equip" id="dashEquip"></div>
-      </div>
-      <div class="dash-main"><div class="dash-grid" id="dashGrid"></div></div>
-    </div>
-    <div class="bottomnav">
-      <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
-      <button type="button" data-nav="bag"><img class="ui-icon" src="images/icons/tas.webp" alt=""><span>Tas</span></button>
-      <div class="nav-rad rad-white" title="Radiasi"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><b class="nav-rad-val">0</b></div>
-      <button type="button" data-nav="profile"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Profil</span></button>
-      <button type="button" data-nav="camp"><img class="ui-icon" src="images/icons/camp.webp" alt=""><span>Markas</span></button>
-      <button type="button" data-nav="menu"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Menu</span></button>
-    </div>
-  </section>
 
   <!-- PROFIL - layar penuh ala referensi (karakter + slot equipment) -->
   <section id="profile" class="screen hidden">
@@ -192,11 +165,23 @@
         </div>
       </div>
       <div class="float-left">
-        <button type="button" id="floatDash" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Beranda</span></button>
+        <button type="button" id="floatRadiasi" class="float-btn"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><span>Radiasi</span><span id="floatRadiasiBadge" class="float-badge hidden">1.999</span></button>
+        <button type="button" id="floatPass" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Pas Zona</span><span id="floatPassBadge" class="float-badge hidden">0</span></button>
+        <button type="button" id="floatFaksi" class="float-btn"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Faksi</span></button>
+        <button type="button" id="floatTopup" class="float-btn"><img class="ui-icon" src="images/icons/kredit.webp" alt=""><span>Kredit</span></button>
         <button type="button" id="floatDaily" class="float-btn"><img class="ui-icon" src="images/icons/hadiah.webp" alt=""><span>Hadiah</span></button>
         <button type="button" id="floatMisi" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Misi</span></button>
-        <button type="button" id="floatChat" class="float-btn chat-float-btn"><span>Chat</span><span id="chatBadge" class="chat-badge hidden">0</span></button>
         <button type="button" id="btnRest" class="float-btn"><img class="ui-icon" src="images/icons/istirahat.webp" alt=""><span>Istirahat</span></button>
+      </div>
+      <div id="miniChat" class="mini-chat" title="Buka chat global">
+        <div class="mini-chat-head"><span>Umum</span><span id="chatBadge" class="chat-badge hidden">0</span><span class="mini-chat-arrow">&#9650;</span></div>
+        <div id="miniChatBody" class="mini-chat-body"><div class="mini-chat-line">Chat global terhubung di sini.</div></div>
+      </div>
+      <div id="radiasiPopup" class="radiasi-popup hidden">
+        <button type="button" id="radiasiClose" class="travel-close">Tutup</button>
+        <img src="images/zirah-radiasi-poster.webp" alt="Zirah Radiasi">
+        <div class="radiasi-popup-info"><b>Zirah Radiasi</b><span id="radiasiPopupDesc">DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.</span>
+        <button type="button" id="radiasiBuy">Beli 1.999 Kredit</button></div>
       </div>
       <div class="float-right">
         <button type="button" id="btnGlobe" class="float-circle" title="Peta Luas"><img class="globe-icon" src="images/icons/peta-dunia.webp" alt="Peta Luas"></button>
