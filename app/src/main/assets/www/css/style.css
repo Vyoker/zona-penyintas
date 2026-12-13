@@ -1197,3 +1197,13 @@ body.night .stat-chip.clock{color:#bcd3ff}
 .sub-pilih-card.tier-bronze { border-color: #b08d57; }
 .sub-pilih-card.tier-silver { border-color: #c0c8d0; }
 .sub-pilih-card.tier-golden { border-color: #ffd700; box-shadow: 0 0 12px rgba(255,215,0,0.6); }
+
+/* v0.2.41: rasa native, kunci seleksi teks dan menu tekan-lama */
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, video { -webkit-user-drag: none; user-drag: none; }
+html, body { overscroll-behavior: none; }
+#introVideo { pointer-events: none; background: #000; }
+#introVideo::-webkit-media-controls, #introVideo::-webkit-media-controls-enclosure,
+#introVideo::-webkit-media-controls-panel, #introVideo::-webkit-media-controls-play-button,
+#introVideo::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }

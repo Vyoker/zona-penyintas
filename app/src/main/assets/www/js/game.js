@@ -3393,6 +3393,7 @@
     vid.addEventListener("ended", finish);
     intro.addEventListener("click", finish);
     setTimeout(finish, 5000);
+    vid.muted = true; vid.controls = false;
     var p = null;
     try { p = vid.play(); } catch (e) { p = null; }
     if (p && p.catch) {
@@ -3403,6 +3404,18 @@
       });
     }
   }
+  /* v0.2.41: blokir menu konteks dan seleksi teks ala halaman web,
+     kecuali di kolom input kode. */
+  document.addEventListener("contextmenu", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) { return; }
+    e.preventDefault();
+  });
+  document.addEventListener("selectstart", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) { return; }
+    e.preventDefault();
+  });
   try { bind(); } catch (e) {}
   try { refreshToggles(); } catch (e) {}
   try { AudioMan.setMusic(settings.music); } catch (e) {}
