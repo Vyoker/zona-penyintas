@@ -247,7 +247,7 @@ private fun NavItem(
             AssetIcon(icon, 20)
             Text(
                 text = label,
-                color = if (active) Color(0xFF14100A) else Cream,
+                color = Cream,
                 fontSize = 10.sp,
                 lineHeight = 12.sp,
                 maxLines = 1,
@@ -298,7 +298,7 @@ fun MapOverlay(state: OverlayState, onAction: (String) -> Unit) {
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .padding(start = 6.dp, top = 46.dp, bottom = 66.dp)
+                .padding(start = 6.dp, top = 46.dp, bottom = 84.dp)
         ) {
             FloatButton("radiasi", "Radiasi", state.radiasiBadge, Modifier.weight(1f)) { onAction("radiasi") }
             FloatButton("menu", "Pas Zona", state.passBadge, Modifier.weight(1f)) { onAction("pass") }
@@ -367,25 +367,33 @@ fun MapOverlay(state: OverlayState, onAction: (String) -> Unit) {
         ) {
             NavItem("peta", "Peta", true, Modifier.weight(1f)) { onAction("nav:map") }
             NavItem("tas", "Tas", false, Modifier.weight(1f)) { onAction("nav:bag") }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .padding(3.dp)
             ) {
-                AssetIcon("radiasi", 20)
-                Text(
-                    text = "${state.radiation}",
+                PlateBackground(accent = false)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    AssetIcon("radiasi", 20)
+                    Text(
+                        text = "${state.radiation}",
                     color = when {
                         state.radiation >= 90 -> Color(0xFFFF6B57)
                         state.radiation > 50 -> AccentOrange
                         else -> Cream
                     },
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                )
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
+                        maxLines = 1,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
             }
             NavItem("profil", "Profil", false, Modifier.weight(1f)) { onAction("nav:profile") }
             NavItem("camp", "Markas", false, Modifier.weight(1f)) { onAction("nav:camp") }
