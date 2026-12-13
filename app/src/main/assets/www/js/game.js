@@ -451,7 +451,7 @@
   function questTerbuka(s, q) { return !q.prereqQuestId || !!questState(s).selesai[q.prereqQuestId]; }
   function questProgres(s, q) {
     return q.objectives.map(function (o) {
-      var punya = o.itemId ? (s.inventory[o.itemId] || 0) : (questState(s).buru[o.enemyName] || 0);
+      var punya = o.itemId ? (s.inventory[o.itemId] || 0) : ((questState(s).buru[q.id] || {})[o.enemyName] || 0);
       var nama = o.itemId ? (ITEMS[o.itemId] ? ITEMS[o.itemId].name : o.itemId) : o.enemyName;
       return { nama: nama, punya: Math.min(punya, o.target), target: o.target, cukup: punya >= o.target };
     });
@@ -471,7 +471,9 @@
     var i = 0;
     function tampil() {
       var akhir = i >= d[fase].length - 1;
-      openModal(q.title, '<div class="misi-dialog"><b>' + (d.speaker || "Penyintas") + '</b><p>' + d[fase][i] + '</p>' +
+      var portrait = d.portrait ? d.portrait.replace(/^assets\//, "") : "";
+      openModal(q.title, '<div class="misi-dialog">' + (portrait ? '<img class="misi-portrait" src="' + portrait + '" alt="">' : "") +
+        '<div class="misi-dialog-text"><b>' + (d.speaker || "Penyintas") + '</b><p>' + d[fase][i] + '</p></div></div>' +
         '<button type="button" id="misiDialogNext" class="misi-next">' + (akhir ? "Tutup" : "Lanjut") + '</button></div>');
       var b = $("misiDialogNext");
       if (b) { b.addEventListener("click", function () {
@@ -2178,7 +2180,13 @@
     if (win) {
       gainXp(s, combat.enemy.xp);
       if (!s.quests) { s.quests = { selesai: {}, buru: {} }; }
-      s.quests.buru[combat.enemy.name] = (s.quests.buru[combat.enemy.name] || 0) + 1;
+      QUESTS.forEach(function (q) {
+        if (s.quests.selesai[q.id] || !questTerbuka(s, q)) { return; }
+        var cocok = q.objectives.some(function (o) { return o.enemyName === combat.enemy.name; });
+        if (!cocok) { return; }
+        if (!s.quests.buru[q.id]) { s.quests.buru[q.id] = {}; }
+        s.quests.buru[q.id][combat.enemy.name] = (s.quests.buru[q.id][combat.enemy.name] || 0) + 1;
+      });
       var rupiah = 50 + Math.floor(Math.random() * 101);
       s.rupiah = (s.rupiah || 0) + rupiah;
       var table = LOOT_TABLES[s.poi] || LOOT_TABLES.alun;

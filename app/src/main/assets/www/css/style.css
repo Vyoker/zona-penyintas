@@ -1137,3 +1137,7 @@ body.night .stat-chip.clock{color:#bcd3ff}
 .misi-dialog b{color:var(--gold)}
 .misi-dialog p{margin:8px 0;line-height:1.5}
 .misi-next{width:100%;padding:10px;font-weight:bold}
+
+.misi-dialog{display:flex;gap:14px;align-items:flex-start}
+.misi-portrait{width:150px;max-height:240px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.misi-dialog-text{flex:1;min-width:0}
