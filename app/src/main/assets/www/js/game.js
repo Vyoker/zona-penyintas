@@ -1189,6 +1189,8 @@
     var input = $("authCode");
     if (input) { input.addEventListener("change", function () { try { localStorage.setItem("zona-penyintas-auth-draft", input.value); } catch (e) {} }); }
   }
+  function showTravel() { var t = $("travelPanel"); if (t) { t.classList.remove("hidden"); } }
+  function hideTravel() { var t = $("travelPanel"); if (t) { t.classList.add("hidden"); } }
   function selectPoi(p) {
     if (isWalking) { return; }
     selectedPoi = p;
@@ -1213,6 +1215,7 @@
       $("btnEnter").disabled = true;
       if (s.energy < 10) { log("Energi terlalu rendah untuk berjalan. Istirahat dulu."); }
     }
+    showTravel();
   }
   function goToMenu() {
     if (isWalking) { return; }
@@ -1476,6 +1479,7 @@
     $("profile").classList.add("hidden");
     $("map").classList.remove("hidden");
     selectedPoi = null;
+    hideTravel();
     $("travelTitle").textContent = "Pilih lokasi di peta";
     $("travelDesc").textContent = "Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.";
     $("travelMeta").textContent = "";
@@ -1549,7 +1553,8 @@
     wrap.addEventListener("touchend", endTouch);
     wrap.addEventListener("touchcancel", endTouch);
     wrap.addEventListener("click", function (e) {
-      if (suppressMapClick) { e.stopPropagation(); e.preventDefault(); }
+      if (suppressMapClick) { e.stopPropagation(); e.preventDefault(); return; }
+      if (!e.target.closest(".poi, .float-left, .float-right, .travel-popup, .chat-panel, #playerCard, .presence-marker, .float-stats, .float-money")) { hideTravel(); }
     }, true);
   }
   function openLoot() {
@@ -1669,6 +1674,7 @@
     tutCleanupClick();
     if (tutStep < 0 || tutStep >= TUT.length) { endTutorial(); return; }
     var st = TUT[tutStep];
+    if (st.sel === "#travelPanel") { var sv0 = loadSave(); if (sv0) { selectPoi(poiById(sv0.poi)); } }
     $("tutJudul").textContent = st.judul;
     $("tutTeks").textContent = st.teks;
     $("tutLangkah").textContent = "Langkah " + (tutStep + 1) + " dari " + TUT.length;
@@ -1736,6 +1742,7 @@
     var duration = Math.max(1200, d * (berkendara ? 700 : 2000));
     var start = Date.now();
     isWalking = true;
+    hideTravel();
     $("btnWalk").disabled = true; $("btnEnter").disabled = true;
     $("walkOverlay").classList.remove("hidden");
     log((berkendara ? "Berkendara " + vDef.name + " ke " : "Berjalan ke ") + to.name + " — " + d + " km." + (isNight(s) ? " Malam hari: konsumsi 1,5x, encounter lebih sering." : ""));
@@ -1774,6 +1781,7 @@
         $("travelDesc").textContent = to.desc;
         $("travelMeta").textContent = "";
         $("btnEnter").disabled = false;
+        showTravel();
         log("Tiba di " + to.name + ". Lapar " + s.hunger + ", Haus " + s.thirst + ", Energi " + s.energy + "." + (mogok ? " Kendaraan mogok di jalan, kondisi 0, perbaiki di Markas." : "") + (s.radiation >= 90 ? " Radiasi merah menggerogoti tubuhmu, HP -1." : ""));
         if (Math.random() < encounterChance(s) * (vDef ? vDef.encounter : 1)) {
           setTimeout(function () { openCombat("map"); }, 600);
@@ -3723,6 +3731,7 @@
     }
     $("floatMisi").addEventListener("click", openMisi);
     $("floatChat").addEventListener("click", openChat);
+    $("travelClose").addEventListener("click", hideTravel);
     $("chatClose").addEventListener("click", closeChat);
     $("chatSend").addEventListener("click", sendChatMessage);
     $("chatInput").addEventListener("input", function () { $("chatCount").textContent = String(200 - this.value.length); });

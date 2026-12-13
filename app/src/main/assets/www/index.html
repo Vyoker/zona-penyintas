@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.46 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.47 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -145,7 +145,6 @@
         <span class="stat-chip hunger"><img class="ui-icon" src="images/icons/lapar.webp" alt=""><b id="valHunger">100</b></span>
         <span class="stat-chip thirst"><img class="ui-icon" src="images/icons/haus.webp" alt=""><b id="valThirst">100</b></span>
         <span class="stat-chip energy"><img class="ui-icon" src="images/icons/energi.webp" alt=""><b id="valEnergy">100</b></span>
-        <span class="stat-chip online hidden" id="chipOnline"><b id="valOnline">0 online</b></span>
       </div>
       <div class="float-money">
         <span class="stat-chip rupiah"><img class="ui-icon" src="images/icons/rupiah.webp" alt=""><b id="valRupiah">500</b></span>
@@ -181,6 +180,17 @@
           <button type="button" id="chatSend">Kirim</button>
         </div>
       </div>
+      <div class="travel travel-popup hidden" id="travelPanel">
+        <button type="button" id="travelClose" class="travel-close">Tutup</button>
+        <div class="travel-info"><b id="travelTitle">Pilih lokasi di peta</b><p id="travelDesc">Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.</p></div>
+        <div class="travel-meta" id="travelMeta"></div>
+        <div class="travel-actions">
+          <button id="btnWalk" type="button" disabled>Jalan Kaki</button>
+          <button id="btnRide" type="button" class="hidden">Berkendara</button>
+          <button id="btnTarptent" type="button" class="hidden">Berkemah Tarptent</button>
+          <button id="btnEnter" type="button" disabled>Masuk Lokasi</button>
+        </div>
+      </div>
       <div class="float-left">
         <button type="button" id="floatDash" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Beranda</span></button>
         <button type="button" id="floatDaily" class="float-btn"><img class="ui-icon" src="images/icons/hadiah.webp" alt=""><span>Hadiah</span></button>
@@ -190,16 +200,7 @@
       </div>
       <div class="float-right">
         <button type="button" id="btnGlobe" class="float-circle" title="Peta Luas"><img class="globe-icon" src="images/icons/peta-dunia.webp" alt="Peta Luas"></button>
-      </div>
-    </div>
-    <div class="travel" id="travelPanel">
-      <div class="travel-info"><b id="travelTitle">Pilih lokasi di peta</b><p id="travelDesc">Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.</p></div>
-      <div class="travel-meta" id="travelMeta"></div>
-      <div class="travel-actions">
-        <button id="btnWalk" type="button" disabled>Jalan Kaki</button>
-        <button id="btnRide" type="button" class="hidden">Berkendara</button>
-        <button id="btnTarptent" type="button" class="hidden">Berkemah Tarptent</button>
-        <button id="btnEnter" type="button" disabled>Masuk Lokasi</button>
+        <span class="online-chip hidden" id="chipOnline"><span class="online-dot"></span><b id="valOnline">0 online</b></span>
       </div>
     </div>
     <div class="map-log" id="mapLog">Selamat datang di Bandung. Kamu berada di Alun-Alun Bandung.</div>
