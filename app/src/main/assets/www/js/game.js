@@ -629,6 +629,7 @@
     if (img) { img.src = playerMarkerImage(); }
     var chestIt = (s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
     $("playerMarker").classList.toggle("radiasi-aura", !!(chestIt && chestIt.counter));
+    if (typeof presencePublish === "function") { presencePublish(); }
   }
   function renderPois() {
     var s = loadSave(); if (!s) { return; }
@@ -646,6 +647,96 @@
         layer.appendChild(b);
       })(POIS[i]);
     }
+  }
+
+  /* ===== Presence pemain online (v0.2.44, Firebase native Android) =====
+     Kotlin PresenceBridge yang login anonim + menulis/membaca Realtime
+     Database; JS mengirim heartbeat 20 dtk dan menggambar marker player
+     lain di sekitar titik POI-nya. Tanpa jembatan native/internet,
+     presence nonaktif dan game jalan offline. */
+  var presenceUid = null, presencePlayers = {}, presenceStarted = false;
+  function presenceData() {
+    var s = loadSave(); if (!s) { return null; }
+    return {
+      name: String(s.name || "Penyintas").slice(0, 16),
+      level: s.level || 1,
+      poi: s.poi || "alun",
+      faction: (s.faction && s.faction.id) || "",
+      chest: (s.equipment && s.equipment.chest) || "",
+      lastSeen: Date.now()
+    };
+  }
+  function presencePublish() {
+    if (!window.ZpNative || !window.ZpNative.publish) { return; }
+    var d = presenceData(); if (!d) { return; }
+    try { window.ZpNative.publish(JSON.stringify(d)); } catch (e) {}
+  }
+  function startPresence() {
+    if (presenceStarted) { return; }
+    if (!window.ZpNative || !window.ZpNative.publish) { return; }
+    presenceStarted = true;
+    window.__zpPresence = function (json) {
+      try {
+        var payload = JSON.parse(json);
+        presenceUid = payload.uid || null;
+        presencePlayers = payload.players || {};
+        renderPresence();
+      } catch (e) {}
+    };
+    presencePublish();
+    setInterval(presencePublish, 20000);
+  }
+  function presenceOffset(uid, idx) {
+    var h = 0;
+    for (var i = 0; i < uid.length; i++) { h = (h * 31 + uid.charCodeAt(i)) >>> 0; }
+    var ang = (h % 360) * Math.PI / 180;
+    var r = 1.6 + (idx % 3) * 0.9;
+    return { dx: Math.cos(ang) * r, dy: Math.sin(ang) * r * 0.62 };
+  }
+  function renderPresence() {
+    var layer = $("presenceLayer"); if (!layer) { return; }
+    layer.innerHTML = "";
+    var now = Date.now();
+    var perPoi = {};
+    var online = 0;
+    Object.keys(presencePlayers).forEach(function (uid) {
+      var pl = presencePlayers[uid];
+      if (!pl || !pl.name || !pl.lastSeen || now - pl.lastSeen > 90000) { return; }
+      online++;
+      if (uid === presenceUid) { return; }
+      var poi = poiById(pl.poi); if (!poi) { return; }
+      perPoi[pl.poi] = (perPoi[pl.poi] || 0) + 1;
+      var off = presenceOffset(uid, perPoi[pl.poi]);
+      var chestIt = pl.chest ? ITEMS[pl.chest] : null;
+      var img = (chestIt && chestIt.mockup) ? "images/character/" + chestIt.mockup : "images/character/paperdoll.webp";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "presence-marker" + (chestIt && chestIt.counter ? " radiasi-aura" : "");
+      b.style.left = (poi.x + off.dx) + "%";
+      b.style.top = (poi.y + off.dy) + "%";
+      b.innerHTML = '<span class="aura-particle p1"></span><span class="aura-particle p2"></span><img src="' + img + '" alt=""><span class="presence-label">' + escapeHtml(pl.name) + "<small>Lv " + (pl.level || 1) + "</small></span>";
+      b.addEventListener("click", function (e) { e.stopPropagation(); showPlayerCard(pl, poi); });
+      layer.appendChild(b);
+    });
+    var chip = $("chipOnline");
+    if (chip) {
+      chip.classList.toggle("hidden", online === 0);
+      $("valOnline").textContent = online + " online";
+    }
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function showPlayerCard(pl, poi) {
+    var f = pl.faction ? factionById(pl.faction) : null;
+    var chestIt = pl.chest ? ITEMS[pl.chest] : null;
+    $("playerCardBody").innerHTML = "<b>" + escapeHtml(pl.name) + "</b> — Lv " + (pl.level || 1) +
+      "<br>Faksi: " + (f ? f.name : "Belum ada") +
+      "<br>Lokasi: " + poi.name +
+      "<br>Armor badan: " + (chestIt ? chestIt.name : "Tidak ada");
+    $("playerCard").classList.remove("hidden");
   }
   function refreshContinue() {
     var save = loadSave();
@@ -786,7 +877,6 @@
     $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("bag").classList.remove("hidden");
-    stopDashSlides();
     bagPage = 0;
     renderBag();
     refreshHud();
@@ -892,7 +982,6 @@
     $("camp").classList.add("hidden");
     $("dashboard").classList.add("hidden");
     $("profile").classList.remove("hidden");
-    stopDashSlides();
     renderProfile();
     refreshHud();
   }
@@ -1035,7 +1124,6 @@
     $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("menu").classList.remove("hidden");
-    stopDashSlides();
     refreshContinue();
   }
   /* Beranda di dalam game (v0.2.6): dibuka dari tombol floating. */
@@ -1052,7 +1140,6 @@
     $("dashLoc").textContent = s.location;
     $("dashClock").textContent = fmtClock(s);
     renderBeranda();
-    startDashSlides();
     refreshHud();
   }
 
@@ -1149,7 +1236,6 @@
     $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("camp").classList.remove("hidden");
-    stopDashSlides();
     renderCamp();
     refreshHud();
   }
@@ -1290,7 +1376,6 @@
     $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("map").classList.remove("hidden");
-    stopDashSlides();
     selectedPoi = null;
     $("travelTitle").textContent = "Pilih lokasi di peta";
     $("travelDesc").textContent = "Ketuk salah satu lokasi untuk melihat jarak dan waktu tempuhnya.";
@@ -1377,7 +1462,6 @@
     $("dashboard").classList.add("hidden");
     $("profile").classList.add("hidden");
     $("loot").classList.remove("hidden");
-    stopDashSlides();
     $("lootTitle").textContent = p.name;
     $("lootTitleSide").textContent = p.name;
     $("lootDesc").textContent = p.desc;
@@ -2808,59 +2892,51 @@
   }
 
   /* ============ FASE 6: DASHBOARD ============ */
-  var DASH_SLIDES = [
-    { id: "radiasi", title: "Zirah Radiasi", sub: "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.", bg: "url('images/zirah-radiasi-poster.webp') right 56px center/auto 100% no-repeat, linear-gradient(160deg, #16240f, #0c1408)" },
-    { id: "topup", title: "Isi Kredit", sub: "Isi kredit untuk membuka fitur premium seperti pet.", bg: "url('images/menu-bg.webp') center/cover no-repeat" },
-    { id: "daily", title: "Hadiah Harian", sub: "Klaim hadiah harianmu: Rp200 + 1 barang.", bg: "url('images/items/field_ration.webp') right 76px center/auto 72% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" },
-    { id: "faksi", title: "Faksi", sub: "Pilih faksimu dan kerjakan misi harian untuk reputasi.", bg: "url('images/character/vn_bluetiger.png') right 64px center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
-    { id: "pass", title: "Pas Zona", sub: "Season Pass — trek gratis dan premium.", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
-    { id: "camp", title: "Markas & Pet", sub: "Istirahat di markas, simpan barang, dan lihat pet-mu.", bg: "url('images/character/paperdoll.webp') right 84px center/auto 100% no-repeat, linear-gradient(160deg, #3d2d18, #241a0c)" }
+  var DASH_CARDS = [
+    { id: "radiasi", title: "Zirah Radiasi", bg: "url('images/zirah-radiasi-poster.webp') right center/auto 100% no-repeat, linear-gradient(160deg, #16240f, #0c1408)" },
+    { id: "pass", title: "Pas Zona", bg: "url('images/elite-pass-bg.jpg') center/cover no-repeat" },
+    { id: "faksi", title: "Faksi", bg: "url('images/character/vn_bluetiger.png') right center/auto 100% no-repeat, linear-gradient(160deg, #2c2010, #171208)" },
+    { id: "topup", title: "Isi Kredit", bg: "url('images/menu-bg.webp') center/cover no-repeat" }
   ];
-  var dashSlideIdx = 0, dashSlideTimer = null;
-  function todayStr() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  function showDashSlide(i) {
-    dashSlideIdx = i;
-    var sl = DASH_SLIDES[i];
-    var sub = sl.sub;
-    var btnText = sl.id === "camp" ? "Buka Camp" : "Buka";
-    if (sl.id === "pass") {
-      var sp = loadSave();
-      if (sp) {
-        var nClaim = passClaimableCount(sp);
-        sub = "Level " + sp.pass.level + "/100" + (sp.pass.premium ? " — Berbayar aktif." : " — Berbayar 299 kredit.") + (nClaim ? " " + nClaim + " hadiah bisa diklaim." : "");
-        btnText = nClaim ? "Klaim" : "Buka";
-      }
+  function dashCardInfo(id, s) {
+    if (id === "radiasi") {
+      var owned = !!(s && ((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi")));
+      return { sub: owned ? "Sudah kamu miliki. Pasang dari Tas untuk aura hijau + serangan balik." : "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.", btn: owned ? "Dimiliki" : "Beli 1.999 Kredit" };
     }
-    if (sl.id === "radiasi") {
-      var sd = loadSave();
-      var owned = !!(sd && ((sd.inventory && sd.inventory.zirah_radiasi > 0) || (sd.equipment && sd.equipment.chest === "zirah_radiasi")));
-      sub = owned ? "Sudah kamu miliki. Pasang dari Tas untuk mengaktifkan aura hijau dan serangan baliknya." : "DEF 100 + serangan balik sihir hijau 50%. Aura hijau di peta saat terpasang.";
-      btnText = owned ? "Dimiliki" : "Beli 1.999 Kredit";
+    if (id === "pass") {
+      if (!s) { return { sub: "Season Pass — trek gratis dan premium.", btn: "Buka" }; }
+      var n = passClaimableCount(s);
+      return { sub: "Level " + s.pass.level + "/100" + (s.pass.premium ? " — Berbayar aktif." : " — Berbayar 299 kredit.") + (n ? " " + n + " hadiah bisa diklaim." : ""), btn: n ? "Klaim" : "Buka", badge: n || 0 };
     }
-    if (sl.id === "daily") {
-      var s = loadSave();
-      var claimed = !!(s && s.daily && s.daily.lastClaim === todayStr());
-      sub = claimed ? "Hadiah harian sudah diklaim hari ini. Kembali besok." : "Bantuan Harian: hadiah tiap hari selama 7 hari + bonus mingguan.";
-      btnText = claimed ? "Lihat" : "Klaim";
+    if (id === "faksi") {
+      var f = s && s.faction && s.faction.id ? factionById(s.faction.id) : null;
+      return { sub: f ? f.name + " — Reputasi " + (s.faction.rep || 0) + ". Kerjakan misi harian faksimu." : "Pilih faksimu dan kerjakan misi harian untuk reputasi.", btn: "Buka" };
     }
-    var slideText = document.querySelector(".dash-slide-text");
-    slideText.classList.add("fade");
-    setTimeout(function () {
-      $("dashSlide").style.background = sl.bg;
-      $("dashSlideTitle").textContent = sl.title;
-      $("dashSlideSub").textContent = sub;
-      $("dashSlideBtn").textContent = btnText;
-      $("dashSlideBtn").disabled = false;
-      slideText.classList.remove("fade");
-    }, 180);
-    var dots = $("dashDots").querySelectorAll("i");
-    for (var d = 0; d < dots.length; d++) { dots[d].classList.toggle("on", d === i); }
+    return { sub: "Saldo kreditmu: " + (s ? s.kredit : 0) + " kredit. Isi untuk membuka fitur premium.", btn: "Buka" };
   }
-  function startDashSlides() {
-    stopDashSlides();
-    dashSlideTimer = setInterval(function () { showDashSlide((dashSlideIdx + 1) % DASH_SLIDES.length); }, 4500);
+  function dashCardAction(id) {
+    if (id === "radiasi") { buyZirahRadiasi(); renderDashGrid(); return; }
+    if (!loadSave()) { return; }
+    if (id === "pass") { openPass(); }
+    else if (id === "faksi") { openFaksi(); }
+    else if (id === "topup") { openIsiKredit(); }
   }
-  function stopDashSlides() { if (dashSlideTimer) { clearInterval(dashSlideTimer); dashSlideTimer = null; } }
+  function renderDashGrid() {
+    var grid = $("dashGrid"); if (!grid) { return; }
+    var s = loadSave();
+    grid.innerHTML = "";
+    DASH_CARDS.forEach(function (card) {
+      var info = dashCardInfo(card.id, s);
+      var div = document.createElement("div");
+      div.className = "dash-card";
+      div.style.background = card.bg;
+      div.innerHTML = '<div class="dash-card-text"><b>' + card.title + "</b><span>" + info.sub + "</span></div>" +
+        (info.badge ? '<span class="dash-card-badge">' + info.badge + "</span>" : "") +
+        '<button type="button">' + info.btn + "</button>";
+      div.addEventListener("click", function () { dashCardAction(card.id); });
+      grid.appendChild(div);
+    });
+  }
   /* Bantuan Harian: kalender 7 hari ala referensi, bonus di Hari 7.
      Selesai Hari 7, siklus mulai lagi dari Hari 1 keesokan harinya. */
   var DAILY_REWARDS = [
@@ -3005,15 +3081,7 @@
     if (r.kredit) { return '<img src="images/icons/kredit.webp" alt="">'; }
     return '<img src="images/icons/rupiah.webp" alt="">';
   }
-  function updateDashPass() {
-    var s = loadSave();
-    var badge = $("dashPassBadge"), sub = $("dashPassSub");
-    if (!s) { badge.classList.add("hidden"); return; }
-    var n = passClaimableCount(s);
-    badge.textContent = n;
-    badge.classList.toggle("hidden", n === 0);
-    sub.textContent = "Level " + s.pass.level + "/100" + (s.pass.premium ? " — Berbayar aktif" : " — Berbayar 299 kredit") + (n ? " — " + n + " hadiah menunggu" : "");
-  }
+  function updateDashPass() { renderDashGrid(); }
   function openPass() {
     renderPass("");
     $("pass").classList.remove("hidden");
@@ -3130,11 +3198,11 @@
   function buyZirahRadiasi() {
     var s = loadSave(); if (!s) { return; }
     if ((s.inventory && s.inventory.zirah_radiasi > 0) || (s.equipment && s.equipment.chest === "zirah_radiasi")) {
-      $("dashSlideSub").textContent = "Zirah Radiasi sudah kamu miliki. Pasang dari Tas.";
+      log("Zirah Radiasi sudah kamu miliki. Pasang dari Tas.");
       return;
     }
     if ((s.kredit || 0) < RADIASI_PRICE) {
-      $("dashSlideSub").textContent = "Kredit tidak cukup. Zirah Radiasi 1.999 kredit, saldomu " + (s.kredit || 0) + " kredit.";
+      log("Kredit tidak cukup. Zirah Radiasi 1.999 kredit, saldomu " + (s.kredit || 0) + " kredit.");
       return;
     }
     s.kredit -= RADIASI_PRICE;
@@ -3143,32 +3211,10 @@
     saveGame(s);
     refreshHud();
     renderBeranda();
-    showDashSlide(dashSlideIdx);
-    $("dashSlideSub").textContent = "Zirah Radiasi terbeli 1.999 kredit dan masuk Tas. Pasang di slot Badan untuk mengaktifkan aura hijau.";
-  }
-  function dashSlideAction() {
-    var sl = DASH_SLIDES[dashSlideIdx];
-    if (sl.id === "daily") { openDaily(); return; }
-    if (sl.id === "camp") { if (loadSave()) { openCamp(); } return; }
-    if (sl.id === "faksi") { if (loadSave()) { openFaksi(); } return; }
-    if (sl.id === "topup") { if (loadSave()) { openIsiKredit(); } return; }
-    if (sl.id === "pass") { if (loadSave()) { openPass(); } return; }
-    if (sl.id === "radiasi") { buyZirahRadiasi(); return; }
-    $("dashSlideSub").textContent = sl.title + " segera hadir di update berikutnya.";
+    log("Zirah Radiasi terbeli 1.999 kredit dan masuk Tas. Pasang di slot Badan untuk mengaktifkan aura hijau.");
   }
   function renderBeranda() {
-    updateDashPass();
     var s = loadSave();
-    var dots = $("dashDots");
-    if (dots.children.length === 0) {
-      for (var i = 0; i < DASH_SLIDES.length; i++) {
-        (function (idx) {
-          var dot = document.createElement("i");
-          dot.addEventListener("click", function () { showDashSlide(idx); });
-          dots.appendChild(dot);
-        })(i);
-      }
-    }
     if (!s) {
       $("dashName").textContent = "Penyintas";
       $("dashLevel").textContent = "Lv 1";
@@ -3185,7 +3231,7 @@
       var w = s.equipment && s.equipment.weapon ? ITEMS[s.equipment.weapon] : null;
       $("dashEquip").innerHTML = "Senjata: <b>" + (w ? w.name : "Tinju") + "</b><br>Pertahanan: <b>DEF " + armorDef(s) + "</b>";
     }
-    showDashSlide(dashSlideIdx);
+    renderDashGrid();
   }
 
   /* ============ FASE FAKSI (v0.2.17, data ES) ============ */
@@ -3503,7 +3549,6 @@
     $("faksiClose").addEventListener("click", function () { $("faksi").classList.add("hidden"); });
     $("topupClose").addEventListener("click", function () { $("topup").classList.add("hidden"); });
     $("passClose").addEventListener("click", function () { $("pass").classList.add("hidden"); });
-    $("dashPassCard").addEventListener("click", function () { if (loadSave()) { openPass(); } });
     $("btnAuth").addEventListener("click", showAuth);
     $("modalClose").addEventListener("click", function () { $("modal").classList.add("hidden"); });
     $("btnWalk").addEventListener("click", walkTo);
@@ -3551,8 +3596,6 @@
       $("camp").classList.add("hidden");
       openMap();
     });
-    $("dashSlide").addEventListener("click", dashSlideAction);
-    $("dashSlideBtn").addEventListener("click", function (e) { e.stopPropagation(); dashSlideAction(); });
     var cats = document.querySelectorAll(".bag-cats button");
     for (var c = 0; c < cats.length; c++) {
       cats[c].addEventListener("click", function () {
@@ -3675,6 +3718,9 @@
   try { refreshToggles(); } catch (e) {}
   try { AudioMan.setMusic(settings.music); } catch (e) {}
   try { AudioMan.setSfx(settings.sfx); } catch (e) {}
+  startPresence();
+  var pcClose = $("playerCardClose");
+  if (pcClose) { pcClose.addEventListener("click", function () { $("playerCard").classList.add("hidden"); }); }
   startIntro();
   /* Watchdog anti-stuck: kalau alur pembuka macet, paksa masuk menu. */
   setTimeout(function () {

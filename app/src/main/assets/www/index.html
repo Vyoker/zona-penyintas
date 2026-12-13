@@ -60,7 +60,7 @@
       <div class="set-cell"><span>Server</span><button class="tog" data-set="server" type="button">Online</button></div>
     </div>
     <div class="menu-save-note">Save tersimpan di perangkat ini. Jangan hapus data aplikasi bila tidak mau kehilangan save.</div>
-    <div class="menu-credit">v0.2.43 — VyokerDEV</div>
+    <div class="menu-credit">v0.2.45 — VyokerDEV</div>
   </section>
 
   <!-- DASHBOARD - di dalam game (Fase 6, dibuka dari tombol floating) -->
@@ -79,17 +79,7 @@
         <div class="dash-stats" id="dashStats"></div>
         <div class="dash-equip" id="dashEquip"></div>
       </div>
-      <div class="dash-main">
-        <div class="dash-slide" id="dashSlide">
-          <div class="dash-slide-text"><b id="dashSlideTitle">Isi Kredit</b><span id="dashSlideSub">Isi kredit via Google Play Billing. Segera hadir.</span></div>
-          <button id="dashSlideBtn" type="button">Buka</button>
-        </div>
-        <div class="dash-dots" id="dashDots"></div>
-        <button class="dash-pass" id="dashPassCard" type="button">
-          <span class="dash-pass-text"><b>ZONE PASS</b><span id="dashPassSub">Season Pass — trek gratis dan premium.</span></span>
-          <span class="dash-pass-badge hidden" id="dashPassBadge"></span>
-        </button>
-      </div>
+      <div class="dash-main"><div class="dash-grid" id="dashGrid"></div></div>
     </div>
     <div class="bottomnav">
       <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
@@ -155,6 +145,7 @@
         <span class="stat-chip hunger"><img class="ui-icon" src="images/icons/lapar.webp" alt=""><b id="valHunger">100</b></span>
         <span class="stat-chip thirst"><img class="ui-icon" src="images/icons/haus.webp" alt=""><b id="valThirst">100</b></span>
         <span class="stat-chip energy"><img class="ui-icon" src="images/icons/energi.webp" alt=""><b id="valEnergy">100</b></span>
+        <span class="stat-chip online hidden" id="chipOnline"><b id="valOnline">0 online</b></span>
       </div>
       <div class="float-money">
         <span class="stat-chip rupiah"><img class="ui-icon" src="images/icons/rupiah.webp" alt=""><b id="valRupiah">500</b></span>
@@ -169,6 +160,7 @@
           <circle id="globeCircle" cx="50" cy="50" r="46" fill="none" stroke="#ff8c2e" stroke-width="0.6" style="display:none"/>
         </svg>
         <div id="poiLayer"></div>
+        <div id="presenceLayer"></div>
         <div id="playerMarker" title="Penyintas"><span class="aura-particle p1"></span><span class="aura-particle p2"></span><span class="aura-particle p3"></span><img id="playerMarkerImg" src="images/character/paperdoll.webp" alt="Penyintas"></div>
       </div>
       <div id="indonesiaLayer" class="hidden">
@@ -178,6 +170,7 @@
           <span class="bandung-label">Bandung<small>Zona Aktif</small></span>
         </button>
       </div>
+      <div id="playerCard" class="hidden"><button type="button" id="playerCardClose">Tutup</button><div id="playerCardBody"></div></div>
       <div id="walkOverlay" class="hidden"><b id="walkText">Berjalan…</b><div class="bar big"><div id="walkFill"></div></div></div>
       <div class="float-left">
         <button type="button" id="floatDash" class="float-btn"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Beranda</span></button>

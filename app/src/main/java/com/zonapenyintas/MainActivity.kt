@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
         settings.mediaPlaybackRequiresUserGesture = false
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
+        webView.addJavascriptInterface(PresenceBridge(webView), "ZpNative")
         webView.loadUrl("file:///android_asset/www/index.html")
     }
 
