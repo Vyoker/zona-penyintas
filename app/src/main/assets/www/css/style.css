@@ -1134,13 +1134,19 @@ body.night .stat-chip.clock{color:#bcd3ff}
 .misi-reward{margin-top:6px;font-size:12px;font-weight:bold;color:#7c521d}
 .misi-actions{display:flex;gap:8px;margin-top:8px}
 .misi-actions button{flex:1;padding:8px;font-weight:bold}
-.misi-dialog b{color:var(--gold)}
-.misi-dialog p{margin:8px 0;line-height:1.5}
-.misi-next{width:100%;padding:10px;font-weight:bold}
-
-.misi-dialog{display:flex;gap:14px;align-items:flex-start}
-.misi-portrait{width:150px;max-height:240px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
-.misi-dialog-text{flex:1;min-width:0}
+/* Dialog visual novel misi: compact, tanpa scroll, crop portrait seragam */
+.modal-box.modal-vn{width:min(680px,94vw);max-height:88dvh;overflow:hidden;padding:14px 16px}
+.modal-box.modal-vn h3{color:#4a2c0a;font-size:19px;margin:0 0 10px}
+.modal-box.modal-vn #modalClose{display:none}
+.misi-dialog{display:flex;gap:16px;align-items:stretch}
+.misi-dialog.no-portrait{min-height:120px;align-items:center}
+.misi-portrait-wrap{width:144px;height:192px;flex:0 0 144px;overflow:hidden;border:2px solid #6b4a1f;border-radius:8px;background:rgba(60,40,15,.15);box-shadow:0 6px 8px rgba(0,0,0,.35)}
+.misi-portrait{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.misi-dialog-text{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.misi-speaker{color:#4a2c0a;font-size:17px;letter-spacing:.3px}
+.misi-dialog p{color:#2e1f0e;font-size:15px;line-height:1.5;margin:8px 0 0}
+.misi-dialog-btns{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
+.misi-dialog-btns button{padding:8px 26px;font-weight:bold;font-size:15px}
 
 /* Tutorial v0.2.37 */
 #tutorial{position:fixed;inset:0;z-index:70;pointer-events:none}

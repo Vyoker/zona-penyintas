@@ -473,14 +473,18 @@
     function tampil() {
       var akhir = i >= d[fase].length - 1;
       var portrait = d.portrait ? d.portrait.replace(/^assets\//, "") : "";
-      openModal(q.title, '<div class="misi-dialog">' + (portrait ? '<img class="misi-portrait" src="' + portrait + '" alt="">' : "") +
-        '<div class="misi-dialog-text"><b>' + (d.speaker || "Penyintas") + '</b><p>' + d[fase][i] + '</p></div></div>' +
-        '<button type="button" id="misiDialogNext" class="misi-next">' + (akhir ? "Tutup" : "Lanjut") + '</button></div>');
+      openModal(q.title, '<div class="misi-dialog' + (portrait ? "" : " no-portrait") + '">' +
+        (portrait ? '<div class="misi-portrait-wrap"><img class="misi-portrait" src="' + portrait + '" alt=""></div>' : "") +
+        '<div class="misi-dialog-text"><b class="misi-speaker">' + (d.speaker || "Penyintas") + '</b><p>' + d[fase][i] + '</p></div></div>' +
+        '<div class="misi-dialog-btns"><button type="button" id="misiDialogClose" class="misi-close">Tutup</button>' +
+        '<button type="button" id="misiDialogNext" class="misi-next">' + (akhir ? "Selesai" : "Lanjut") + '</button></div>', "modal-vn");
       var b = $("misiDialogNext");
       if (b) { b.addEventListener("click", function () {
         if (akhir) { $("modal").classList.add("hidden"); if (lanjut) { lanjut(); } }
         else { i++; tampil(); }
       }); }
+      var bc = $("misiDialogClose");
+      if (bc) { bc.addEventListener("click", function () { $("modal").classList.add("hidden"); }); }
     }
     tampil();
   }
@@ -541,9 +545,11 @@
     });
   }
   function openMisi() { $("misi").classList.remove("hidden"); renderMisi(); }
-  function openModal(title, html) {
+  function openModal(title, html, cls) {
     $("modalTitle").textContent = title;
     $("modalBody").innerHTML = html;
+    var box = document.querySelector(".modal-box");
+    if (box) { box.classList.toggle("modal-vn", cls === "modal-vn"); }
     $("modal").classList.remove("hidden");
   }
   function effectText(it) {
