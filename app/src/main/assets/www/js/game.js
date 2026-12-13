@@ -1498,6 +1498,7 @@
     var wrap = $("mapWrap");
     var ts = null;
     wrap.addEventListener("touchstart", function (e) {
+      if (e.target.closest && e.target.closest(".float-left, .float-right, .mini-chat, .chat-panel, .travel-popup, .radiasi-popup, #playerCard")) { ts = null; return; }
       if (e.touches.length === 2) {
         var a = e.touches[0], b = e.touches[1];
         ts = { mode: "pinch", dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: mapView.z,
@@ -3024,7 +3025,8 @@
   function dailyNextDay(s) { return s.daily.day >= 7 ? 1 : s.daily.day + 1; }
   function openDaily() {
     var s = loadSave(); if (!s) { return; }
-    renderDaily();
+    if (!s.daily) { s.daily = { day: 0, lastClaim: null }; }
+    try { renderDaily(); } catch (e) { /* panel tetap dibuka */ }
     $("daily").classList.remove("hidden");
   }
   function renderDaily() {
@@ -3513,7 +3515,7 @@
     $("floatPass").addEventListener("click", function () { if (loadSave()) { openPass(); } });
     $("floatFaksi").addEventListener("click", function () { if (loadSave()) { openFaksi(); } });
     $("floatTopup").addEventListener("click", function () { if (loadSave()) { openIsiKredit(); } });
-    $("floatDaily").addEventListener("click", openDaily);
+    $("floatDaily").addEventListener("click", function (e) { e.stopPropagation(); openDaily(); });
     bindMapTouch();
     renderRoads();
     $("settingsClose").addEventListener("click", closeSettings);

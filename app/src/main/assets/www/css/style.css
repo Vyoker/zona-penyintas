@@ -418,7 +418,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .equip-slot .slot-name { font-size: 12px; font-weight: bold; color: var(--text-primary); }
 .equip-slot.empty { opacity: 0.55; }
 /* Bantuan Harian (kalender 7 hari) */
-#daily { position: fixed; inset: 0; background: rgba(8, 6, 3, 0.72); z-index: 40; display: flex; align-items: center; justify-content: center; }
+#daily { position: fixed; inset: 0; background: rgba(8, 6, 3, 0.72); z-index: 90; display: flex; align-items: center; justify-content: center; }
 #daily.hidden { display: none; }
 .daily-box { position: relative; width: min(760px, 94vw); padding: 14px; }
 .daily-box h3 { text-align: center; color: var(--gold); font-size: 20px; letter-spacing: 1px; margin-bottom: 10px; }
@@ -1315,3 +1315,7 @@ html, body { overscroll-behavior: none; }
 .chat-head button { padding: 3px 9px; font-size: 10px; border-width: 4px; border-image-width: 4px 5px; min-height: 0; }
 .chat-input-row button { padding: 5px 11px; font-size: 11px; border-width: 4px; border-image-width: 4px 5px; min-height: 0; }
 .chat-input-row input { padding: 6px 8px; font-size: 12px; }
+
+/* v0.2.49: 7 tombol pinggir selalu muat, tidak terpotong bawah. */
+.float-left { top: 40px; bottom: 74px; gap: 3px; }
+.float-btn { flex: 1 1 0; min-height: 0; max-height: 52px; }
