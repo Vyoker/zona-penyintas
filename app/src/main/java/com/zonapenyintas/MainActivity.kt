@@ -41,11 +41,31 @@ class MainActivity : AppCompatActivity() {
         )
         val overlayView = ComposeView(this)
         overlayView.setContent {
-            MapOverlay(overlayHolder.state) { action ->
-                webView.evaluateJavascript(
-                    "window.__zpAction && window.__zpAction('$action')", null
-                )
-            }
+            MapOverlay(
+                state = overlayHolder.state,
+                onAction = { action ->
+                    webView.evaluateJavascript(
+                        "window.__zpAction && window.__zpAction('$action')", null
+                    )
+                },
+                onChatSend = { text, callback ->
+                    val js = "window.__zpChatSend ? window.__zpChatSend(" +
+                        org.json.JSONObject.quote(text) + ") : 'Chat belum siap.'"
+                    webView.evaluateJavascript(js) { hasil ->
+                        val bersih = try {
+                            org.json.JSONArray("[$hasil]").optString(0, "Gagal mengirim pesan.")
+                        } catch (e: Exception) {
+                            "Gagal mengirim pesan."
+                        }
+                        callback(bersih)
+                    }
+                },
+                onChatOpen = { open ->
+                    webView.evaluateJavascript(
+                        "window.__zpChatOpen && window.__zpChatOpen($open)", null
+                    )
+                }
+            )
         }
         root.addView(
             overlayView,

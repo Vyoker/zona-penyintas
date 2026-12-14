@@ -1354,3 +1354,8 @@ body.native-overlay.tut-on #map .float-money,
 body.native-overlay.tut-on #map .float-left,
 body.native-overlay.tut-on #map .float-right,
 body.native-overlay.tut-on #map > .bottomnav { display: flex; }
+
+/* v0.2.58 chat Kotlin: mini chat + panel chat digambar Compose native. */
+body.native-overlay #map .mini-chat,
+body.native-overlay #map .chat-panel { display: none; }
+body.native-overlay.tut-on #map .mini-chat { display: block; }

@@ -19,6 +19,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -56,7 +64,10 @@ data class OverlayState(
     val radiation: Int = 0,
     val online: String = "",
     val radiasiBadge: String = "",
-    val passBadge: String = ""
+    val passBadge: String = "",
+    val chatConnected: Boolean = false,
+    val chatUnread: Int = 0,
+    val chat: List<ChatMsg> = emptyList()
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -75,11 +86,38 @@ data class OverlayState(
                 radiation = o.optInt("radiation"),
                 online = o.optString("online"),
                 radiasiBadge = o.optString("radiasiBadge"),
-                passBadge = o.optString("passBadge")
+                passBadge = o.optString("passBadge"),
+                chatConnected = o.optBoolean("chatConnected"),
+                chatUnread = o.optInt("chatUnread"),
+                chat = run {
+                    val arr = o.optJSONArray("chat")
+                    if (arr == null) emptyList() else List(arr.length()) { i ->
+                        val m = arr.optJSONObject(i) ?: JSONObject()
+                        ChatMsg(
+                            name = m.optString("name", "Penyintas"),
+                            level = m.optInt("level", 1),
+                            faction = m.optString("faction"),
+                            color = m.optString("color", "#d8b96a"),
+                            text = m.optString("text"),
+                            time = m.optString("time"),
+                            mine = m.optBoolean("mine")
+                        )
+                    }
+                }
             )
         }
     }
 }
+
+data class ChatMsg(
+    val name: String,
+    val level: Int,
+    val faction: String,
+    val color: String,
+    val text: String,
+    val time: String,
+    val mine: Boolean
+)
 
 /** Jembatan JS -> Kotlin untuk state overlay. */
 class OverlayBridge(private val onState: (OverlayState) -> Unit) {
@@ -264,7 +302,12 @@ private fun NavItem(
  * overlay tidak menangkap sentuhan sehingga peta tetap bisa digeser/dicubit.
  */
 @Composable
-fun MapOverlay(state: OverlayState, onAction: (String) -> Unit) {
+fun MapOverlay(
+    state: OverlayState,
+    onAction: (String) -> Unit,
+    onChatSend: (String, (String) -> Unit) -> Unit = { _, cb -> cb("ok") },
+    onChatOpen: (Boolean) -> Unit = {}
+) {
     if (!state.visible) return
     Box(modifier = Modifier.fillMaxSize()) {
         // HUD atas kiri: level + kondisi badan
@@ -398,6 +441,308 @@ fun MapOverlay(state: OverlayState, onAction: (String) -> Unit) {
             NavItem("profil", "Profil", false, Modifier.weight(1f)) { onAction("nav:profile") }
             NavItem("camp", "Markas", false, Modifier.weight(1f)) { onAction("nav:camp") }
             NavItem("menu", "Menu", false, Modifier.weight(1f)) { onAction("nav:menu") }
+        }
+
+        // Mini chat + panel chat native
+        var chatOpen by remember { mutableStateOf(false) }
+        if (!chatOpen) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 64.dp, bottom = 66.dp)
+                    .widthIn(max = 340.dp)
+                    .fillMaxWidth(0.42f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x9E0A0805))
+                    .border(1.dp, Color(0x59D8B96A), RoundedCornerShape(8.dp))
+                    .clickable {
+                        chatOpen = true
+                        onChatOpen(true)
+                    }
+                    .padding(horizontal = 8.dp, vertical = 5.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Umum",
+                        color = Gold,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    if (state.chatUnread > 0) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color(0xFFB91C1C))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = if (state.chatUnread > 99) "99+" else "${state.chatUnread}",
+                                color = Color.White,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(text = "\u25B2", color = Gold, fontSize = 9.sp)
+                }
+                val last = state.chat.takeLast(3)
+                if (last.isEmpty()) {
+                    Text(
+                        text = "Belum ada pesan. Ketuk untuk menyapa.",
+                        color = Cream,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        fontFamily = FontFamily.Monospace
+                    )
+                } else {
+                    last.forEach { m ->
+                        Text(
+                            text = "[${m.name}] ${m.text}",
+                            color = Cream,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+        } else {
+            ChatPanel(
+                state = state,
+                onClose = {
+                    chatOpen = false
+                    onChatOpen(false)
+                },
+                onSend = onChatSend,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 10.dp, top = 46.dp, bottom = 66.dp)
+                    .widthIn(max = 340.dp)
+                    .fillMaxWidth(0.72f)
+                    .fillMaxHeight()
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun ChatPanel(
+    state: OverlayState,
+    onClose: () -> Unit,
+    onSend: (String, (String) -> Unit) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var input by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    var cooldownUntil by remember { mutableStateOf(0L) }
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(cooldownUntil) {
+        while (System.currentTimeMillis() < cooldownUntil) {
+            nowMs = System.currentTimeMillis()
+            kotlinx.coroutines.delay(250)
+        }
+        nowMs = System.currentTimeMillis()
+    }
+    val cooldownLeft = ((cooldownUntil - nowMs + 999) / 1000).coerceAtLeast(0)
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.chat.size) {
+        if (state.chat.isNotEmpty()) listState.scrollToItem(state.chat.size - 1)
+    }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xC7181108))
+            .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xB8332610))
+                .padding(horizontal = 11.dp, vertical = 7.dp)
+        ) {
+            Text(
+                text = "Chat Global",
+                color = Cream,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (state.chatConnected) "Terhubung" else "Menghubungkan\u2026",
+                color = Color(0xFFC9B183),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onClose() }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                PlateBackground(accent = false)
+                Text(
+                    text = "Tutup",
+                    color = Cream,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
+        LazyColumn(
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(8.dp)
+        ) {
+            if (state.chat.isEmpty()) {
+                item {
+                    Text(
+                        text = "Belum ada pesan. Jadilah penyintas pertama yang menyapa.",
+                        color = Color(0xFFC9B183),
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+            items(state.chat) { m ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (m.mine) Color(0x663A2C1A) else Color(0x33000000))
+                        .padding(horizontal = 8.dp, vertical = 5.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = m.name,
+                            color = try {
+                                Color(android.graphics.Color.parseColor(m.color))
+                            } catch (e: Exception) {
+                                Gold
+                            },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Lv ${m.level}" + if (m.faction.isNotEmpty()) " \u00B7 ${m.faction}" else "",
+                            color = Color(0xFFC9B183),
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = m.time,
+                            color = Color(0xFFC9B183),
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Text(
+                        text = m.text,
+                        color = Cream,
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+        }
+        if (error.isNotEmpty()) {
+            Text(
+                text = error,
+                color = Color(0xFFFF9B8A),
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xB8332610))
+                .padding(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0x73000000))
+                    .border(1.dp, Color(0x73D8B96A), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+            ) {
+                if (input.isEmpty()) {
+                    Text(
+                        text = "Tulis pesan untuk semua penyintas\u2026",
+                        color = Color(0xFF8A7A5C),
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                BasicTextField(
+                    value = input,
+                    onValueChange = { if (it.length <= 200) input = it },
+                    singleLine = false,
+                    textStyle = TextStyle(
+                        color = Color(0xFFFFF3D6),
+                        fontSize = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    cursorBrush = SolidColor(Gold),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "${200 - input.length}",
+                color = Color(0xFFC9B183),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(enabled = cooldownLeft == 0L && input.isNotBlank()) {
+                        val text = input
+                        onSend(text) { hasil ->
+                            if (hasil == "ok") {
+                                input = ""
+                                error = ""
+                                cooldownUntil = System.currentTimeMillis() + 15000
+                            } else {
+                                error = hasil
+                            }
+                        }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                PlateBackground(accent = cooldownLeft == 0L)
+                Text(
+                    text = if (cooldownLeft > 0) "${cooldownLeft}s" else "Kirim",
+                    color = Cream,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
         }
     }
 }

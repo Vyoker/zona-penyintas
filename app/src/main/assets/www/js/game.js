@@ -1000,27 +1000,38 @@
   }
   function closeChat() { chatOpen = false; $("chatPanel").classList.add("hidden"); }
   function chatCooldownLeft() { return Math.max(0, 15000 - (Date.now() - chatLastSent)); }
-  function sendChatMessage() {
-    var input = $("chatInput"); if (!input) { return; }
-    var text = input.value.trim();
-    if (!text) { return; }
+  function sendChatText(raw) {
+    var text = String(raw || "").trim();
+    if (!text) { return "Pesan kosong."; }
     if (/https?:\/\/|www\.|\.(com|net|org|id|io|gg|xyz)\b/i.test(text)) {
-      log("Pesan berisi tautan tidak boleh dikirim ke chat global."); return;
+      return "Pesan berisi tautan tidak boleh dikirim ke chat global.";
     }
     var left = chatCooldownLeft();
-    if (left > 0) { log("Tunggu " + Math.ceil(left / 1000) + " detik sebelum mengirim lagi."); return; }
+    if (left > 0) { return "Tunggu " + Math.ceil(left / 1000) + " detik sebelum mengirim lagi."; }
     if (!window.ZpNative || !window.ZpNative.sendChat) {
-      log("Chat tidak terhubung. Periksa internet lalu coba lagi."); return;
+      return "Chat tidak terhubung. Periksa internet lalu coba lagi.";
     }
-    var sv = loadSave(); if (!sv) { return; }
+    var sv = loadSave(); if (!sv) { return "Buat penyintas dulu."; }
     var data = {
       name: String(sv.name || "Penyintas").slice(0, 16),
       level: sv.level || 1,
       faction: (sv.faction && sv.faction.id) || "",
       text: chatCensor(text.slice(0, 200))
     };
-    try { window.ZpNative.sendChat(JSON.stringify(data)); } catch (e) { return; }
+    try { window.ZpNative.sendChat(JSON.stringify(data)); } catch (e) { return "Gagal mengirim pesan."; }
     chatLastSent = Date.now();
+    return "ok";
+  }
+  window.__zpChatSend = function (text) { return sendChatText(text); };
+  window.__zpChatOpen = function (open) {
+    chatOpen = !!open;
+    if (chatOpen) { chatUnread = 0; updateChatBadge(); }
+    publishOverlayState();
+  };
+  function sendChatMessage() {
+    var input = $("chatInput"); if (!input) { return; }
+    var hasil = sendChatText(input.value);
+    if (hasil !== "ok") { log(hasil); return; }
     input.value = ""; $("chatCount").textContent = "200";
     var btn = $("chatSend");
     if (btn) {
@@ -3195,7 +3206,7 @@
      native. JS mengirim state, Kotlin mengirim aksi balik ke tombol lama. */
   var overlayLastJson = "";
   function overlayPanelOpen() {
-    var ids = ["daily","pass","faksi","topup","misi","settings","modal","chatPanel","tradePanel","radiasiPopup","playerCard","travelPanel","kendaraan","tempa","kerajinan","toko","mall","combat"];
+    var ids = ["daily","pass","faksi","topup","misi","settings","modal","tradePanel","radiasiPopup","playerCard","travelPanel","kendaraan","tempa","kerajinan","toko","mall","combat"];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.classList.contains("hidden")) { return true; }
@@ -3223,7 +3234,18 @@
       radiation: s ? s.radiation : 0,
       online: (chip && !chip.classList.contains("hidden") && $("valOnline")) ? $("valOnline").textContent : "",
       radiasiBadge: (rb && !rb.classList.contains("hidden")) ? rb.textContent : "",
-      passBadge: (pb && !pb.classList.contains("hidden")) ? pb.textContent : ""
+      passBadge: (pb && !pb.classList.contains("hidden")) ? pb.textContent : "",
+      chatConnected: !!chatConnected,
+      chatUnread: chatUnread,
+      chat: chatMessages.slice(-50).map(function (m) {
+        var f = m.faction ? factionById(m.faction) : null;
+        return {
+          name: m.name || "Penyintas", level: m.level || 1,
+          faction: f ? f.name : "", color: f ? f.color : "#d8b96a",
+          text: m.text || "", time: chatTime(m.ts),
+          mine: !!(presenceUid && m.uid === presenceUid)
+        };
+      })
     };
     var json = JSON.stringify(state);
     if (json !== overlayLastJson) {
