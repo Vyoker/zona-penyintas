@@ -218,7 +218,7 @@ private fun FloatButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Box(modifier = modifier.width(56.dp)) {
+    Box(modifier = modifier.width(60.dp)) {
         PlateBackground(accent = false)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -228,7 +228,9 @@ private fun FloatButton(
                 .clickable { onClick() }
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         ) {
-            AssetIcon(icon, 16)
+            Box(modifier = Modifier.width(20.dp).height(18.dp), contentAlignment = Alignment.Center) {
+                AssetIcon(icon, 15)
+            }
             Text(
                 text = label,
                 color = Cream,
@@ -341,7 +343,7 @@ fun MapOverlay(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
-                .padding(start = 6.dp, top = 46.dp, bottom = 96.dp)
+                .padding(start = 6.dp, top = 46.dp, bottom = 140.dp)
         ) {
             FloatButton("radiasi", "Radiasi", state.radiasiBadge, Modifier.weight(1f)) { onAction("radiasi") }
             FloatButton("menu", "Pas Zona", state.passBadge, Modifier.weight(1f)) { onAction("pass") }
@@ -449,7 +451,7 @@ fun MapOverlay(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 72.dp, bottom = 66.dp)
+                    .padding(start = 76.dp, bottom = 66.dp)
                     .widthIn(max = 340.dp)
                     .fillMaxWidth(0.42f)
                     .clip(RoundedCornerShape(8.dp))
