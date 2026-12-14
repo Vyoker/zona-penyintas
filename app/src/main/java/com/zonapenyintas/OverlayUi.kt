@@ -592,7 +592,7 @@ fun MapOverlay(
 
         // Mini chat + panel chat native
         var chatOpen by remember { mutableStateOf(false) }
-        if (!chatOpen && !state.travel.open && !state.radiasi.open) {
+        if (!chatOpen) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
