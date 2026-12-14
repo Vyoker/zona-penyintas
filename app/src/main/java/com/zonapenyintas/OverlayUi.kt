@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,12 +16,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
@@ -69,7 +73,9 @@ data class OverlayState(
     val chatUnread: Int = 0,
     val chat: List<ChatMsg> = emptyList(),
     val travel: TravelPopup = TravelPopup(),
-    val radiasi: RadiasiPopup = RadiasiPopup()
+    val radiasi: RadiasiPopup = RadiasiPopup(),
+    val player: PlayerCard = PlayerCard(),
+    val trade: TradePanel = TradePanel()
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -113,6 +119,49 @@ data class OverlayState(
                         owned = r.optBoolean("owned")
                     )
                 },
+                player = run {
+                    val pl = o.optJSONObject("player") ?: JSONObject()
+                    PlayerCard(
+                        open = pl.optBoolean("open"),
+                        name = pl.optString("name"),
+                        level = pl.optInt("level", 1),
+                        faction = pl.optString("faction"),
+                        color = pl.optString("color"),
+                        poi = pl.optString("poi"),
+                        armor = pl.optString("armor"),
+                        canTrade = pl.optBoolean("canTrade")
+                    )
+                },
+                trade = run {
+                    val tr = o.optJSONObject("trade") ?: JSONObject()
+                    val itemArr = tr.optJSONArray("items")
+                    val actArr = tr.optJSONArray("actions")
+                    TradePanel(
+                        open = tr.optBoolean("open"),
+                        title = tr.optString("title"),
+                        body = tr.optString("body"),
+                        timer = tr.optInt("timer"),
+                        qty = tr.optInt("qty", 1),
+                        showQty = tr.optBoolean("showQty"),
+                        items = if (itemArr == null) emptyList() else List(itemArr.length()) { i ->
+                            val it = itemArr.optJSONObject(i) ?: JSONObject()
+                            TradeItem(
+                                id = it.optString("id"),
+                                name = it.optString("name"),
+                                icon = it.optString("icon"),
+                                qty = it.optInt("qty"),
+                                sel = it.optBoolean("sel")
+                            )
+                        },
+                        actions = if (actArr == null) emptyList() else List(actArr.length()) { i ->
+                            val a = actArr.optJSONObject(i) ?: JSONObject()
+                            TradeAction(
+                                label = a.optString("label"),
+                                disabled = a.optBoolean("disabled")
+                            )
+                        }
+                    )
+                },
                 chat = run {
                     val arr = o.optJSONArray("chat")
                     if (arr == null) emptyList() else List(arr.length()) { i ->
@@ -149,6 +198,41 @@ data class RadiasiPopup(
     val desc: String = "",
     val buy: String = "",
     val owned: Boolean = false
+)
+
+data class PlayerCard(
+    val open: Boolean = false,
+    val name: String = "",
+    val level: Int = 1,
+    val faction: String = "",
+    val color: String = "",
+    val poi: String = "",
+    val armor: String = "",
+    val canTrade: Boolean = false
+)
+
+data class TradeItem(
+    val id: String = "",
+    val name: String = "",
+    val icon: String = "",
+    val qty: Int = 0,
+    val sel: Boolean = false
+)
+
+data class TradeAction(
+    val label: String = "",
+    val disabled: Boolean = false
+)
+
+data class TradePanel(
+    val open: Boolean = false,
+    val title: String = "",
+    val body: String = "",
+    val timer: Int = 0,
+    val qty: Int = 1,
+    val showQty: Boolean = false,
+    val items: List<TradeItem> = emptyList(),
+    val actions: List<TradeAction> = emptyList()
 )
 
 data class ChatMsg(
@@ -590,6 +674,70 @@ fun MapOverlay(
             }
         }
 
+
+        // Kartu pemain native (v0.2.69)
+        if (state.player.open) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 76.dp, top = 46.dp)
+                    .width(300.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xE0181108))
+                    .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
+                    .padding(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "${state.player.name} \u2014 Lv ${state.player.level}",
+                        color = Gold,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("player:close") }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Faksi: ",
+                        color = Color(0xFFC9B183),
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = state.player.faction.ifEmpty { "Belum ada" },
+                        color = try {
+                            if (state.player.color.isEmpty()) Cream
+                            else Color(android.graphics.Color.parseColor(state.player.color))
+                        } catch (e: Exception) {
+                            Cream
+                        },
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Text(
+                    text = "Lokasi: ${state.player.poi}",
+                    color = Color(0xFFE8DCC0),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = "Armor badan: ${state.player.armor.ifEmpty { "Tidak ada" }}",
+                    color = Color(0xFFE8DCC0),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                if (state.player.canTrade) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PopupButton("Barter", true) { onAction("player:trade") }
+                }
+            }
+        }
+
         // Mini chat + panel chat native
         var chatOpen by remember { mutableStateOf(false) }
         if (!chatOpen) {
@@ -673,6 +821,145 @@ fun MapOverlay(
                     .fillMaxWidth(0.72f)
                     .fillMaxHeight()
             )
+        }
+
+        // Panel barter native (v0.2.69)
+        if (state.trade.open) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .fillMaxWidth(0.92f)
+                        .widthIn(max = 560.dp)
+                        .heightIn(max = maxHeight * 0.86f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xE6181108))
+                        .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
+                        .padding(10.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = state.trade.title,
+                            color = Gold,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (state.trade.timer > 0) {
+                            Text(
+                                text = "Sisa ${state.trade.timer / 60}:${(state.trade.timer % 60).toString().padStart(2, '0')}",
+                                color = Color(0xFFC9B183),
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("trade:close") }
+                    }
+                    if (state.trade.body.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = state.trade.body,
+                            color = Color(0xFFE8DCC0),
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    if (state.trade.items.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        state.trade.items.chunked(4).forEach { baris ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                baris.forEach { item ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (item.sel) Color(0x664A3A1E) else Color(0x33000000))
+                                            .border(
+                                                if (item.sel) 2.dp else 1.dp,
+                                                if (item.sel) Gold else Color(0x59D8B96A),
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .clickable { onAction("trade:item:" + item.id) }
+                                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                                    ) {
+                                        val ikon = if (item.icon.isEmpty()) null
+                                            else rememberAssetBitmap("www/images/items/" + item.icon)
+                                        if (ikon != null) {
+                                            Image(
+                                                bitmap = ikon,
+                                                contentDescription = item.name,
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.size(40.dp)
+                                            )
+                                        } else {
+                                            Spacer(modifier = Modifier.size(40.dp))
+                                        }
+                                        Text(
+                                            text = item.name,
+                                            color = Cream,
+                                            fontSize = 10.sp,
+                                            lineHeight = 12.sp,
+                                            maxLines = 2,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                        Text(
+                                            text = "x${item.qty}",
+                                            color = Color(0xFFC9B183),
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                                repeat(4 - baris.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                    }
+                    if (state.trade.showQty) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Jumlah:",
+                                color = Color(0xFFE8DCC0),
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            PopupButton("-", true, Modifier.width(44.dp)) { onAction("trade:minus") }
+                            Text(
+                                text = "${state.trade.qty}",
+                                color = Cream,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            PopupButton("+", true, Modifier.width(44.dp)) { onAction("trade:plus") }
+                        }
+                    }
+                    if (state.trade.actions.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            state.trade.actions.forEachIndexed { idx, aksi ->
+                                PopupButton(aksi.label, !aksi.disabled, Modifier.weight(1f)) {
+                                    onAction("trade:act:" + idx)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

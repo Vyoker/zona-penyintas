@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.2.68"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.2.69"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -744,22 +744,20 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  var playerUi = null, tradeUi = null, tradeAksi = [], tradeRenderUlang = null, tradeExpires = 0;
   function showPlayerCard(pl, poi) {
     var f = pl.faction ? factionById(pl.faction) : null;
     var chestIt = pl.chest ? ITEMS[pl.chest] : null;
-    $("playerCardBody").innerHTML = "<b>" + escapeHtml(pl.name) + "</b> — Lv " + (pl.level || 1) +
-      "<br>Faksi: " + (f ? f.name : "Belum ada") +
-      "<br>Lokasi: " + poi.name +
-      "<br>Armor badan: " + (chestIt ? chestIt.name : "Tidak ada");
-    $("playerCard").classList.remove("hidden");
     var s = loadSave();
-    var btn = $("playerCardTrade");
-    if (btn) {
-      var bisa = !!(s && pl._uid && pl.poi === s.poi && !tradeAktif);
-      btn.classList.toggle("hidden", !bisa);
-      btn.onclick = function () { $("playerCard").classList.add("hidden"); bukaPilihBarter(pl); };
-    }
+    playerUi = {
+      open: true, name: pl.name || "Penyintas", level: pl.level || 1,
+      faction: f ? f.name : "Belum ada", color: f ? f.color : "#d8b96a",
+      poi: poi.name, armor: chestIt ? chestIt.name : "Tidak ada",
+      canTrade: !!(s && pl._uid && pl.poi === s.poi && !tradeAktif), pl: pl
+    };
+    publishOverlayState();
   }
+  function tutupKartuPemain() { playerUi = null; publishOverlayState(); }
 
   /* ===== Barter antar pemain (Firebase native, POI sama) ===== */
   var tradeAktif = null, tradePilih = null, tradeQty = 1, tradeTarget = null, tradeMode = null;
@@ -787,50 +785,31 @@
     }
     return false;
   }
-  function panelBarter(judul, bodyHtml, aksi) {
-    $("tradeTitle").textContent = judul;
-    $("tradeBody").innerHTML = bodyHtml;
-    var box = $("tradeActions"); box.innerHTML = "";
-    (aksi || []).forEach(function (a) {
-      var b = document.createElement("button"); b.type = "button"; b.textContent = a.label;
-      b.disabled = !!a.disabled;
-      b.addEventListener("click", a.fn);
-      box.appendChild(b);
-    });
-    $("tradePanel").classList.remove("hidden");
+  function panelBarter(judul, bodyTeks, aksi, pilihBarang) {
+    var s = loadSave();
+    tradeAksi = aksi || [];
+    tradeUi = {
+      open: true, title: judul, body: bodyTeks,
+      qty: tradeQty, showQty: !!pilihBarang,
+      items: pilihBarang && s ? tradableItems(s).map(function (id) {
+        return { id: id, name: ITEMS[id].name, icon: ITEMS[id].icon, qty: s.inventory[id], sel: tradePilih === id };
+      }) : [],
+      actions: tradeAksi.map(function (a) { return { label: a.label, disabled: !!a.disabled }; })
+    };
+    publishOverlayState();
   }
-  function tutupPanelBarter() { $("tradePanel").classList.add("hidden"); }
-  function gridPilihBarang(s) {
-    var ids = tradableItems(s);
-    if (!ids.length) { return "<p>Tasmu tidak punya barang yang bisa dibarter. Barang terpasang dan hasil Tempa tidak bisa dibarter.</p>"; }
-    return '<div class="trade-items">' + ids.map(function (id) {
-      var it = ITEMS[id];
-      return '<button type="button" class="trade-item' + (tradePilih === id ? " sel" : "") + '" data-trade-item="' + id + '"><img src="images/items/' + it.icon + '" alt="">' + escapeHtml(it.name) + " x" + s.inventory[id] + "</button>";
-    }).join("") + "</div>" +
-      '<div class="trade-qty"><span>Jumlah:</span><button type="button" id="tradeMinus">-</button><b id="tradeQtyVal">' + tradeQty + '</b><button type="button" id="tradePlus">+</button></div>';
-  }
-  function bindPilihBarang(s, renderUlang) {
-    document.querySelectorAll("[data-trade-item]").forEach(function (el) {
-      el.addEventListener("click", function () { tradePilih = el.getAttribute("data-trade-item"); tradeQty = 1; renderUlang(); });
-    });
-    var minus = $("tradeMinus"), plus = $("tradePlus");
-    if (minus) { minus.addEventListener("click", function () { tradeQty = Math.max(1, tradeQty - 1); renderUlang(); }); }
-    if (plus) { plus.addEventListener("click", function () {
-      var maks = tradePilih ? (s.inventory[tradePilih] || 1) : 1;
-      tradeQty = Math.min(maks, tradeQty + 1); renderUlang();
-    }); }
-  }
+  function tutupPanelBarter() { tradeUi = null; tradeAksi = []; tradeRenderUlang = null; publishOverlayState(); }
   function bukaPilihBarter(pl) {
     var s = loadSave(); if (!s) { return; }
     tradeTarget = pl; tradeMode = "offer"; tradePilih = null; tradeQty = 1;
     function render() {
+      tradeRenderUlang = render;
       panelBarter("Barter dengan " + pl.name,
-        "<p>Pilih barang yang kamu tawarkan. Barang ditahan sementara sampai barter selesai atau batal.</p>" + gridPilihBarang(s),
+        tradableItems(s).length ? "Pilih barang yang kamu tawarkan. Barang ditahan sementara sampai barter selesai atau batal." : "Tasmu tidak punya barang yang bisa dibarter. Barang terpasang dan hasil Tempa tidak bisa dibarter.",
         [
           { label: "Kirim Tawaran", disabled: !tradePilih, fn: function () { kirimTawaran(pl); } },
           { label: "Batal", fn: tutupPanelBarter }
-        ]);
-      bindPilihBarang(s, render);
+        ], true);
     }
     render();
   }
@@ -844,8 +823,9 @@
     tradeWrite({ create: true, id: id, from: presenceUid, to: pl._uid, fromName: s.name, toName: pl.name,
       poi: s.poi, offerItem: tradePilih, offerQty: tradeQty, askItem: "", askQty: 0,
       status: "offered", ts: Date.now(), expires: Date.now() + 120000 });
-    panelBarter("Menunggu balasan", "<p>Tawaran terkirim ke <b>" + escapeHtml(pl.name) + "</b>: " +
-      escapeHtml(ITEMS[tradePilih].name) + " x" + tradeQty + ". Menunggu dia memilih barang balasan, maksimal 2 menit.</p>",
+    tradeExpires = Date.now() + 120000;
+    panelBarter("Menunggu balasan", "Tawaran terkirim ke " + pl.name + ": " +
+      ITEMS[tradePilih].name + " x" + tradeQty + ". Menunggu dia memilih barang balasan, maksimal 2 menit.",
       [{ label: "Batalkan Tawaran", fn: function () { batalBarter(id); } }]);
     refreshHud();
   }
@@ -860,17 +840,19 @@
   function terimaTawaranMasuk(tr) {
     var s = loadSave(); if (!s) { return; }
     tradeAktif = tr; tradeMode = "counter"; tradePilih = null; tradeQty = 1;
+    tradeExpires = tr.expires || (Date.now() + 120000);
     function render() {
+      tradeRenderUlang = render;
       panelBarter("Tawaran dari " + tr.fromName,
-        "<p><b>" + escapeHtml(tr.fromName) + "</b> menawarkan <b>" + escapeHtml(ITEMS[tr.offerItem] ? ITEMS[tr.offerItem].name : tr.offerItem) +
-        " x" + tr.offerQty + "</b>. Pilih barang balasanmu:</p>" + gridPilihBarang(s),
+        tr.fromName + " menawarkan " + (ITEMS[tr.offerItem] ? ITEMS[tr.offerItem].name : tr.offerItem) +
+        " x" + tr.offerQty + ". Pilih barang balasanmu:",
         [
           { label: "Kirim Balasan", disabled: !tradePilih, fn: function () {
               var s2 = loadSave();
               if ((s2.inventory[tradePilih] || 0) < tradeQty) { log("Barang tidak cukup di Tas."); return; }
               escrowAmbil(s2, tr.id, tradePilih, tradeQty); saveGame(s2);
               tradeWrite({ id: tr.id, askItem: tradePilih, askQty: tradeQty, status: "countered" });
-              panelBarter("Menunggu konfirmasi", "<p>Balasan terkirim. Menunggu <b>" + escapeHtml(tr.fromName) + "</b> mengonfirmasi barter.</p>",
+              panelBarter("Menunggu konfirmasi", "Balasan terkirim. Menunggu " + tr.fromName + " mengonfirmasi barter.",
                 [{ label: "Batalkan", fn: function () { batalBarter(tr.id); } }]);
               refreshHud();
             } },
@@ -878,16 +860,16 @@
               tradeWrite({ id: tr.id, status: "declined" });
               tradeAktif = null; tutupPanelBarter();
             } }
-        ]);
-      bindPilihBarang(s, render);
+        ], true);
     }
     render();
   }
   function konfirmasiAkhir(tr) {
+    tradeExpires = tr.expires || tradeExpires;
     panelBarter("Konfirmasi Barter",
-      "<p>Kamu memberi: <b>" + escapeHtml(ITEMS[tr.offerItem].name) + " x" + tr.offerQty + "</b><br>" +
-      "Kamu menerima: <b>" + escapeHtml(ITEMS[tr.askItem] ? ITEMS[tr.askItem].name : tr.askItem) + " x" + tr.askQty + "</b><br>" +
-      "dari <b>" + escapeHtml(tr.toName) + "</b>.</p>",
+      "Kamu memberi: " + ITEMS[tr.offerItem].name + " x" + tr.offerQty + "\n" +
+      "Kamu menerima: " + (ITEMS[tr.askItem] ? ITEMS[tr.askItem].name : tr.askItem) + " x" + tr.askQty + "\n" +
+      "dari " + tr.toName + ".",
       [
         { label: "Konfirmasi Tukar", fn: function () {
             var s = loadSave();
@@ -1891,22 +1873,33 @@
   /* Tutorial 1x setelah prolog: sorotan berdenyut + pemain mengikuti klik. */
   var tutStep = -1, tutClickEl = null, tutClickFn = null;
   var TUT = [
-    { sel: ".float-stats", judul: "Kondisimu", teks: "Di atas kiri ada level, HP, lapar, haus, dan energi. Jaga jangan sampai nol: makan, minum, dan istirahat. Di kanan ada Rupiah, kredit, bensin, dan jam. Malam hari lebih berbahaya dan badan lebih cepat lelah." },
+    { zone: [0.005, 0.01, 0.46, 0.13], judul: "Kondisimu", teks: "Di atas kiri ada level, HP, lapar, haus, dan energi. Jaga jangan sampai nol: makan, minum, dan istirahat. Di kanan ada Rupiah, kredit, bensin, dan jam. Malam hari lebih berbahaya dan badan lebih cepat lelah." },
     { sel: "#poiLayer .poi", judul: "Peta Bandung", teks: "Ini peta Bandung. Ketuk titik lokasi untuk melihat jaraknya, lalu Jalan Kaki untuk berangkat. Jalan menguras lapar, haus, dan energi. Cubit dua jari untuk memperbesar peta. Ayo ketuk satu lokasi.", klik: true },
-    { sel: "#travelPanel", judul: "Masuk Lokasi", teks: "Setelah sampai, ketuk Masuk Lokasi. Di dalam ada tombol Cari untuk menggeledah barang dan Berburu untuk melawan musuh. Hati-hati, selesai Cari pun bisa disergap musuh." },
-    { sel: '#map [data-nav="bag"]', judul: "Tas", teks: "Semua barangmu ada di Tas. Ketuk tombol Tas di bawah untuk membukanya.", klik: true },
+    { zone: [0.18, 0.66, 0.64, 0.22], judul: "Masuk Lokasi", teks: "Setelah sampai, ketuk Masuk Lokasi. Di dalam ada tombol Cari untuk menggeledah barang dan Berburu untuk melawan musuh. Hati-hati, selesai Cari pun bisa disergap musuh." },
+    { zone: [0.17, 0.885, 0.16, 0.11], aksi: "nav:bag", judul: "Tas", teks: "Semua barangmu ada di Tas. Ketuk tombol Tas di navigasi bawah untuk membukanya.", klik: true },
     { sel: "#bag .bottomnav", judul: "Isi Tas", teks: "Di Tas kamu bisa memakai makanan dan obat, memasang senjata dan zirah, dan menjadikan senjata kedua sebagai cadangan. Senjata yang terpasang itulah yang dipakai bertarung." },
     { sel: '#bag [data-nav="profile"]', judul: "Profil", teks: "Ketuk Profil untuk melihat perlengkapan yang terpasang dan statistikmu.", klik: true },
-    { sel: "#profile .bottomnav", judul: "Perlengkapan", teks: "Senjata, zirah, dan pet aktif tampil di Profil. Makin bagus perlengkapanmu, makin kecil kerusakan yang kamu terima." },
+    { sel: "#profile .bottomnav", judul: "Perlengkapan", teks: "Senjata, zirah, dan pet aktif tampil di Profil, lengkap dengan durabilitasnya. DEF zirah adalah perisai: serangan musuh menghabiskan DEF dulu, baru HP berkurang. Equipment yang durabilitasnya habis akan patah, perbaiki di sini sebelum terlambat." },
     { sel: '#profile [data-nav="camp"]', judul: "Markas", teks: "Ketuk Markas, tempat amanmu untuk beristirahat dan mengurus perlengkapan.", klik: true },
     { sel: "#camp .camp-left", judul: "Fasilitas Markas", teks: "Di Markas ada Istirahat untuk memulihkan energi, Simpanan, Pet pendamping, Tempa untuk memperkuat perlengkapan sampai +10, Kerajinan untuk merakit senjata api dan amunisi, Toko untuk jual beli pakai Rupiah, dan Mall untuk senjata pabrikan pakai kredit." },
     { sel: '#camp [data-nav="map"]', judul: "Kembali ke Peta", teks: "Ketuk Peta untuk kembali menjelajah Bandung.", klik: true },
-    { sel: "#floatMisi", judul: "Misi Cerita", teks: "Tombol Misi berisi cerita dan tugasmu. Selesaikan untuk dapat EXP, Rupiah, dan hadiah. Ketuk untuk melihatnya.", klik: true, setelah: function () { var m = $("misi"); if (m) { m.classList.add("hidden"); } } },
-    { sel: ".float-left", judul: "Tombol Pinggir Peta", teks: "Semua menu ada di tombol kecil pinggir kiri: Zirah Radiasi, Pas Zona, Faksi, Isi Kredit, Hadiah harian, Misi, dan Istirahat. Di kiri bawah ada chat global mini, ketuk untuk membuka panel chat dan ngobrol dengan penyintas lain yang online." },
-    { sel: null, judul: "Bertarung", teks: "Saat bertemu musuh, kamu bertarung di petak 7x7. Tiap giliran punya 10 AP: Pindah 1 AP per petak, menyerang memakai kartu senjata, Pakai Item untuk obat. Senjata api butuh amunisi hasil Kerajinan. Akhiri Putaran bila AP habis, Kabur bila kalah kuat. Menang dapat EXP, Rupiah, dan barang." },
-    { sel: '#map [data-nav="menu"]', judul: "Menu dan Simpan Online", teks: "Terakhir, ketuk Menu untuk Pengaturan. Di sana ada Simpan Online dan kode save-mu. Catat kode itu dan jangan dibagikan ke siapa pun, karena siapa pun yang tahu bisa memuat save-mu.", klik: true },
+    { zone: [0.005, 0.52, 0.085, 0.13], aksi: "misi", judul: "Misi Cerita", teks: "Tombol Misi berisi cerita dan tugasmu. Selesaikan untuk dapat EXP, Rupiah, dan hadiah. Ketuk untuk melihatnya.", klik: true, setelah: function () { var m = $("misi"); if (m) { m.classList.add("hidden"); } } },
+    { zone: [0.005, 0.13, 0.085, 0.72], judul: "Tombol Pinggir Peta", teks: "Semua menu ada di tombol kecil pinggir kiri: Zirah Radiasi, Pas Zona, Faksi, Isi Kredit, Hadiah harian, Misi, dan Istirahat. Di kiri bawah ada chat global mini, ketuk untuk membuka panel chat dan ngobrol dengan penyintas lain yang online." },
+    { sel: null, judul: "Bertarung", teks: "Saat bertemu musuh, kamu bertarung di petak 7x7. Tiap giliran punya 10 AP: Pindah 1 AP per petak, menyerang memakai kartu senjata, Pakai Item untuk obat. Senjata api butuh amunisi hasil Kerajinan. Tiap kamu menyerang, durabilitas semua equipment terpasang berkurang 1. Akhiri Putaran bila AP habis, Kabur bila kalah kuat. Menang dapat EXP, Rupiah, dan barang." },
+    { zone: [0.835, 0.885, 0.16, 0.11], aksi: "nav:menu", judul: "Menu dan Simpan Online", teks: "Terakhir, ketuk Menu untuk Pengaturan. Di sana ada Simpan Online dan kode save-mu. Catat kode itu dan jangan dibagikan ke siapa pun, karena siapa pun yang tahu bisa memuat save-mu.", klik: true },
     { sel: "#settings .settings-box", judul: "Selamat Bertahan", teks: "Tutorial selesai. Mulai dari Misi pertama, kumpulkan bahan, dan jangan mati di zona ini. Tutorial bisa diputar ulang dari Pengaturan." }
   ];
+  function tutNativeAction(name) {
+    var tut = $("tutorial");
+    if (!tut || tut.classList.contains("hidden")) { return; }
+    var st = TUT[tutStep];
+    if (st && st.klik && st.aksi === name) {
+      setTimeout(function () {
+        if (st.setelah) { st.setelah(); }
+        tutStep += 1; tutShow();
+      }, 350);
+    }
+  }
   function tutCleanupClick() {
     if (tutClickEl && tutClickFn) { tutClickEl.removeEventListener("click", tutClickFn); }
     tutClickEl = null; tutClickFn = null;
@@ -1927,7 +1920,7 @@
     tutCleanupClick();
     if (tutStep < 0 || tutStep >= TUT.length) { endTutorial(); return; }
     var st = TUT[tutStep];
-    if (st.sel === "#travelPanel") { var sv0 = loadSave(); if (sv0) { selectPoi(poiById(sv0.poi)); } }
+    if (st.judul === "Masuk Lokasi") { var sv0 = loadSave(); if (sv0) { selectPoi(poiById(sv0.poi)); } }
     $("tutJudul").textContent = st.judul;
     $("tutTeks").textContent = st.teks;
     $("tutLangkah").textContent = "Langkah " + (tutStep + 1) + " dari " + TUT.length;
@@ -1935,15 +1928,19 @@
     $("tutNext").disabled = !!st.klik;
     var ring = $("tutRing"), card = $("tutCard");
     var el = st.sel ? document.querySelector(st.sel) : null;
+    if (st.zone) {
+      el = document.body;
+      var r = { left: st.zone[0] * window.innerWidth, top: st.zone[1] * window.innerHeight, width: st.zone[2] * window.innerWidth, height: st.zone[3] * window.innerHeight };
+    }
     if (el) {
-      var r = el.getBoundingClientRect();
+      var r = st.zone ? r : el.getBoundingClientRect();
       ring.style.display = "block";
       ring.style.left = (r.left - 6) + "px"; ring.style.top = (r.top - 6) + "px";
       ring.style.width = (r.width + 12) + "px"; ring.style.height = (r.height + 12) + "px";
       card.style.left = "50%";
       card.style.top = r.top > window.innerHeight * 0.55 ? "8%" : "auto";
       card.style.bottom = r.top > window.innerHeight * 0.55 ? "auto" : "12%";
-      if (st.klik) {
+      if (st.klik && !st.aksi) {
         tutClickEl = el;
         tutClickFn = function () {
           setTimeout(function () {
@@ -2151,11 +2148,11 @@
     s.energy = clamp(s.energy - lootEnergyCost);
     s.radiation = clamp(s.radiation + radGain);
     if (s.radiation >= 50) { s.hp = clamp(s.hp - 5); }
+    pendingLoot = rollLoot(action);
     if (lootFuelGain > 0) { s.fuel = Math.round((s.fuel + lootFuelGain) * 10) / 10; }
     addMinutes(s, 15);
     gainXp(s, 10);
     saveGame(s);
-    pendingLoot = rollLoot(action);
     renderLootGrid();
     $("btnTakeAll").disabled = pendingLoot.length === 0;
     var msg = "Selesai mencari di " + p.name + ". Radiasi +" + radGain + ", energi -" + lootEnergyCost + "." + (isNight(s) ? " Malam: encounter lebih sering." : "");
@@ -3452,7 +3449,7 @@
      native. JS mengirim state, Kotlin mengirim aksi balik ke tombol lama. */
   var overlayLastJson = "";
   function overlayPanelOpen() {
-    var ids = ["daily","pass","faksi","topup","misi","settings","modal","tradePanel","playerCard","kendaraan","tempa","kerajinan","toko","mall","combat"];
+    var ids = ["daily","pass","faksi","topup","misi","settings","modal","kendaraan","tempa","kerajinan","toko","mall","combat"];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.classList.contains("hidden")) { return true; }
@@ -3470,7 +3467,7 @@
     var chip = $("chipOnline");
     var rb = $("floatRadiasiBadge"), pb = $("floatPassBadge");
     var state = {
-      visible: !!(mapVisible && s && !tutOn && !overlayPanelOpen()),
+      visible: !!(mapVisible && s && !overlayPanelOpen()),
       level: s ? s.level : 1,
       hp: s ? s.hp : 0, hunger: s ? s.hunger : 0,
       thirst: s ? s.thirst : 0, energy: s ? s.energy : 0,
@@ -3503,6 +3500,8 @@
           owned: !!($("radiasiBuy") && $("radiasiBuy").disabled)
         };
       })(),
+      player: playerUi ? { open: true, name: playerUi.name, level: playerUi.level, faction: playerUi.faction, color: playerUi.color, poi: playerUi.poi, armor: playerUi.armor, canTrade: playerUi.canTrade } : { open: false, name: "", level: 1, faction: "", color: "#d8b96a", poi: "", armor: "", canTrade: false },
+      trade: tradeUi ? { open: true, title: tradeUi.title, body: tradeUi.body, timer: tradeExpires > Date.now() ? Math.ceil((tradeExpires - Date.now()) / 1000) : 0, qty: tradeQty, showQty: tradeUi.showQty, items: tradeUi.items, actions: tradeUi.actions } : { open: false, title: "", body: "", timer: 0, qty: 1, showQty: false, items: [], actions: [] },
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
       chat: chatMessages.slice(-50).map(function (m) {
@@ -3522,6 +3521,14 @@
     }
   }
   window.__zpAction = function (name) {
+    if (typeof tutNativeAction === "function") { tutNativeAction(name); }
+    if (name === "player:close") { tutupKartuPemain(); return; }
+    if (name === "player:trade") { var pl = playerUi && playerUi.pl; tutupKartuPemain(); if (pl) { bukaPilihBarter(pl); } return; }
+    if (name === "trade:close") { tutupPanelBarter(); return; }
+    if (name.indexOf("trade:item:") === 0) { tradePilih = name.slice(11); tradeQty = 1; if (tradeRenderUlang) { tradeRenderUlang(); } return; }
+    if (name === "trade:minus") { tradeQty = Math.max(1, tradeQty - 1); if (tradeRenderUlang) { tradeRenderUlang(); } return; }
+    if (name === "trade:plus") { var sv = loadSave(); var maks = tradePilih && sv ? (sv.inventory[tradePilih] || 1) : 1; tradeQty = Math.min(maks, tradeQty + 1); if (tradeRenderUlang) { tradeRenderUlang(); } return; }
+    if (name.indexOf("trade:act:") === 0) { var a = tradeAksi[parseInt(name.slice(10), 10)]; if (a && !a.disabled) { a.fn(); } return; }
     var map = {
       radiasi: "floatRadiasi", pass: "floatPass", faksi: "floatFaksi",
       kredit: "floatTopup", hadiah: "floatDaily", misi: "floatMisi",

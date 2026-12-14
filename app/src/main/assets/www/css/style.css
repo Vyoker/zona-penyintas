@@ -1349,20 +1349,16 @@ body.native-overlay #map .float-money,
 body.native-overlay #map .float-left,
 body.native-overlay #map .float-right,
 body.native-overlay #map > .bottomnav { display: none; }
-body.native-overlay.tut-on #map .float-stats,
-body.native-overlay.tut-on #map .float-money,
-body.native-overlay.tut-on #map .float-left,
-body.native-overlay.tut-on #map .float-right,
-body.native-overlay.tut-on #map > .bottomnav { display: flex; }
+/* v0.2.69 tutorial sinkron native: UI HTML lama tetap sembunyi */
 
 /* v0.2.58 chat Kotlin: mini chat + panel chat digambar Compose native. */
 body.native-overlay #map .mini-chat,
 body.native-overlay #map .chat-panel { display: none; }
-body.native-overlay.tut-on #map .mini-chat { display: block; }
+
 
 /* v0.2.64 popup lokasi + Radiasi native Kotlin */
 body.native-overlay .travel-popup, body.native-overlay .radiasi-popup { display: none !important; }
-body.native-overlay.tut-on .travel-popup, body.native-overlay.tut-on .radiasi-popup { display: block !important; }
+body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none !important; }
 
 /* v0.2.67 animasi battle: jalan, terjang pukul, peluru */
 #board .unitTok.walking { animation: tokWalk 0.28s ease-in-out infinite; z-index: 3; }
