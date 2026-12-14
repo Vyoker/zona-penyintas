@@ -1363,3 +1363,17 @@ body.native-overlay.tut-on #map .mini-chat { display: block; }
 /* v0.2.64 popup lokasi + Radiasi native Kotlin */
 body.native-overlay .travel-popup, body.native-overlay .radiasi-popup { display: none !important; }
 body.native-overlay.tut-on .travel-popup, body.native-overlay.tut-on .radiasi-popup { display: block !important; }
+
+/* v0.2.67 animasi battle: jalan, terjang pukul, peluru */
+#board .unitTok.walking { animation: tokWalk 0.28s ease-in-out infinite; z-index: 3; }
+@keyframes tokWalk { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7%) rotate(2deg); } }
+#board .unitTok.faceLeft img { transform: scaleX(-1); }
+#board .unitTok.lunging { transition: transform 0.12s ease-out; z-index: 4; }
+.fxMuzzle { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: radial-gradient(circle, #fff7cc 0%, #ffd23e 35%, rgba(255,140,0,0.55) 60%, transparent 72%); pointer-events: none; z-index: 30; animation: fxFade 0.18s ease-out forwards; }
+.fxBullet { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; background: #ffe98a; box-shadow: 0 0 8px 3px rgba(255,210,62,0.85); pointer-events: none; z-index: 31; transition: left 0.16s linear, top 0.16s linear; }
+.fxBullet.green { background: #b7f28a; box-shadow: 0 0 10px 4px rgba(110,220,70,0.9); width: 13px; height: 13px; margin: -6px 0 0 -6px; transition-duration: 0.28s; }
+.fxTracer { position: absolute; height: 2px; background: linear-gradient(90deg, transparent, rgba(255,220,110,0.9)); transform-origin: 0 50%; pointer-events: none; z-index: 29; animation: fxFade 0.22s ease-out forwards; }
+.fxImpact { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 3px solid rgba(255,190,80,0.95); box-shadow: 0 0 12px rgba(255,140,0,0.8), inset 0 0 8px rgba(255,220,150,0.9); pointer-events: none; z-index: 32; animation: fxImpact 0.32s ease-out forwards; }
+.fxImpact.green { border-color: rgba(150,240,110,0.95); box-shadow: 0 0 14px rgba(110,220,70,0.9), inset 0 0 8px rgba(190,255,160,0.9); }
+@keyframes fxImpact { from { transform: scale(0.4); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+@keyframes fxFade { from { opacity: 1; } to { opacity: 0; } }

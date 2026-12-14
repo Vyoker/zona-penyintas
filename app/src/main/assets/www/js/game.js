@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.2.66"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.2.67"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -2855,6 +2855,8 @@
             tok.className = "unitTok " + (isPlayer ? "playerTok" : "enemyTok");
             if (isEnemy && atkRange > 0 && cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) <= atkRange) { tok.classList.add("selectedTarget"); }
             if (combat.flashCell && combat.flashCell.x === cx && combat.flashCell.y === cy) { tok.classList.add("hitFlash"); }
+            if (combat.walkWho === (isPlayer ? "player" : "enemy")) { tok.classList.add("walking"); }
+            if ((isPlayer && combat.faceP < 0) || (isEnemy && combat.faceE < 0)) { tok.classList.add("faceLeft"); }
             if (isPlayer) {
               tok.innerHTML = '<img src="images/character/paperdoll.webp" alt="Penyintas">';
             } else {
@@ -2872,7 +2874,7 @@
           var apTok = s ? activePet(s) : null;
           if (combat.petActive && apTok && combat.petX === cx && combat.petY === cy && !isPlayer && !isEnemy) {
             var petTok = document.createElement("div");
-            petTok.className = "unitTok petTok";
+            petTok.className = "unitTok petTok" + (combat.walkWho === "player" ? " walking" : "");
             petTok.innerHTML = '<img src="' + apTok.def.img + '" alt="">';
             petTok.title = apTok.state.name + " (" + apTok.def.name + ")";
             cell.appendChild(petTok);
@@ -2886,21 +2888,122 @@
       setTimeout(function () { if (combat) { combat.flashCell = null; } }, 400);
     }
   }
+
+  /* ---- Animasi battle v0.2.67: jalan petak demi petak, terjang pukul, peluru ---- */
+  function pathFrom(bfs, sx, sy, tx, ty) {
+    var path = [], k = tx + "," + ty;
+    if (bfs.dist[k] === undefined) { return path; }
+    while (k !== sx + "," + sy) {
+      var parts = k.split(",");
+      path.unshift({ x: parseInt(parts[0], 10), y: parseInt(parts[1], 10) });
+      k = bfs.prev[k];
+      if (!k) { break; }
+    }
+    return path;
+  }
+  function cellCenter(x, y) {
+    var wrap = $("boardWrap"), board = $("board");
+    var cell = board && board.children[y * COMBAT_COLS + x];
+    if (!wrap || !cell) { return null; }
+    var wr = wrap.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+    return { left: cr.left - wr.left + cr.width / 2, top: cr.top - wr.top + cr.height / 2, w: cr.width };
+  }
+  function fxAt(cls, x, y, life) {
+    var wrap = $("boardWrap"), c = cellCenter(x, y);
+    if (!wrap || !c) { return null; }
+    var f = document.createElement("div");
+    f.className = cls;
+    f.style.left = c.left + "px"; f.style.top = c.top + "px";
+    wrap.appendChild(f);
+    setTimeout(function () { if (f.parentNode) { f.parentNode.removeChild(f); } }, life || 350);
+    return f;
+  }
+  function animateWalk(who, path, onStep, done) {
+    if (!path.length) { done(); return; }
+    combat.walkWho = who;
+    var i = 0;
+    function step() {
+      if (!combat) { return; }
+      if (i >= path.length) { combat.walkWho = null; renderCombat(); done(); return; }
+      var prev = who === "player" ? { x: combat.px, y: combat.py } : { x: combat.ex, y: combat.ey };
+      var next = path[i]; i++;
+      if (next.x !== prev.x) {
+        if (who === "player") { combat.faceP = next.x > prev.x ? 1 : -1; }
+        else { combat.faceE = next.x > prev.x ? 1 : -1; }
+      }
+      if (who === "player") { combat.px = next.x; combat.py = next.y; }
+      else { combat.ex = next.x; combat.ey = next.y; }
+      if (onStep) { onStep(prev); }
+      renderCombat();
+      setTimeout(step, 140);
+    }
+    step();
+  }
+  function animateLunge(who, tx, ty, hit, done) {
+    var tok = document.querySelector(who === "player" ? "#board .playerTok" : "#board .enemyTok");
+    var from = who === "player" ? { x: combat.px, y: combat.py } : { x: combat.ex, y: combat.ey };
+    var c = cellCenter(from.x, from.y);
+    if (!tok || !c) { done(); return; }
+    var dx = (tx - from.x) * c.w * 0.45, dy = (ty - from.y) * c.w * 0.45;
+    if (!hit) { dy -= c.w * 0.25; }
+    tok.classList.add("lunging");
+    tok.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.12)";
+    setTimeout(function () {
+      if (hit) { fxAt("fxImpact", tx, ty, 340); }
+      tok.style.transition = "transform 0.18s ease-in";
+      tok.style.transform = "";
+      setTimeout(done, 190);
+    }, 130);
+  }
+  function animateShoot(fx, fy, tx, ty, hit, green, done) {
+    var wrap = $("boardWrap"), a = cellCenter(fx, fy), b = cellCenter(tx, ty);
+    if (!wrap || !a || !b) { done(); return; }
+    if (!green) { fxAt("fxMuzzle", fx, fy, 200); }
+    var endX = b.left, endY = b.top;
+    if (!hit) { endX += (b.left - a.left) * 0.45; endY += (b.top - a.top) * 0.45 - b.w * 0.3; }
+    if (!green) {
+      var tr = document.createElement("div");
+      tr.className = "fxTracer";
+      var len = Math.sqrt(Math.pow(endX - a.left, 2) + Math.pow(endY - a.top, 2));
+      tr.style.left = a.left + "px"; tr.style.top = a.top + "px"; tr.style.width = len + "px";
+      tr.style.transform = "rotate(" + Math.atan2(endY - a.top, endX - a.left) + "rad)";
+      wrap.appendChild(tr);
+      setTimeout(function () { if (tr.parentNode) { tr.parentNode.removeChild(tr); } }, 240);
+    }
+    var bullet = document.createElement("div");
+    bullet.className = "fxBullet" + (green ? " green" : "");
+    bullet.style.left = a.left + "px"; bullet.style.top = a.top + "px";
+    wrap.appendChild(bullet);
+    requestAnimationFrame(function () {
+      bullet.style.left = endX + "px"; bullet.style.top = endY + "px";
+    });
+    setTimeout(function () {
+      if (bullet.parentNode) { bullet.parentNode.removeChild(bullet); }
+      if (hit) { fxAt("fxImpact" + (green ? " green" : ""), tx, ty, 340); }
+      done();
+    }, green ? 300 : 180);
+  }
   function onTileClick(x, y) {
     if (!combat || combat.over || combat.lock) { return; }
     if (combat.pendingAction === "move") {
       var bfs = bfsFrom(combat.px, combat.py, combat.ap);
       var cost = bfs.dist[x + "," + y];
       if (cost === undefined || cost === 0) { return; }
-      /* Pet mengikuti: pindah ke petak lama pemain. */
-      if (combat.petActive) { combat.petX = combat.px; combat.petY = combat.py; }
-      combat.px = x; combat.py = y;
       combat.ap -= cost;
       combat.acted = true;
       combat.pendingAction = null;
+      combat.lock = true;
       AudioMan.sfx("click");
-      $("combatLog").textContent = "Kamu bergerak. AP tersisa " + combat.ap + ".";
-      renderCombat();
+      var path = pathFrom(bfs, combat.px, combat.py, x, y);
+      animateWalk("player", path, function (prev) {
+        /* Pet mengikuti: pindah ke petak lama pemain. */
+        if (combat.petActive) { combat.petX = prev.x; combat.petY = prev.y; }
+      }, function () {
+        if (!combat) { return; }
+        combat.lock = false;
+        $("combatLog").textContent = "Kamu bergerak. AP tersisa " + combat.ap + ".";
+        renderCombat();
+      });
       return;
     }
     if (combat.pendingAction && combat.pendingAction !== "move") {
@@ -2928,11 +3031,16 @@
     ensureSkills(s);
     var hc = Math.min(97, hitChance(dist) + skillBonus(s, "senjata") + (w.ammo ? subPct(s, "bidik_stabil") : 0));
     if (Math.random() * 100 >= hc) {
-      showFloat(combat.ex, combat.ey, "MISS", "miss");
       AudioMan.sfx("swing");
-      $("combatLog").textContent = "Seranganmu dengan " + w.name + " meleset! (peluang kena " + hc + "%) AP tersisa " + combat.ap + ".";
-      combat.lock = false;
-      renderCombat();
+      var missDone = function () {
+        if (!combat) { return; }
+        showFloat(combat.ex, combat.ey, "MISS", "miss");
+        $("combatLog").textContent = "Seranganmu dengan " + w.name + " meleset! (peluang kena " + hc + "%) AP tersisa " + combat.ap + ".";
+        combat.lock = false;
+        renderCombat();
+      };
+      if (w.ammo) { animateShoot(combat.px, combat.py, combat.ex, combat.ey, false, false, missDone); }
+      else { animateLunge("player", combat.ex, combat.ey, false, missDone); }
       return;
     }
     var r = weaponDmg(w);
@@ -2942,15 +3050,20 @@
     r.dmg = Math.max(1, Math.round(r.dmg * dmgMult));
     combat.firstHitDone = true;
     gainSkill(s, "senjata", 3); saveGame(s);
-    combat.ehp = Math.max(0, combat.ehp - r.dmg);
-    combat.flashCell = { x: combat.ex, y: combat.ey };
-    showFloat(combat.ex, combat.ey, (r.crit ? "CRITICAL " : "") + "-" + r.dmg, r.crit ? "crit" : "");
     AudioMan.sfx("swing");
-    setTimeout(function () { AudioMan.sfx("hit"); }, 120);
-    combat.lock = false;
-    if (combat.ehp <= 0) { endCombat(true); return; }
-    $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
-    renderCombat();
+    var hitDone = function () {
+      if (!combat) { return; }
+      combat.ehp = Math.max(0, combat.ehp - r.dmg);
+      combat.flashCell = { x: combat.ex, y: combat.ey };
+      showFloat(combat.ex, combat.ey, (r.crit ? "CRITICAL " : "") + "-" + r.dmg, r.crit ? "crit" : "");
+      AudioMan.sfx("hit");
+      combat.lock = false;
+      if (combat.ehp <= 0) { renderCombat(); endCombat(true); return; }
+      $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
+      renderCombat();
+    };
+    if (w.ammo) { animateShoot(combat.px, combat.py, combat.ex, combat.ey, true, false, hitDone); }
+    else { animateLunge("player", combat.ex, combat.ey, true, hitDone); }
   }
   function toggleCombatItems() {
     var list = $("combatItemList");
@@ -3012,55 +3125,72 @@
       var d = cheb({ x: nx, y: ny }, { x: combat.px, y: combat.py });
       if (d < bestD) { bestD = d; best = { x: nx, y: ny }; }
     }
-    if (best) { combat.ex = best.x; combat.ey = best.y; }
-    renderCombat();
-    setTimeout(function () {
-      if (!combat || combat.over) { combat.lock = false; return; }
-      if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) === 1) {
-        var hc = hitChance(1);
-        if (Math.random() * 100 >= hc) {
+    var path = best ? pathFrom(bfs, combat.ex, combat.ey, best.x, best.y) : [];
+    animateWalk("enemy", path, null, function () {
+      if (!combat || combat.over) { if (combat) { combat.lock = false; } return; }
+      function finishTurn() {
+        var gain = combat.acted ? 1 : 2;
+        combat.ap = Math.min(MAX_AP, combat.ap + gain);
+        combat.acted = false;
+        combat.lock = false;
+        setTurnTag(true);
+        renderCombat();
+      }
+      if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) !== 1) {
+        $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
+        finishTurn();
+        return;
+      }
+      var hc = hitChance(1);
+      if (Math.random() * 100 >= hc) {
+        AudioMan.sfx("swing");
+        animateLunge("enemy", combat.px, combat.py, false, function () {
+          if (!combat) { return; }
           showFloat(combat.px, combat.py, "MISS", "miss");
-          AudioMan.sfx("swing");
           $("combatLog").textContent = "Serangan " + combat.enemy.name + " meleset!";
-        } else {
-          var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
-          var raw = r.dmg;
-          var dmg = Math.max(1, Math.round(raw * 100 / (combat.parmor + 100))); /* DEF persen: mengurangi DEF/(DEF+100) */
-          var s = loadSave(); if (s) {
-            s.hp = clamp(s.hp - dmg);
-            saveGame(s);
-            refreshHud();
-          }
-          combat.flashCell = { x: combat.px, y: combat.py };
-          showFloat(combat.px, combat.py, (r.crit ? "CRITICAL " : "") + "-" + dmg, r.crit ? "crit" : "");
-          AudioMan.sfx("hit");
-          if (s && s.hp <= 0) { endCombat(false); return; }
-          var counterText = "";
-          var chestItem = (s && s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
-          if (chestItem && chestItem.counter) {
-            var counterDmg = Math.max(1, Math.round(raw * chestItem.counter));
-            combat.ehp = Math.max(0, combat.ehp - counterDmg);
-            combat.flashCell = { x: combat.ex, y: combat.ey };
-            showFloat(combat.ex, combat.ey, "Sihir Hijau -" + counterDmg, "radiasi");
-            counterText = " Zirah Radiasi membalas dengan sihir hijau " + counterDmg + " damage.";
-            if (combat.ehp <= 0) {
-              $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + "." + counterText;
-              endCombat(true);
-              return;
-            }
+          finishTurn();
+        });
+        return;
+      }
+      var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
+      var raw = r.dmg;
+      var dmg = Math.max(1, Math.round(raw * 100 / (combat.parmor + 100))); /* DEF persen */
+      animateLunge("enemy", combat.px, combat.py, true, function () {
+        if (!combat) { return; }
+        var s = loadSave(); if (s) {
+          s.hp = clamp(s.hp - dmg);
+          saveGame(s);
+          refreshHud();
+        }
+        combat.flashCell = { x: combat.px, y: combat.py };
+        showFloat(combat.px, combat.py, (r.crit ? "CRITICAL " : "") + "-" + dmg, r.crit ? "crit" : "");
+        AudioMan.sfx("hit");
+        renderCombat();
+        if (s && s.hp <= 0) { endCombat(false); return; }
+        var chestItem = (s && s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
+        if (!chestItem || !chestItem.counter) {
+          $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (combat.parmor > 0 ? " (armor menahan " + (raw - dmg) + ")" : "") + (r.crit ? " — CRITICAL!" : "") + ". Giliranmu lagi.";
+          finishTurn();
+          return;
+        }
+        var counterDmg = Math.max(1, Math.round(raw * chestItem.counter));
+        animateShoot(combat.px, combat.py, combat.ex, combat.ey, true, true, function () {
+          if (!combat) { return; }
+          combat.ehp = Math.max(0, combat.ehp - counterDmg);
+          combat.flashCell = { x: combat.ex, y: combat.ey };
+          showFloat(combat.ex, combat.ey, "Sihir Hijau -" + counterDmg, "radiasi");
+          var counterText = " Zirah Radiasi membalas dengan sihir hijau " + counterDmg + " damage.";
+          if (combat.ehp <= 0) {
+            $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + "." + counterText;
+            renderCombat();
+            endCombat(true);
+            return;
           }
           $("combatLog").textContent = combat.enemy.name + " menyerangmu, HP -" + dmg + (combat.parmor > 0 ? " (armor menahan " + (raw - dmg) + ")" : "") + (r.crit ? " — CRITICAL!" : "") + "." + counterText + " Giliranmu lagi.";
-        }
-      } else {
-        $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
-      }
-      var gain = combat.acted ? 1 : 2;
-      combat.ap = Math.min(MAX_AP, combat.ap + gain);
-      combat.acted = false;
-      combat.lock = false;
-      setTurnTag(true);
-      renderCombat();
-    }, 450);
+          finishTurn();
+        });
+      });
+    });
   }
   /* Pet menyerang otomatis di akhir giliran pemain: jarak dekat bila
      bersebelahan (Chebyshev 1), Gagak dari petak mana pun, Kucing 2x.
