@@ -521,7 +521,7 @@ fun MapOverlay(
                 onSend = onChatSend,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 10.dp, top = 46.dp, bottom = 66.dp)
+                    .padding(end = 10.dp, top = 54.dp, bottom = 74.dp)
                     .widthIn(max = 340.dp)
                     .fillMaxWidth(0.72f)
                     .fillMaxHeight()
