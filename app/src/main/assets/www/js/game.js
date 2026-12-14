@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var GAME_VERSION = "0.2.61"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -3781,6 +3782,7 @@
     }).join("");
   }
   function bind() {
+    var mc = $("menuCredit"); if (mc) { mc.textContent = "v" + GAME_VERSION + " \u2014 VyokerDEV"; }
     publishOverlayState();
     setInterval(publishOverlayState, 400);
     $("btnContinue").addEventListener("click", function () { if (loadSave()) { openMap(); } });
