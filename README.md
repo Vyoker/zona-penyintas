@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.2.63-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.2.64-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>

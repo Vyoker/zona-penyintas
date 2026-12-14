@@ -67,7 +67,9 @@ data class OverlayState(
     val passBadge: String = "",
     val chatConnected: Boolean = false,
     val chatUnread: Int = 0,
-    val chat: List<ChatMsg> = emptyList()
+    val chat: List<ChatMsg> = emptyList(),
+    val travel: TravelPopup = TravelPopup(),
+    val radiasi: RadiasiPopup = RadiasiPopup()
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -89,6 +91,28 @@ data class OverlayState(
                 passBadge = o.optString("passBadge"),
                 chatConnected = o.optBoolean("chatConnected"),
                 chatUnread = o.optInt("chatUnread"),
+                travel = run {
+                    val t = o.optJSONObject("travel") ?: JSONObject()
+                    TravelPopup(
+                        open = t.optBoolean("open"),
+                        title = t.optString("title"),
+                        desc = t.optString("desc"),
+                        meta = t.optString("meta"),
+                        walk = t.optBoolean("walk"),
+                        ride = t.optBoolean("ride"),
+                        tarptent = t.optBoolean("tarptent"),
+                        enter = t.optBoolean("enter")
+                    )
+                },
+                radiasi = run {
+                    val r = o.optJSONObject("radiasi") ?: JSONObject()
+                    RadiasiPopup(
+                        open = r.optBoolean("open"),
+                        desc = r.optString("desc"),
+                        buy = r.optString("buy"),
+                        owned = r.optBoolean("owned")
+                    )
+                },
                 chat = run {
                     val arr = o.optJSONArray("chat")
                     if (arr == null) emptyList() else List(arr.length()) { i ->
@@ -108,6 +132,24 @@ data class OverlayState(
         }
     }
 }
+
+data class TravelPopup(
+    val open: Boolean = false,
+    val title: String = "",
+    val desc: String = "",
+    val meta: String = "",
+    val walk: Boolean = false,
+    val ride: Boolean = false,
+    val tarptent: Boolean = false,
+    val enter: Boolean = false
+)
+
+data class RadiasiPopup(
+    val open: Boolean = false,
+    val desc: String = "",
+    val buy: String = "",
+    val owned: Boolean = false
+)
 
 data class ChatMsg(
     val name: String,
@@ -445,6 +487,110 @@ fun MapOverlay(
             NavItem("menu", "Menu", false, Modifier.weight(1f)) { onAction("nav:menu") }
         }
 
+
+        // Popup lokasi POI native (v0.2.64), bawah sejajar garis log
+        if (state.travel.open) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 78.dp)
+                    .fillMaxWidth(0.92f)
+                    .widthIn(max = 620.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xD6181108))
+                    .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = state.travel.title,
+                        color = Gold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PopupButton("Tutup", true) { onAction("travel:close") }
+                }
+                Text(
+                    text = state.travel.desc,
+                    color = Color(0xFFE8DCC0),
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                if (state.travel.meta.isNotEmpty()) {
+                    Text(
+                        text = state.travel.meta,
+                        color = Color(0xFFC9B183),
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PopupButton("Jalan Kaki", state.travel.walk, Modifier.weight(1f)) { onAction("travel:walk") }
+                    if (state.travel.ride) {
+                        PopupButton("Berkendara", true, Modifier.weight(1f)) { onAction("travel:ride") }
+                    }
+                    if (state.travel.tarptent) {
+                        PopupButton("Berkemah Tarptent", true, Modifier.weight(1f)) { onAction("travel:tarptent") }
+                    }
+                    PopupButton("Masuk Lokasi", state.travel.enter, Modifier.weight(1f)) { onAction("travel:enter") }
+                }
+            }
+        }
+
+        // Popup Zirah Radiasi native (v0.2.64)
+        if (state.radiasi.open) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 76.dp, top = 46.dp)
+                    .widthIn(max = 330.dp)
+                    .fillMaxWidth(0.66f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xE010180A))
+                    .border(1.dp, Color(0x8C8CC85A), RoundedCornerShape(12.dp))
+                    .padding(9.dp)
+            ) {
+                val poster = rememberAssetBitmap("www/images/zirah-radiasi-poster.webp")
+                if (poster != null) {
+                    Image(
+                        bitmap = poster,
+                        contentDescription = "Zirah Radiasi",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.width(104.dp).height(140.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xD9080C04))
+                    )
+                }
+                Spacer(modifier = Modifier.width(9.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Zirah Radiasi",
+                            color = Color(0xFFB7E28A),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PopupButton("Tutup", true) { onAction("radiasi:close") }
+                    }
+                    Text(
+                        text = state.radiasi.desc,
+                        color = Color(0xFFEEF5DD),
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    PopupButton(state.radiasi.buy, !state.radiasi.owned) { onAction("radiasi:buy") }
+                }
+            }
+        }
+
         // Mini chat + panel chat native
         var chatOpen by remember { mutableStateOf(false) }
         if (!chatOpen) {
@@ -752,4 +898,32 @@ private fun ChatPanel(
 /** Pemegang state overlay untuk MainActivity. */
 class OverlayHolder {
     var state by mutableStateOf(OverlayState())
+}
+
+@Composable
+private fun PopupButton(
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(modifier = modifier) {
+        PlateBackground(accent = enabled)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled) { onClick() }
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = label,
+                color = if (enabled) Cream else Color(0xFF8A7A5C),
+                fontSize = 11.sp,
+                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+    }
 }

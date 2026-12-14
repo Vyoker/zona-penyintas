@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.2.63"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.2.64"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -3215,7 +3215,7 @@
      native. JS mengirim state, Kotlin mengirim aksi balik ke tombol lama. */
   var overlayLastJson = "";
   function overlayPanelOpen() {
-    var ids = ["daily","pass","faksi","topup","misi","settings","modal","tradePanel","radiasiPopup","playerCard","travelPanel","kendaraan","tempa","kerajinan","toko","mall","combat"];
+    var ids = ["daily","pass","faksi","topup","misi","settings","modal","tradePanel","playerCard","kendaraan","tempa","kerajinan","toko","mall","combat"];
     for (var i = 0; i < ids.length; i++) {
       var el = $(ids[i]);
       if (el && !el.classList.contains("hidden")) { return true; }
@@ -3244,6 +3244,28 @@
       online: (chip && !chip.classList.contains("hidden") && $("valOnline")) ? $("valOnline").textContent : "",
       radiasiBadge: (rb && !rb.classList.contains("hidden")) ? rb.textContent : "",
       passBadge: (pb && !pb.classList.contains("hidden")) ? pb.textContent : "",
+      travel: (function () {
+        var tp = $("travelPanel");
+        return {
+          open: !!(tp && !tp.classList.contains("hidden")),
+          title: $("travelTitle") ? $("travelTitle").textContent : "",
+          desc: $("travelDesc") ? $("travelDesc").textContent : "",
+          meta: $("travelMeta") ? $("travelMeta").textContent : "",
+          walk: !!($("btnWalk") && !$("btnWalk").disabled),
+          ride: !!($("btnRide") && !$("btnRide").classList.contains("hidden") && !$("btnRide").disabled),
+          tarptent: !!($("btnTarptent") && !$("btnTarptent").classList.contains("hidden") && !$("btnTarptent").disabled),
+          enter: !!($("btnEnter") && !$("btnEnter").disabled)
+        };
+      })(),
+      radiasi: (function () {
+        var rp = $("radiasiPopup");
+        return {
+          open: !!(rp && !rp.classList.contains("hidden")),
+          desc: $("radiasiPopupDesc") ? $("radiasiPopupDesc").textContent : "",
+          buy: $("radiasiBuy") ? $("radiasiBuy").textContent : "",
+          owned: !!($("radiasiBuy") && $("radiasiBuy").disabled)
+        };
+      })(),
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
       chat: chatMessages.slice(-50).map(function (m) {
@@ -3266,7 +3288,11 @@
     var map = {
       radiasi: "floatRadiasi", pass: "floatPass", faksi: "floatFaksi",
       kredit: "floatTopup", hadiah: "floatDaily", misi: "floatMisi",
-      istirahat: "btnRest", globe: "btnGlobe"
+      istirahat: "btnRest", globe: "btnGlobe",
+      "travel:walk": "btnWalk", "travel:ride": "btnRide",
+      "travel:tarptent": "btnTarptent", "travel:enter": "btnEnter",
+      "travel:close": "travelClose",
+      "radiasi:buy": "radiasiBuy", "radiasi:close": "radiasiClose"
     };
     if (map[name]) { var el = $(map[name]); if (el) { el.click(); } return; }
     if (name.indexOf("nav:") === 0) {

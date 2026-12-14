@@ -1359,3 +1359,7 @@ body.native-overlay.tut-on #map > .bottomnav { display: flex; }
 body.native-overlay #map .mini-chat,
 body.native-overlay #map .chat-panel { display: none; }
 body.native-overlay.tut-on #map .mini-chat { display: block; }
+
+/* v0.2.64 popup lokasi + Radiasi native Kotlin */
+body.native-overlay .travel-popup, body.native-overlay .radiasi-popup { display: none !important; }
+body.native-overlay.tut-on .travel-popup, body.native-overlay.tut-on .radiasi-popup { display: block !important; }
