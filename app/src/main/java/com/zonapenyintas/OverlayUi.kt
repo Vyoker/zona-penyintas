@@ -510,7 +510,7 @@ fun MapOverlay(
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier.weight(1f)
                     )
-                    PopupButton("Tutup", true) { onAction("travel:close") }
+                    PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("travel:close") }
                 }
                 Text(
                     text = state.travel.desc,
@@ -547,8 +547,7 @@ fun MapOverlay(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 76.dp, top = 46.dp)
-                    .widthIn(max = 330.dp)
-                    .fillMaxWidth(0.66f)
+                    .width(330.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xE010180A))
                     .border(1.dp, Color(0x8C8CC85A), RoundedCornerShape(12.dp))
@@ -560,7 +559,7 @@ fun MapOverlay(
                         bitmap = poster,
                         contentDescription = "Zirah Radiasi",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.width(104.dp).height(140.dp)
+                        modifier = Modifier.width(92.dp).height(124.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Color(0xD9080C04))
                     )
@@ -576,7 +575,7 @@ fun MapOverlay(
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier.weight(1f)
                         )
-                        PopupButton("Tutup", true) { onAction("radiasi:close") }
+                        PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("radiasi:close") }
                     }
                     Text(
                         text = state.radiasi.desc,
@@ -593,7 +592,7 @@ fun MapOverlay(
 
         // Mini chat + panel chat native
         var chatOpen by remember { mutableStateOf(false) }
-        if (!chatOpen) {
+        if (!chatOpen && !state.travel.open && !state.radiasi.open) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
