@@ -86,6 +86,12 @@
     SUBSKILL_DEFS.forEach(function (d) {
       s.subskills[d.id] = Math.max(0, Math.min(7, s.subskills[d.id] || 0));
     });
+    if (s.level > 100) {
+      s.level = 100; s.xp = 0;
+      var chosenCap = 0;
+      SUBSKILL_DEFS.forEach(function (d) { chosenCap += s.subskills[d.id]; });
+      s.pendingSub = Math.max(typeof s.pendingSub === "number" ? s.pendingSub : 0, 99 - chosenCap);
+    }
     if (typeof s.pendingSub !== "number") {
       var chosen = 0;
       SUBSKILL_DEFS.forEach(function (d) { chosen += s.subskills[d.id]; });
@@ -388,9 +394,9 @@
   })();
   /* Combat - Fase 4/5: musuh set Bandung */
   var ENEMIES = [
-    { name: "Gagak Bandung", hp: 35, dmgMin: 5, dmgMax: 9, xp: 20, desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
-    { name: "Serigala Cikapundung", hp: 50, dmgMin: 8, dmgMax: 12, xp: 30, desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
-    { name: "Tawon Besi", hp: 25, dmgMin: 10, dmgMax: 14, xp: 25, desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." }
+    { name: "Gagak Bandung", hp: 52, dmgMin: 5, dmgMax: 9, xp: 20, desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
+    { name: "Serigala Cikapundung", hp: 100, dmgMin: 8, dmgMax: 12, xp: 30, desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
+    { name: "Tawon Besi", hp: 50, dmgMin: 10, dmgMax: 14, xp: 25, desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." }
   ];
   function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
   var combatOpen = false;
@@ -515,7 +521,7 @@
     var passUp = addPassExp(s, n);
     var charUp = false;
     s.xp = (s.xp || 0) + n;
-    while (s.xp >= (s.xpToNext || 100)) {
+    while (s.level < 100 && s.xp >= (s.xpToNext || 100)) {
       s.xp -= (s.xpToNext || 100);
       s.level += 1;
       charUp = true;
@@ -524,6 +530,7 @@
       AudioMan.sfx("levelup");
       log("Naik level! Sekarang Lv " + s.level + ". Pilih sub-skill emblem.");
     }
+    if (s.level >= 100) { s.level = 100; s.xp = 0; }
     if (passUp > 0 && !charUp) { log("Pas Zona naik ke level " + s.pass.level + ". Hadiah baru bisa diklaim di Beranda."); }
     if (charUp) { setTimeout(maybeShowSubChoice, 900); }
   }
@@ -537,7 +544,7 @@
     var modal = $("modal");
     if (modal && !modal.classList.contains("hidden")) { return; }
     var pool = SUBSKILL_DEFS.filter(function (d) { return s.subskills[d.id] < 7; });
-    if (!pool.length) { s.pendingSub = 0; saveGame(s); return; }
+    if (!pool.length) { return; } /* pilihan ditabung untuk sub-skill event */
     var picks = [];
     var copy = pool.slice();
     while (picks.length < Math.min(3, copy.length)) {
@@ -606,9 +613,10 @@
     $("valEnergy2").textContent = s.energy; $("barEnergy2").style.width = s.energy + "%";
     $("valRad2").textContent = s.radiation; $("barRad2").style.width = s.radiation + "%";
     $("charLevel").textContent = "Lv " + s.level + " — " + s.name;
-    $("charXpFill").style.width = Math.round((s.xp || 0) / (s.xpToNext || 100) * 100) + "%";
-    $("charXpText").textContent = "Pengalaman: " + (s.xp || 0) + "/" + (s.xpToNext || 100);
-    $("charStats").innerHTML = "HP: <b>" + s.hp + "</b> — Lapar: <b>" + s.hunger + "</b> — Haus: <b>" + s.thirst + "</b> — Energi: <b>" + s.energy + "</b><br>Radiasi: <b>" + s.radiation + "</b> — Bensin: <b>" + s.fuel + " L</b><br>Rupiah: <b>Rp" + s.rupiah + "</b> — " + fmtClock(s);
+    $("charXpFill").style.width = (s.level >= 100 ? 100 : Math.round((s.xp || 0) / (s.xpToNext || 100) * 100)) + "%";
+    $("charXpText").textContent = s.level >= 100 ? "Pengalaman: MAX" : "Pengalaman: " + (s.xp || 0) + "/" + (s.xpToNext || 100);
+    var defTotal = (typeof armorDef === "function") ? armorDef(s) : 0;
+    $("charStats").innerHTML = "DEF: <b>" + defTotal + "</b> (mengurangi " + Math.round(defTotal / (defTotal + 100) * 100) + "% damage)<br>HP: <b>" + s.hp + "</b> — Lapar: <b>" + s.hunger + "</b> — Haus: <b>" + s.thirst + "</b> — Energi: <b>" + s.energy + "</b><br>Radiasi: <b>" + s.radiation + "</b> — Bensin: <b>" + s.fuel + " L</b><br>Rupiah: <b>Rp" + s.rupiah + "</b> — " + fmtClock(s);
     $("bagCount").textContent = invCount(s) + " barang";
     $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
     if (typeof updateRideButton === "function") { updateRideButton(s); }
@@ -2140,20 +2148,20 @@
   /* ---- Combat ala ES battle (battle-engine.js): AP 10, BFS 1 AP/petak, senjata, critical, meleset, terrain ---- */
   var COMBAT_COLS = 7, COMBAT_ROWS = 7, MAX_AP = 10;
   var ENEMIES = [
-    { name: "Gagak Bandung", hp: 35, dmgMin: 5, dmgMax: 9, xp: 20, img: null, letter: "G", desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
-    { name: "Serigala Cikapundung", hp: 50, dmgMin: 8, dmgMax: 12, xp: 30, img: "images/enemies-serigala.webp", letter: "S", desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
-    { name: "Tawon Besi", hp: 25, dmgMin: 10, dmgMax: 14, xp: 25, img: null, letter: "T", desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." },
+    { name: "Gagak Bandung", hp: 52, dmgMin: 5, dmgMax: 9, xp: 20, img: null, letter: "G", desc: "Gagak hitam besar yang mengintai dari atap reruntuhan. Paruhnya tajam, matanya merah." },
+    { name: "Serigala Cikapundung", hp: 100, dmgMin: 8, dmgMax: 12, xp: 30, img: "images/enemies-serigala.webp", letter: "S", desc: "Serigala kurus dari bantaran sungai. Gerakannya cepat dan gigitannya dalam." },
+    { name: "Tawon Besi", hp: 50, dmgMin: 10, dmgMax: 14, xp: 25, img: null, letter: "T", desc: "Tawon raksasa bersayap logam. Sengatannya keras, badannya rapuh." },
     /* Musuh tambahan dari ES (nama + gambar asli ES, stat ala ZP).
        Gambar boss ES (Behemoth, Tiran, Raja Pasar Gelap, dst.) sudah
        ikut tersalin ke images/enemies/ untuk fase berikutnya. */
-    { name: "Anjing Liar", hp: 30, dmgMin: 6, dmgMax: 10, xp: 22, img: "images/enemies/anjing_liar.webp", letter: "A", desc: "Anjing liar yang menggeram di antara puing. Gigitannya cepat." },
-    { name: "Babi Hutan", hp: 45, dmgMin: 7, dmgMax: 11, xp: 28, img: "images/enemies/babi_hutan.webp", letter: "B", desc: "Babi hutan besar dari lereng Lembang. Serudukannya berat." },
-    { name: "Ular Berbisa", hp: 28, dmgMin: 9, dmgMax: 13, xp: 26, img: "images/enemies/ular.webp", letter: "U", desc: "Ular berbisa yang melingkar di semak. Patukannya beracun." },
-    { name: "Preman Pasar", hp: 55, dmgMin: 8, dmgMax: 13, xp: 32, img: "images/enemies/preman_pasar.webp", letter: "P", desc: "Preman pasar gelap yang memalak penyintas. Tinjunya keras." },
-    { name: "Bandit Jakarta", hp: 60, dmgMin: 10, dmgMax: 15, xp: 35, img: "images/enemies/bandit_jakarta.webp", letter: "J", desc: "Bandit bersenjata dari jalanan Jakarta. Gerakannya licik." },
-    { name: "Pemburu Suku", hp: 48, dmgMin: 9, dmgMax: 14, xp: 30, img: "images/enemies/pemburu_suku.webp", letter: "S", desc: "Pemburu suku rimba yang mengintai dari bayangan." },
-    { name: "Beruang", hp: 80, dmgMin: 12, dmgMax: 18, xp: 45, img: "images/enemies/beruang.webp", letter: "N", desc: "Beruang besar dari hutan. Cakarnya bisa merobek baja." },
-    { name: "Macan Kumbang", hp: 65, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." }
+    { name: "Anjing Liar", hp: 45, dmgMin: 6, dmgMax: 10, xp: 22, img: "images/enemies/anjing_liar.webp", letter: "A", desc: "Anjing liar yang menggeram di antara puing. Gigitannya cepat." },
+    { name: "Babi Hutan", hp: 68, dmgMin: 7, dmgMax: 11, xp: 28, img: "images/enemies/babi_hutan.webp", letter: "B", desc: "Babi hutan besar dari lereng Lembang. Serudukannya berat." },
+    { name: "Ular Berbisa", hp: 56, dmgMin: 9, dmgMax: 13, xp: 26, img: "images/enemies/ular.webp", letter: "U", desc: "Ular berbisa yang melingkar di semak. Patukannya beracun." },
+    { name: "Preman Pasar", hp: 138, dmgMin: 8, dmgMax: 13, xp: 32, img: "images/enemies/preman_pasar.webp", letter: "P", desc: "Preman pasar gelap yang memalak penyintas. Tinjunya keras." },
+    { name: "Bandit Jakarta", hp: 150, dmgMin: 10, dmgMax: 15, xp: 35, img: "images/enemies/bandit_jakarta.webp", letter: "J", desc: "Bandit bersenjata dari jalanan Jakarta. Gerakannya licik." },
+    { name: "Pemburu Suku", hp: 120, dmgMin: 9, dmgMax: 14, xp: 30, img: "images/enemies/pemburu_suku.webp", letter: "S", desc: "Pemburu suku rimba yang mengintai dari bayangan." },
+    { name: "Beruang", hp: 240, dmgMin: 12, dmgMax: 18, xp: 45, img: "images/enemies/beruang.webp", letter: "N", desc: "Beruang besar dari hutan. Cakarnya bisa merobek baja." },
+    { name: "Macan Kumbang", hp: 195, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." }
   ];
   function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
   /* Senjata api ES belum bisa dipakai di battle (butuh sistem amunisi);
@@ -3016,7 +3024,7 @@
         } else {
           var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
           var raw = r.dmg;
-          var dmg = Math.max(1, raw - combat.parmor);
+          var dmg = Math.max(1, Math.round(raw * 100 / (combat.parmor + 100))); /* DEF persen: mengurangi DEF/(DEF+100) */
           var s = loadSave(); if (s) {
             s.hp = clamp(s.hp - dmg);
             saveGame(s);
