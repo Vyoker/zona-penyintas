@@ -1377,3 +1377,11 @@ body.native-overlay.tut-on .travel-popup, body.native-overlay.tut-on .radiasi-po
 .fxImpact.green { border-color: rgba(150,240,110,0.95); box-shadow: 0 0 14px rgba(110,220,70,0.9), inset 0 0 8px rgba(190,255,160,0.9); }
 @keyframes fxImpact { from { transform: scale(0.4); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
 @keyframes fxFade { from { opacity: 1; } to { opacity: 0; } }
+
+/* v0.2.68 tombol sub-skill ringkas + bar durabilitas */
+#btnPilihSub { width: auto; padding: 6px 14px; font-size: 12px; margin-top: 6px; }
+.dur-bar { display: block; height: 5px; border-radius: 3px; background: rgba(20,14,8,0.55); overflow: hidden; margin-top: 3px; }
+.dur-bar i { display: block; height: 100%; background: linear-gradient(180deg,#a8e063,#5a9c2c); }
+.dur-bar.low i { background: linear-gradient(180deg,#f28a6a,#c33d1e); }
+.slot-dur { font-size: 10px; opacity: 0.85; }
+.btn-repair { font-size: 10px; padding: 3px 8px; margin-top: 3px; }
