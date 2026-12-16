@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.2.8"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.2.9"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -161,7 +161,7 @@
   ];
   var PET_DEFS = [
     { id: "anjing", name: "Anjing Kampung", img: "images/pets/anjing-kampung.webp", price: 500, dmgMin: 4, dmgMax: 8, hits: 1, ranged: false },
-    { id: "kucing", name: "Kucing Liar", img: "images/pets/kucing-liar.webp", price: 500, dmgMin: 3, dmgMax: 6, hits: 2, ranged: false },
+    { id: "kucing", name: "Kucing Liar", img: "images/pets/kucing-liar.webp", price: 500, dmgMin: 2, dmgMax: 4, hits: 2, ranged: false },
     { id: "gagak", name: "Gagak Bandung", img: "images/pets/gagak-bandung.webp", price: 700, dmgMin: 3, dmgMax: 7, hits: 1, ranged: true },
     { id: "serigala", name: "Anak Serigala", img: "images/pets/anak-serigala.webp", price: 900, dmgMin: 6, dmgMax: 11, hits: 1, ranged: false }
   ];
@@ -1493,9 +1493,11 @@
   }
   function isPetUnlocked(s) { return !!activePet(s); }
   function petDmg(def, state) {
-    var bonus = Math.max(0, ((state && state.level) || 1) - 1);
-    return { min: def.dmgMin + bonus, max: def.dmgMax + bonus };
+    var lv = Math.min(10, Math.max(1, (state && state.level) || 1));
+    var m = Math.pow(1.3, lv - 1);
+    return { min: Math.round(def.dmgMin * m), max: Math.round(def.dmgMax * m) };
   }
+  function petHpOf(st) { return Math.max(0, Math.min(100, (st && typeof st.hp === "number") ? st.hp : 100)); }
   function petStatText(def, state) {
     var d = petDmg(def, state);
     return "Kerusakan " + d.min + "–" + d.max + (def.hits > 1 ? " x" + def.hits : "") + (def.ranged ? " • jarak jauh" : " • jarak dekat");
@@ -1518,7 +1520,8 @@
       }
       var st = s.pets[def.id];
       if (!st.name) { st.name = def.name; }
-      st.level = Math.max(1, st.level || 1);
+      st.level = Math.min(10, Math.max(1, st.level || 1));
+      st.hp = petHpOf(st);
       st.xp = st.xp || 0;
       st.xpToNext = st.xpToNext || 50 * st.level;
       st.unlocked = !!st.unlocked;
@@ -1621,7 +1624,11 @@
         '<p><b>' + ap.def.name + ' • Lv ' + ap.state.level + '</b></p>' +
         '<div class="bar"><div style="width:' + pctAp + '%"></div></div>' +
         '<p>EXP: ' + ap.state.xp + '/' + ap.state.xpToNext + ' — ' + petStatText(ap.def, ap.state) + '</p>' +
-        '<p>Ikut bertarung otomatis di akhir giliranmu, ' + cara + '.</p></div>';
+        '<p>HP pet: <b>' + petHpOf(ap.state) + '/100</b> • AP 10 • Kamu atur sendiri di battle, musuh bisa menyerangnya.</p>' +
+        '<p>Sembuhkan pet: ' + ["bandage_01","sturdy_bandage","first_aid_kit_01"].map(function (hid) {
+          var n = s.inventory[hid] || 0;
+          return '<button type="button" data-pet-heal="' + hid + '"' + (n > 0 && petHpOf(ap.state) < 100 ? "" : " disabled") + '>' + ITEMS[hid].name + ' +' + ITEMS[hid].effect.health + ' HP (x' + n + ')</button>';
+        }).join(" ") + '</p></div>';
     } else {
       html += '<div class="pet-locked"><b>BELUM PUNYA PET</b><p>Pilih pet di bawah dan buka kuncinya dengan kredit. Pet aktif ikut bertarung bersamamu.</p></div>';
     }
@@ -1653,6 +1660,18 @@
       renderCamp();
       $("campRestLog").textContent = "Nama pet diganti jadi " + ap2.state.name + ".";
     }); }
+    var healBtns = panel.querySelectorAll("[data-pet-heal]");
+    for (var hi = 0; hi < healBtns.length; hi++) {
+      (function (btn) { btn.addEventListener("click", function () {
+        var s3 = loadSave(); var ap3 = activePet(s3); if (!ap3) { return; }
+        var hid = btn.getAttribute("data-pet-heal");
+        if (!s3.inventory[hid] || petHpOf(ap3.state) >= 100) { return; }
+        s3.inventory[hid] -= 1; if (s3.inventory[hid] <= 0) { delete s3.inventory[hid]; }
+        ap3.state.hp = Math.min(100, petHpOf(ap3.state) + ITEMS[hid].effect.health);
+        saveGame(s3); AudioMan.sfx("click"); renderCamp();
+        $("campRestLog").textContent = ap3.state.name + " disembuhkan, HP pet " + ap3.state.hp + "/100.";
+      }); })(healBtns[hi]);
+    }
     var petBtns = panel.querySelectorAll("[data-pet-id]");
     for (var bi = 0; bi < petBtns.length; bi++) {
       (function (btn) { btn.addEventListener("click", function () { handlePetButton(btn.getAttribute("data-pet-id")); }); })(petBtns[bi]);
@@ -2759,7 +2778,7 @@
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), defPool: armorDef(s), ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && s.equipment.weapon && ITEMS[s.equipment.weapon]) ? s.equipment.weapon : "fist", weapon2: (s.equipment && s.equipment.weapon2 && ITEMS[s.equipment.weapon2]) ? s.equipment.weapon2 : null, pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null, petX: 1, petY: 6, petActive: isPetUnlocked(s) };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), defPool: armorDef(s), ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && s.equipment.weapon && ITEMS[s.equipment.weapon]) ? s.equipment.weapon : "fist", weapon2: (s.equipment && s.equipment.weapon2 && ITEMS[s.equipment.weapon2]) ? s.equipment.weapon2 : null, pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null, petX: 1, petY: 6, petActive: isPetUnlocked(s), petHp: (function(){ var ap0 = activePet(s); return ap0 ? petHpOf(ap0.state) : 100; })(), petAp: 10, activeUnit: "player", petKill: false };
     combat.tiles = genTiles();
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
@@ -2828,6 +2847,24 @@
       row.appendChild(btn);
       return btn;
     }
+    var apUnit = activePet(s);
+    if (combat.activeUnit === "pet" && combat.petActive && combat.petHp > 0 && apUnit) {
+      var pd = petDmg(apUnit.def, apUnit.state);
+      actCard({ name: "Pindah", icon: '<img src="images/battle/aksi-pindah.webp" alt="Pindah">', apCost: 1, stats: ["1 AP/petak", "AP pet " + combat.petAp], active: combat.pendingAction === "move", disabled: dis || combat.petAp < 1, onClick: function () {
+        if (dis || combat.petAp < 1) { return; }
+        combat.pendingAction = combat.pendingAction === "move" ? null : "move"; renderCombat();
+      }});
+      actCard({ name: "Serang", icon: '<img src="' + apUnit.def.img + '" alt="">', apCost: 1, stats: [pd.min + "-" + pd.max + (apUnit.def.hits > 1 ? " x" + apUnit.def.hits : ""), "HP pet " + combat.petHp + "/100"], active: combat.pendingAction === "petatk", disabled: dis || combat.petAp < 1, onClick: function () {
+        if (dis || combat.petAp < 1) { return; }
+        var dd = cheb({ x: combat.petX, y: combat.petY }, { x: combat.ex, y: combat.ey });
+        if (apUnit.def.ranged || dd <= 1) { petManualAttack(); return; }
+        combat.pendingAction = "petatk"; renderCombat();
+      }});
+      actCard({ name: "Ganti Karakter", icon: '<img src="images/battle/aksi-pindah.webp" alt="">', apCost: 0, stats: ["ke MC"], active: false, disabled: dis, onClick: function () {
+        combat.activeUnit = "player"; combat.pendingAction = null; renderCombat();
+      }});
+      return;
+    }
     actCard({ name: "Pindah", icon: '<img src="images/battle/aksi-pindah.webp" alt="Pindah">', apCost: 1, stats: ["1 AP/petak"], active: combat.pendingAction === "move", disabled: dis || combat.ap < 1, onClick: function () {
       if (dis || combat.ap < 1) { return; }
       combat.pendingAction = combat.pendingAction === "move" ? null : "move";
@@ -2860,6 +2897,11 @@
     }
     weaponCard(combat.weapon || "fist", false);
     if (combat.weapon2) { weaponCard(combat.weapon2, true); }
+    if (combat.petActive && combat.petHp > 0) {
+      actCard({ name: "Ganti Karakter", icon: '<img src="images/battle/aksi-pindah.webp" alt="">', apCost: 0, stats: ["ke Pet, AP " + combat.petAp], active: false, disabled: dis, onClick: function () {
+        combat.activeUnit = "pet"; combat.pendingAction = null; renderCombat();
+      }});
+    }
     actCard({ name: "Pakai Item", icon: '<img src="images/battle/aksi-pakai-item.webp" alt="Pakai Item">', apCost: 0, stats: ["consumable"], active: false, disabled: dis, onClick: function () { toggleCombatItems(); } });
     if (!combat.weapon2) {
       var kosong = actCard({ name: "Slot Kosong", icon: '<img src="images/battle/aksi-slot-kosong.webp" alt="Slot Kosong">', apCost: null, stats: ["senjata cadangan"], active: false, disabled: true, onClick: function () {} });
@@ -2886,9 +2928,10 @@
     board.innerHTML = "";
     if (!combat) { return; }
     var s = loadSave();
+    var apTokBoard = s ? activePet(s) : null;
     var moveSet = {};
     if (combat.pendingAction === "move" && !combat.over && !combat.lock) {
-      var bfs = bfsFrom(combat.px, combat.py, combat.ap);
+      var bfs = combat.activeUnit === "pet" ? bfsFrom(combat.petX, combat.petY, combat.petAp) : bfsFrom(combat.px, combat.py, combat.ap);
       moveSet = bfs.dist;
     }
     var atkRange = 0;
@@ -2931,8 +2974,8 @@
             cell.appendChild(tok);
           }
           /* Token pet (hijau, sekutu): mengikuti pemain, tidak bisa diserang. */
-          var apTok = s ? activePet(s) : null;
-          if (combat.petActive && apTok && combat.petX === cx && combat.petY === cy) {
+          var apTok = apTokBoard;
+          if (combat.petActive && combat.petHp > 0 && apTok && combat.petX === cx && combat.petY === cy) {
             var petTok = document.createElement("div");
             petTok.className = "unitTok petTok" + (combat.walkWho === "player" || combat.walkWho === "pet" ? " walking" : "");
             petTok.innerHTML = '<img src="' + apTok.def.img + '" alt="">';
@@ -2996,7 +3039,7 @@
       else { combat.ex = next.x; combat.ey = next.y; }
       if (onStep) { onStep(prev); }
       renderCombat();
-      setTimeout(step, 140);
+      setTimeout(step, who === "pet" ? 65 : 140);
     }
     step();
   }
@@ -3047,24 +3090,28 @@
   function onTileClick(x, y) {
     if (!combat || combat.over || combat.lock) { return; }
     if (combat.pendingAction === "move") {
-      var bfs = bfsFrom(combat.px, combat.py, combat.ap);
+      var isPetUnit = combat.activeUnit === "pet";
+      var ux = isPetUnit ? combat.petX : combat.px, uy = isPetUnit ? combat.petY : combat.py;
+      var uap = isPetUnit ? combat.petAp : combat.ap;
+      var bfs = bfsFrom(ux, uy, uap);
       var cost = bfs.dist[x + "," + y];
       if (cost === undefined || cost === 0) { return; }
-      combat.ap -= cost;
+      if (isPetUnit) { combat.petAp -= cost; } else { combat.ap -= cost; }
       combat.acted = true;
       combat.pendingAction = null;
       combat.lock = true;
       AudioMan.sfx("click");
-      var path = pathFrom(bfs, combat.px, combat.py, x, y);
-      animateWalk("player", path, function (prev) {
-        /* Pet mengikuti: pindah ke petak lama pemain. */
-        if (combat.petActive) { combat.petX = prev.x; combat.petY = prev.y; }
-      }, function () {
+      var path = pathFrom(bfs, ux, uy, x, y);
+      animateWalk(isPetUnit ? "pet" : "player", path, null, function () {
         if (!combat) { return; }
         combat.lock = false;
-        $("combatLog").textContent = "Kamu bergerak. AP tersisa " + combat.ap + ".";
+        $("combatLog").textContent = (isPetUnit ? "Pet bergerak. AP pet tersisa " + combat.petAp : "Kamu bergerak. AP tersisa " + combat.ap) + ".";
         renderCombat();
       });
+      return;
+    }
+    if (combat.pendingAction === "petatk") {
+      if (x === combat.ex && y === combat.ey) { petManualAttack(); }
       return;
     }
     if (combat.pendingAction && combat.pendingAction !== "move") {
@@ -3189,13 +3236,15 @@
     }, 6000);
     setTurnTag(false);
     renderCombat();
+    var targetPet = !!(combat.petActive && combat.petHp > 0 && Math.random() < 0.5);
+    var tx = targetPet ? combat.petX : combat.px, ty = targetPet ? combat.petY : combat.py;
     var bfs = bfsFrom(combat.ex, combat.ey, 3);
-    var best = null, bestD = cheb({ x: combat.ex, y: combat.ey }, { x: combat.px, y: combat.py });
+    var best = null, bestD = cheb({ x: combat.ex, y: combat.ey }, { x: tx, y: ty });
     for (var k in bfs.dist) {
       var parts = k.split(",");
       var nx = parseInt(parts[0], 10), ny = parseInt(parts[1], 10);
-      if (nx === combat.px && ny === combat.py) { continue; }
-      var d = cheb({ x: nx, y: ny }, { x: combat.px, y: combat.py });
+      if (nx === tx && ny === ty) { continue; }
+      var d = cheb({ x: nx, y: ny }, { x: tx, y: ty });
       if (d < bestD) { bestD = d; best = { x: nx, y: ny }; }
     }
     var path = best ? pathFrom(bfs, combat.ex, combat.ey, best.x, best.y) : [];
@@ -3204,12 +3253,13 @@
       function finishTurn() {
         var gain = combat.acted ? 1 : 2;
         combat.ap = Math.min(MAX_AP, combat.ap + gain);
+        combat.petAp = Math.min(10, combat.petAp + gain);
         combat.acted = false;
         combat.lock = false;
         setTurnTag(true);
         renderCombat();
       }
-      if (cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey }) !== 1) {
+      if (cheb({ x: tx, y: ty }, { x: combat.ex, y: combat.ey }) !== 1) {
         $("combatLog").textContent = combat.enemy.name + " mendekat. Giliranmu lagi.";
         finishTurn();
         return;
@@ -3217,9 +3267,9 @@
       var hc = hitChance(1);
       if (Math.random() * 100 >= hc) {
         AudioMan.sfx("swing");
-        animateLunge("enemy", combat.px, combat.py, false, function () {
+        animateLunge("enemy", tx, ty, false, function () {
           if (!combat) { return; }
-          showFloat(combat.px, combat.py, "MISS", "miss");
+          showFloat(tx, ty, "MISS", "miss");
           $("combatLog").textContent = "Serangan " + combat.enemy.name + " meleset!";
           finishTurn();
         });
@@ -3229,8 +3279,21 @@
       var raw = r.dmg;
       var absorbed = Math.min(combat.defPool, raw);
       var dmg = raw - absorbed; /* DEF perisai ala Day R: habis dulu, baru HP */
-      animateLunge("enemy", combat.px, combat.py, true, function () {
+      animateLunge("enemy", tx, ty, true, function () {
         if (!combat) { return; }
+        if (targetPet) {
+          combat.petHp = Math.max(0, combat.petHp - raw);
+          var sp = loadSave(); var app = sp ? activePet(sp) : null;
+          if (app) { app.state.hp = combat.petHp; saveGame(sp); }
+          combat.flashCell = { x: tx, y: ty };
+          showFloat(tx, ty, "-" + raw, "");
+          AudioMan.sfx("hit");
+          if (combat.petHp <= 0) { combat.activeUnit = "player"; }
+          $("combatLog").textContent = combat.enemy.name + " menyerang petmu, HP pet -" + raw + " (sisa " + combat.petHp + "/100)" + (combat.petHp <= 0 ? ". Pet pingsan!" : "") + " Giliranmu lagi.";
+          renderCombat();
+          finishTurn();
+          return;
+        }
         combat.defPool -= absorbed;
         var s = loadSave(); if (s) {
           s.hp = clamp(s.hp - dmg);
@@ -3270,6 +3333,37 @@
   /* Pet menyerang otomatis di akhir giliran pemain: jarak dekat bila
      bersebelahan (Chebyshev 1), Gagak dari petak mana pun, Kucing 2x.
      Pet tidak bisa diserang balik. */
+  function petManualAttack() {
+    if (!combat || combat.over || combat.lock || combat.petAp < 1 || combat.petHp <= 0) { return; }
+    var s = loadSave(); var ap = activePet(s); if (!ap) { return; }
+    var dist = cheb({ x: combat.petX, y: combat.petY }, { x: combat.ex, y: combat.ey });
+    if (!ap.def.ranged && dist > 1) { $("combatLog").textContent = "Pet di luar jangkauan — dekati musuh dulu."; return; }
+    combat.petAp -= 1; combat.acted = true; combat.pendingAction = null; combat.lock = true;
+    var d = petDmg(ap.def, ap.state), total = 0, idx = 0;
+    function oneHit() {
+      if (!combat || idx >= ap.def.hits) {
+        if (combat && !combat.over) {
+          $("combatLog").textContent = ap.state.name + " menyerang " + combat.enemy.name + ", damage " + total + ". HP musuh " + Math.max(0, combat.ehp) + ". AP pet " + combat.petAp + ".";
+          combat.lock = false; renderCombat();
+        }
+        return;
+      }
+      idx++;
+      var dmg = d.min + Math.floor(Math.random() * (d.max - d.min + 1)); total += dmg;
+      var apply = function () {
+        if (!combat) { return; }
+        combat.ehp = Math.max(0, combat.ehp - dmg);
+        combat.flashCell = { x: combat.ex, y: combat.ey };
+        showFloat(combat.ex, combat.ey, "-" + dmg, "");
+        AudioMan.sfx("hit"); renderCombat();
+        if (combat.ehp <= 0) { combat.petKill = true; combat.lock = false; endCombat(true); return; }
+        oneHit();
+      };
+      if (ap.def.ranged) { animateShoot(combat.petX, combat.petY, combat.ex, combat.ey, true, false, apply); }
+      else { animateLunge("pet", combat.ex, combat.ey, true, apply); }
+    }
+    oneHit();
+  }
   function petAttack(done) {
     done = done || function () {};
     if (!combat || combat.over || !combat.petActive) { done(); return; }
@@ -3334,16 +3428,8 @@
     if (!combat || combat.over || combat.lock) { return; }
     setTurnTag(false);
     combat.lock = true;
-    var petDone = false;
-    setTimeout(function () {
-      if (!petDone && combat && !combat.over) { petDone = true; combat.lock = false; scheduleEnemyTurn(100); }
-    }, 6000);
-    petAttack(function () {
-      if (petDone) { return; } petDone = true;
-      if (!combat) { return; }
-      combat.lock = false;
-      if (!combat.over) { scheduleEnemyTurn(400); }
-    });
+    combat.lock = false;
+    scheduleEnemyTurn(300);
   }
   function fleeCombat() {
     if (!combat || combat.over || combat.lock) { return; }
@@ -3361,6 +3447,10 @@
     }
   }
   function endCombat(win) {
+    if (combat && combat.petActive) {
+      var sPet = loadSave(); var apPet = sPet ? activePet(sPet) : null;
+      if (apPet) { apPet.state.hp = combat.petHp; saveGame(sPet); }
+    }
     var s = loadSave(); if (!s || !combat) { return; }
     if (!win && s.equipment) {
       ["weapon", "weapon2", "head", "chest", "legs", "offhand", "accessory"].forEach(function (slot) {
@@ -3405,8 +3495,8 @@
       /* Pet aktif ikut dapat EXP tiap menang (+10), naik level per 50 x level. */
       var apWin = activePet(s);
       if (apWin) {
-        apWin.state.xp += 10;
-        while (apWin.state.xp >= apWin.state.xpToNext) {
+        apWin.state.xp += 10 + (combat.petKill ? 10 : 0);
+        while (apWin.state.level < 10 && apWin.state.xp >= apWin.state.xpToNext) {
           apWin.state.xp -= apWin.state.xpToNext;
           apWin.state.level += 1;
           apWin.state.xpToNext = 50 * apWin.state.level;
