@@ -2720,6 +2720,7 @@
         if (dist[k] !== undefined) { continue; }
         if (tileBlocked(nx, ny)) { continue; }
         if (nx === combat.ex && ny === combat.ey) { continue; }
+        if (combat.petActive && nx === combat.petX && ny === combat.petY && (sx === combat.ex && sy === combat.ey)) { continue; }
         dist[k] = d + 1; prev[k] = c.x + "," + c.y;
         q.push({ x: nx, y: ny });
       }
@@ -2929,7 +2930,7 @@
           }
           /* Token pet (hijau, sekutu): mengikuti pemain, tidak bisa diserang. */
           var apTok = s ? activePet(s) : null;
-          if (combat.petActive && apTok && combat.petX === cx && combat.petY === cy && !isPlayer && !isEnemy) {
+          if (combat.petActive && apTok && combat.petX === cx && combat.petY === cy) {
             var petTok = document.createElement("div");
             petTok.className = "unitTok petTok" + (combat.walkWho === "player" || combat.walkWho === "pet" ? " walking" : "");
             petTok.innerHTML = '<img src="' + apTok.def.img + '" alt="">';
@@ -3173,6 +3174,13 @@
   function enemyTurn() {
     if (!combat || combat.over || combat.lock) { return; }
     combat.lock = true;
+    var turnMark = combat;
+    setTimeout(function () {
+      if (combat === turnMark && !combat.over && combat.lock) {
+        combat.lock = false; combat.ap = Math.min(MAX_AP, combat.ap + 1); combat.acted = false;
+        setTurnTag(true); renderCombat();
+      }
+    }, 6000);
     setTurnTag(false);
     renderCombat();
     var bfs = bfsFrom(combat.ex, combat.ey, 3);
@@ -3272,6 +3280,15 @@
           if (combat && !combat.over) {
             $("combatLog").textContent = ap.state.name + " menyerang " + combat.enemy.name + ", damage " + total + (hits.length > 1 ? " (" + hits.join(" + ") + ")" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ".";
             renderCombat();
+            /* Pet balik ke titik awal mengikuti pemain. */
+            var bfs2 = bfsFrom(combat.petX, combat.petY, 99);
+            var home = null, homeD = 999;
+            for (var kk in bfs2.dist) {
+              var pp = kk.split(","), hx = parseInt(pp[0], 10), hy = parseInt(pp[1], 10);
+              if (hx === combat.px && hy === combat.py) { continue; }
+              if (cheb({ x: hx, y: hy }, { x: combat.px, y: combat.py }) === 1 && bfs2.dist[kk] < homeD) { homeD = bfs2.dist[kk]; home = { x: hx, y: hy }; }
+            }
+            if (home && homeD > 0) { animateWalk("pet", pathFrom(bfs2, combat.petX, combat.petY, home.x, home.y), null, done); return; }
           }
           done();
           return;
@@ -3311,7 +3328,12 @@
     if (!combat || combat.over || combat.lock) { return; }
     setTurnTag(false);
     combat.lock = true;
+    var petDone = false;
+    setTimeout(function () {
+      if (!petDone && combat && !combat.over) { petDone = true; combat.lock = false; scheduleEnemyTurn(100); }
+    }, 6000);
     petAttack(function () {
+      if (petDone) { return; } petDone = true;
       if (!combat) { return; }
       combat.lock = false;
       if (!combat.over) { scheduleEnemyTurn(400); }
