@@ -286,7 +286,7 @@ button { font-family: inherit; cursor: pointer; }
 #fleeBtn.disabled, #endTurnBtn.disabled { opacity: 0.35; }
 #btnCombatBack { width: 100%; margin-top: 6px; font-size: 13px; font-weight: bold; padding: 9px; background: var(--green); color: #fff; border: none; border-radius: 6px; }
 
-/* Camp - Fase 5 (markas + simpanan + pet premium) */
+/* Camp - markas + simpanan */
 .camp-body { flex: 1; min-height: 0; display: flex; gap: 6px; padding: 6px; }
 .camp-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .camp-panel { background: var(--bg-glass); border: 2px solid var(--border-color); padding: 8px; }
@@ -306,17 +306,6 @@ button { font-family: inherit; cursor: pointer; }
 .store-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; }
 .store-row button { margin-top: 0; padding: 3px 8px; font-size: 11px; }
 .store-empty { font-size: 11px; color: var(--text-dim); padding: 4px 0; }
-.pet-locked { border: 2px dashed var(--gold); background: #171208; padding: 10px 8px; width: 100%; }
-.pet-locked b { color: var(--gold); font-size: 13px; letter-spacing: 1px; }
-.pet-locked p { font-size: 11px; line-height: 1.4; color: var(--text-dim); margin: 6px 0; }
-.pet-locked button { width: 100%; }
-.pet-card { border: 2px solid var(--gold); background: #171208; padding: 10px 8px; width: 100%; }
-.pet-card .pet-name { color: var(--gold); font-size: 14px; font-weight: bold; }
-.pet-card p { font-size: 11px; line-height: 1.4; color: var(--text-dim); margin: 4px 0; }
-.pet-card .bar { height: 10px; background: #0b0a06; border: 1px solid #000; overflow: hidden; margin: 4px 0; }
-.pet-card .bar div { height: 100%; background: var(--green); }
-/* Token pet di grid battle: lingkaran hijau sekutu */
-#board .unitTok.petTok { border-color: #22c55e; background: #14532d; box-shadow: 0 0 10px rgba(34,197,94,0.55), 0 3px 8px rgba(0,0,0,0.6); }
 
 /* Dashboard - Fase 6 (hub utama ala ES DashHome) */
 .dash-body { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
@@ -881,35 +870,8 @@ h2, h3, .menu-actions button, .dash-slide-text b, .dash-pass-text b, .hud-left b
 .topup-msg { text-align: center; font-size: 12px; color: var(--ink-head); min-height: 16px; margin-top: 10px; }
 @media (max-width: 700px) { .topup-grid { grid-template-columns: repeat(2, 1fr); } }
 
-/* ===== v0.2.21 pilihan pet + profil pet + battle UI kecil ===== */
 .camp-side { width: 302px; }
-#petPanel { width: 100%; }
-.pet-balance { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
-.pet-balance b { color: var(--gold); }
-.pet-profile { border: 2px solid var(--gold); background: #171208; padding: 8px; width: 100%; margin-bottom: 7px; }
-.pet-profile > img { width: 100%; height: 132px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.65)); }
-.pet-profile p { font-size: 11px; line-height: 1.4; color: var(--text-dim); margin: 4px 0; }
-.pet-profile p b { color: var(--gold); font-size: 13px; }
-.pet-profile .bar { height: 10px; background: #0b0a06; border: 1px solid #000; overflow: hidden; margin: 4px 0; }
-.pet-profile .bar div { height: 100%; background: var(--green); }
-.pet-rename { display: flex; gap: 5px; margin-top: 2px; }
-.pet-rename input { flex: 1; min-width: 0; background: #0f0c06; color: #f2e6cd; border: 1px solid #6b5636; padding: 6px 8px; font-size: 13px; font-weight: bold; text-align: center; }
-.pet-rename button { padding: 6px 9px; font-size: 11px; font-weight: bold; white-space: nowrap; }
-.pet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
-.pet-choice { position: relative; border: 1px solid #6b5636; background: rgba(23,18,8,0.92); padding: 6px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
-.pet-choice.active { border: 2px solid #22c55e; box-shadow: 0 0 9px rgba(34,197,94,0.45); }
-.pet-choice.locked img { filter: saturate(0.55) brightness(0.82) drop-shadow(0 3px 4px rgba(0,0,0,0.6)); }
-.pet-choice img { width: 100%; height: 84px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.6)); }
-.pet-choice b { font-size: 12px; color: #f2e6cd; font-family: "Oswald", sans-serif; letter-spacing: 0.4px; }
-.pet-choice span { font-size: 10px; color: var(--gold); font-weight: bold; line-height: 1.3; }
-.pet-choice small { font-size: 10px; color: var(--text-dim); }
-.pet-choice button { width: 100%; margin-top: 3px; padding: 6px 3px; font-size: 11px; font-weight: bold; }
-.pet-choice button:disabled { opacity: 0.45; }
-.pet-active-tag { position: absolute; top: 4px; right: 4px; background: #22c55e; color: #06130a; font-size: 9px; font-weight: 800; letter-spacing: 0.6px; padding: 2px 6px; border-radius: 8px; z-index: 1; }
-.pet-slot-img { object-fit: contain !important; }
 .slot-sub { font-size: 10px; color: var(--text-dim); }
-#board .unitTok.petTok { background: radial-gradient(circle at 50% 35%, #2e4a2a, #12240f); }
-#board .unitTok.petTok img { width: 92%; height: 92%; object-fit: contain; border-radius: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.7)); }
 /* Battle: panel dikecilkan lagi, kotak grid bebas dari UI.
    Log pindah ke kanan bawah kartu musuh, tidak lagi menimpa slot aksi. */
 #board { width: min(calc(100dvh - 10px), calc(100vw - 400px)); }
