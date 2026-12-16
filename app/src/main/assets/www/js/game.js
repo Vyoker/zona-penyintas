@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.2.69"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.2.70"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -621,17 +621,19 @@
     $("bagCount").textContent = invCount(s) + " barang";
     $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
     if (typeof updateRideButton === "function") { updateRideButton(s); }
+    var pa = document.querySelector("#pAvatar img");
+    if (pa) { pa.src = avatarFor(s.equipment ? s.equipment.chest : null); }
     if (typeof publishOverlayState === "function") { publishOverlayState(); }
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
      mockup-nya; kalau tidak ada, pakai karakter default (paperdoll). */
+  var AVATAR_ARMOR = ["torn_jacket","leather_vest","bluetiger_scale_armor","mojang_balance_robe","seafire_magma_armor","vikingbonex_steel_armor","whiteghost_sacred_robe","elite_armor","zirah_radiasi","bone_chestguard","wolf_fur_cloak","bear_fur_armor"];
+  function avatarFor(chestId) {
+    return "images/character/avatar-" + (AVATAR_ARMOR.indexOf(chestId) >= 0 ? chestId : "torn_jacket") + ".webp";
+  }
   function playerMarkerImage() {
     var s = loadSave();
-    if (s && s.equipment && s.equipment.chest) {
-      var it = ITEMS[s.equipment.chest];
-      if (it && it.mockup) { return "images/character/" + it.mockup; }
-    }
-    return "images/character/paperdoll.webp";
+    return avatarFor(s && s.equipment ? s.equipment.chest : null);
   }
   function placePlayer() {
     var s = loadSave(); if (!s) { return; }
@@ -723,7 +725,7 @@
       perPoi[pl.poi] = (perPoi[pl.poi] || 0) + 1;
       var off = presenceOffset(uid, perPoi[pl.poi]);
       var chestIt = pl.chest ? ITEMS[pl.chest] : null;
-      var img = (chestIt && chestIt.mockup) ? "images/character/" + chestIt.mockup : "images/character/paperdoll.webp";
+      var img = avatarFor(pl.chest);
       var b = document.createElement("button");
       b.type = "button";
       b.className = "presence-marker" + (chestIt && chestIt.counter ? " radiasi-aura" : "");
@@ -2912,7 +2914,7 @@
             if (combat.walkWho === (isPlayer ? "player" : "enemy")) { tok.classList.add("walking"); }
             if ((isPlayer && combat.faceP < 0) || (isEnemy && combat.faceE < 0)) { tok.classList.add("faceLeft"); }
             if (isPlayer) {
-              tok.innerHTML = '<img src="images/character/paperdoll.webp" alt="Penyintas">';
+              tok.innerHTML = '<img src="' + playerMarkerImage() + '" alt="Penyintas">';
             } else {
               var e = combat.enemy;
               tok.innerHTML = e.img ? '<img src="' + e.img + '" alt="' + e.name + '">' : e.letter;
