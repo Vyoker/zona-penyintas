@@ -1381,3 +1381,16 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .dur-bar.low i { background: linear-gradient(180deg,#f28a6a,#c33d1e); }
 .slot-dur { font-size: 10px; opacity: 0.85; }
 .btn-repair { font-size: 10px; padding: 3px 8px; margin-top: 3px; }
+
+/* ===== v0.2.71 Tas padat 10 item, avatar Profil, aura POI tanpa cincin kaki ===== */
+.bag-grid { grid-template-rows: 1fr 1fr; }
+.bag-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden; min-height: 0; padding: 3px 2px; }
+.bag-cell img { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.bag-cell b { font-size: 9px; line-height: 1.1; margin-top: 1px; }
+.bag-cell span { display: block; font-size: 8.5px; line-height: 1.25; }
+.bag-cell .dur-bar { width: 88%; height: 4px; margin-top: 2px; flex: none; }
+.bag-cell button { margin-top: 3px; font-size: 9px; padding: 3px 8px; flex: none; }
+.char-frame.big { width: 168px; aspect-ratio: 1; border: none; background: none; }
+.prof-char-img img { width: min(240px, 90%); aspect-ratio: 1; object-fit: contain; }
+#playerMarker.radiasi-aura::after { display: none; }
+.poi-sprite.current { z-index: 6; }

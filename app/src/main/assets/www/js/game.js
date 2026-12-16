@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.2.70"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.2.71"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -621,8 +621,8 @@
     $("bagCount").textContent = invCount(s) + " barang";
     $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
     if (typeof updateRideButton === "function") { updateRideButton(s); }
-    var pa = document.querySelector("#pAvatar img");
-    if (pa) { pa.src = avatarFor(s.equipment ? s.equipment.chest : null); }
+    var av = avatarFor(s.equipment ? s.equipment.chest : null);
+    document.querySelectorAll("#pAvatar img, .prof-char-img img, .char-frame img").forEach(function (im) { im.src = av; });
     if (typeof publishOverlayState === "function") { publishOverlayState(); }
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
@@ -1256,7 +1256,8 @@
         cell.className = "bag-cell";
         var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
         if (isFirearm) { label = isEquipped ? "Terpasang" : "Pasang"; }
-        cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + (isEquipped ? " • Terpasang" : "") + (isFirearm ? " • " + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) : "") + '</span>' + durHtml(s, id) + '<br><button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
+        var ikon = (isArmor && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
+        cell.innerHTML = '<img src="' + ikon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span>' + (isFirearm ? '<span>' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '<button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
         cell.querySelector("button").addEventListener("click", function () {
           if (equipSlot) { toggleEquip(id, equipSlot); }
           else { useItem(id); }
@@ -1383,7 +1384,7 @@
       if (itemId && ITEMS[itemId]) {
         box.className = "equip-slot";
         var rc = repairCost(s, itemId);
-        box.innerHTML = '<img src="images/items/' + ITEMS[itemId].icon + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + "</div>" + durHtml(s, itemId) +
+        box.innerHTML = '<img src="' + (ITEMS[itemId].slot === "chest" ? avatarFor(itemId) : "images/items/" + ITEMS[itemId].icon) + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + "</div>" + durHtml(s, itemId) +
           (rc ? '<button type="button" class="btn-repair" data-repair="' + itemId + '">Perbaiki Rp' + rc.rupiah + " + Besi x" + rc.scrap + "</button>" : "") + "</div>";
         var rb = box.querySelector("[data-repair]");
         if (rb) { rb.addEventListener("click", function () { repairItem(itemId); }); }
