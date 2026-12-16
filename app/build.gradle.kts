@@ -12,7 +12,7 @@ android {
         applicationId = "com.zonapenyintas"
         minSdk = 24
         targetSdk = 35
-        versionCode = 82
+        versionCode = 83
         versionName = "0.2.8"
     }
 

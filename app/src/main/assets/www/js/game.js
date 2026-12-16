@@ -2852,6 +2852,8 @@
       actCard({ name: w.name, icon: key === "fist" ? '<img src="images/battle/aksi-tinju.webp" alt="Tinju">' : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: ammoHabis ? ["amunisi habis"] : statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost || ammoHabis, onClick: function () {
         if (dis || combat.ap < w.apCost || ammoHabis) { return; }
         combat.weapon = key;
+        var dd = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
+        if (dd <= w.range) { combat.pendingAction = key; playerAttack(); return; }
         combat.pendingAction = combat.pendingAction === key ? null : key;
         renderCombat();
       }});
@@ -3084,6 +3086,10 @@
       saveGame(s);
     }
     combat.lock = true;
+    var atkMark = combat;
+    setTimeout(function () {
+      if (combat === atkMark && !combat.over && combat.lock) { combat.lock = false; renderCombat(); }
+    }, 3000);
     combat.broke = reduceDurability(s); saveGame(s);
     combat.ap -= w.apCost;
     combat.acted = true;
