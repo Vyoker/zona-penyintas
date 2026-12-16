@@ -1382,7 +1382,7 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .slot-dur { font-size: 10px; opacity: 0.85; }
 .btn-repair { font-size: 10px; padding: 3px 8px; margin-top: 3px; }
 
-/* ===== v0.2.71 Tas padat 10 item, avatar Profil, aura POI tanpa cincin kaki ===== */
+/* ===== v0.2.8 Tas padat 10 item, avatar Profil, aura POI tanpa cincin kaki ===== */
 .bag-grid { grid-template-rows: 1fr 1fr; }
 .bag-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden; min-height: 0; padding: 3px 2px; }
 .bag-cell img { width: 30px; height: 30px; object-fit: contain; flex: none; }
