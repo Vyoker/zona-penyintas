@@ -622,7 +622,7 @@
     $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
     if (typeof updateRideButton === "function") { updateRideButton(s); }
     var av = avatarFor(s.equipment ? s.equipment.chest : null);
-    document.querySelectorAll("#pAvatar img, .prof-char-img img, .char-frame img").forEach(function (im) { im.src = av; });
+    document.querySelectorAll("#pAvatar img, .prof-char-img img, .char-frame img").forEach(function (im) { if (!im.src.endsWith(av)) { im.src = av; } });
     if (typeof publishOverlayState === "function") { publishOverlayState(); }
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
