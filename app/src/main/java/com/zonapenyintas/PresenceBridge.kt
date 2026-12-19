@@ -21,6 +21,7 @@ class PresenceBridge(private val webView: WebView) {
     private var uid: String? = null
     private var listening = false
     private var chatListening = false
+    private var chatCleaned = false
     private var tradeListening = false
     private var mailListening = false
     private var friendListening = false
@@ -157,9 +158,31 @@ class PresenceBridge(private val webView: WebView) {
         }
     }
 
+    /** Bersihkan chat lama dari server (v0.3.2): hapus pesan berumur
+     *  lebih dari 24 jam, maks 100 per sesi. Rules hanya mengizinkan
+     *  hapus pesan setua itu; tampilan JS sudah reset 00.00 lokal. */
+    private fun cleanOldChat() {
+        if (chatCleaned) return
+        chatCleaned = true
+        val cutoff = System.currentTimeMillis() - 86400000L
+        FirebaseDatabase.getInstance().getReference("chat")
+            .orderByChild("ts").endAt(cutoff.toDouble()).limitToFirst(100)
+            .addListenerForSingleValueEvent(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    for (child in snapshot.children) {
+                        child.ref.removeValue()
+                    }
+                }
+                override fun onCancelled(error: DatabaseError) {
+                    // Rules belum izinkan / offline: abaikan, sesi berikut coba lagi.
+                }
+            })
+    }
+
     private fun startChatListening() {
         if (chatListening) return
         chatListening = true
+        cleanOldChat()
         FirebaseDatabase.getInstance().getReference("chat")
             .orderByChild("ts").limitToLast(50)
             .addValueEventListener(object : ValueEventListener {

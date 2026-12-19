@@ -34,7 +34,7 @@
         "ts"
       ],
       "$msg": {
-        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (!newData.exists() && data.exists() && data.child('ts').val() < now - 86400000))",
         ".validate": "newData.hasChildren(['uid','name','level','faction','text','ts'])",
         "uid": {
           ".validate": "newData.isString() && newData.val() === auth.uid"

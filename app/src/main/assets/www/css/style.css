@@ -1370,3 +1370,13 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .bag-cell.rar-legendary, .loot-cell.rar-legendary, .equip-slot.rar-legendary { border-color: #FFC107; box-shadow: inset 0 0 0 1px #FFC10766; }
 .bag-cell.rar-mythic, .loot-cell.rar-mythic, .equip-slot.rar-mythic { border-color: #E53935; box-shadow: inset 0 0 0 1px #E5393566; }
 .bag-cell.rar-zirah, .loot-cell.rar-zirah, .equip-slot.rar-zirah { border-color: #86E34A; box-shadow: inset 0 0 0 1px #86E34A66; }
+
+/* ===== v0.3.2 marker paling depan di peta =====
+   Urutan lapisan: MC paling depan, lalu pemain lain online (+label
+   namanya), baru label/ikon POI dan rute. poiLayer dikunci z-index 1
+   supaya z-index anaknya (current 6, selected 3) tidak lagi ngalahin
+   marker. Aura hijau radiasi tetap ikut marker masing-masing. */
+#poiLayer { z-index: 1; }
+#presenceLayer { z-index: 20; }
+.presence-marker { z-index: 20; }
+#playerMarker { z-index: 30; }

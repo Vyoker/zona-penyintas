@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.1"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.2"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -679,6 +679,7 @@
     window.__zpFriends = onFriendsPayload;
     presencePublish();
     setInterval(presencePublish, 20000);
+    setInterval(pruneChatDaily, 60000);
   }
   function presenceOffset(uid, idx) {
     var h = 0;
@@ -1170,6 +1171,25 @@
     });
     return out;
   }
+  /* Reset chat harian (v0.3.2): hanya pesan hari ini (waktu lokal HP,
+     sejak 00.00) yang ditampilkan; pesan kemarin disembunyikan walau
+     penghapusan di server menyusul. */
+  function chatDayStart() {
+    var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime();
+  }
+  function chatTodayOnly(msgs) {
+    var start = chatDayStart();
+    return (msgs || []).filter(function (m) { return m && (m.ts || 0) >= start; });
+  }
+  function pruneChatDaily() {
+    var before = chatMessages.length;
+    chatMessages = chatTodayOnly(chatMessages);
+    if (chatMessages.length !== before) {
+      renderMiniChat();
+      if (chatOpen) { renderChat(); }
+      if (typeof publishOverlayState === "function") { publishOverlayState(); }
+    }
+  }
   function chatTime(ts) {
     var d = new Date(ts || Date.now());
     var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
@@ -1208,7 +1228,7 @@
     try {
       var payload = JSON.parse(json);
       if (payload.uid) { presenceUid = payload.uid; }
-      var msgs = payload.messages || [];
+      var msgs = chatTodayOnly(payload.messages || []);
       chatConnected = true;
       var st = $("chatStatus"); if (st) { st.textContent = "Terhubung"; }
       msgs.forEach(function (m) {
@@ -3535,7 +3555,7 @@
       trade: tradeUi ? { open: true, title: tradeUi.title, body: tradeUi.body, timer: tradeExpires > Date.now() ? Math.ceil((tradeExpires - Date.now()) / 1000) : 0, qty: tradeQty, showQty: tradeUi.showQty, items: tradeUi.items, actions: tradeUi.actions } : { open: false, title: "", body: "", timer: 0, qty: 1, showQty: false, items: [], actions: [] },
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
-      chat: chatMessages.slice(-50).map(function (m) {
+      chat: chatTodayOnly(chatMessages).slice(-50).map(function (m) {
         var f = m.faction ? factionById(m.faction) : null;
         return {
           name: m.name || "Penyintas", level: m.level || 1,
