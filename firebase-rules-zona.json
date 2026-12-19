@@ -81,6 +81,71 @@
           ".validate": true
         }
       }
+    },
+    "mail": {
+      ".indexOn": [
+        "to",
+        "from"
+      ],
+      "$id": {
+        ".read": "auth != null && (data.child('from').val() === auth.uid || data.child('to').val() === auth.uid)",
+        ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid) || data.child('from').val() === auth.uid || data.child('to').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['from','to','fromName','toName','text','item','qty','status','ts','expires'])",
+        "from": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64"
+        },
+        "to": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64"
+        },
+        "fromName": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "toName": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 200 && !newData.val().contains('http://') && !newData.val().contains('https://') && !newData.val().contains('www.')"
+        },
+        "item": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
+        },
+        "qty": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'sent' || newData.val() === 'claimed' || newData.val() === 'declined' || newData.val() === 'expired')"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "expires": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "$fid": {
+          ".validate": "newData.hasChildren(['name','level','ts'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

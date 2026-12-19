@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.0"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.1"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -411,7 +411,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [] };
   }
   function loadSave() {
     var s = null;
@@ -675,6 +675,8 @@
     };
     window.__zpChat = onChatPayload;
     window.__zpTrade = onTradePayload;
+    window.__zpMail = onMailPayload;
+    window.__zpFriends = onFriendsPayload;
     presencePublish();
     setInterval(presencePublish, 20000);
   }
@@ -721,16 +723,44 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* ===== Kelangkaan item (v0.3.1, tampilan saja) =====
+     Helper function declaration (hoisted) karena dipakai renderBag/
+     renderProfile/renderLootGrid yang letaknya sebelum KELANGKAAN
+     didefinisikan; KELANGKAAN/NAMA_KELANGKAAN dicek aman saat runtime.
+     Khusus zirah_radiasi: label tetap "Mitos", warna hijau radiasi. */
+  var WARNA_KELANGKAAN = { common: "#F5F5F5", uncommon: "#4CAF50", rare: "#42A5F5", epic: "#AB47BC", legendary: "#FFC107", mythic: "#E53935" };
+  function rarityOf(id) {
+    var tier = (typeof KELANGKAAN !== "undefined" && KELANGKAAN) ? KELANGKAAN[id] : null;
+    return WARNA_KELANGKAAN[tier] ? tier : "common";
+  }
+  function rarityColor(id) {
+    if (id === "zirah_radiasi") { return "#86E34A"; }
+    return WARNA_KELANGKAAN[rarityOf(id)];
+  }
+  function rarityLabel(id) {
+    var nama = (typeof NAMA_KELANGKAAN !== "undefined" && NAMA_KELANGKAAN) ? NAMA_KELANGKAAN[rarityOf(id)] : null;
+    return nama || "Biasa";
+  }
+  function rarityClass(id) {
+    return "rar-" + rarityOf(id) + (id === "zirah_radiasi" ? " rar-zirah" : "");
+  }
+  function rarityHtml(id) {
+    return '<span class="rar-label" style="color:' + rarityColor(id) + '">' + rarityLabel(id) + "</span>";
+  }
   var playerUi = null, tradeUi = null, tradeAksi = [], tradeRenderUlang = null, tradeExpires = 0;
   function showPlayerCard(pl, poi) {
     var f = pl.faction ? factionById(pl.faction) : null;
     var chestIt = pl.chest ? ITEMS[pl.chest] : null;
     var s = loadSave();
+    if (s) { ensureSosialSave(s); }
+    var sudahTeman = !!(s && pl._uid && isFriendUid(s, pl._uid));
     playerUi = {
       open: true, name: pl.name || "Penyintas", level: pl.level || 1,
       faction: f ? f.name : "Belum ada", color: f ? f.color : "#d8b96a",
       poi: poi.name, armor: chestIt ? chestIt.name : "Tidak ada",
-      canTrade: !!(s && pl._uid && pl.poi === s.poi && !tradeAktif), pl: pl
+      canTrade: !!(s && pl._uid && pl.poi === s.poi && !tradeAktif),
+      canAddFriend: !!(pl._uid && pl._uid !== presenceUid && !sudahTeman),
+      isFriend: sudahTeman, pl: pl
     };
     publishOverlayState();
   }
@@ -769,7 +799,7 @@
       open: true, title: judul, body: bodyTeks,
       qty: tradeQty, showQty: !!pilihBarang,
       items: pilihBarang && s ? tradableItems(s).map(function (id) {
-        return { id: id, name: ITEMS[id].name, icon: ITEMS[id].icon, qty: s.inventory[id], sel: tradePilih === id };
+        return { id: id, name: ITEMS[id].name, icon: ITEMS[id].icon, qty: s.inventory[id], sel: tradePilih === id, rarity: rarityOf(id), rarityLabel: rarityLabel(id), rarityColor: rarityColor(id) };
       }) : [],
       actions: tradeAksi.map(function (a) { return { label: a.label, disabled: !!a.disabled }; })
     };
@@ -894,6 +924,239 @@
       }
     });
   }
+
+  /* ===== Mail + Teman (v0.3.1, Firebase native) =====
+     Panel Compose digambar Kotlin dari state.sosial di publishOverlayState;
+     aksi balik lewat window.__zpAction "sosial:*" / "player:addfriend",
+     kirim mail lewat window.__zpMailSend(teks).
+     Escrow mail TERPISAH per kiriman (s.mailEscrow[mailId]) — bukan
+     s.tradeEscrow satu slot milik barter. Kredit tidak bisa dikirim;
+     barang hanya dari tradableItems (terpasang & hasil Tempa terlarang). */
+  var sosialOpen = false, sosialTab = "mail", mailList = [], mailCompose = null, sosialMsg = "";
+  function ensureSosialSave(s) {
+    if (!Array.isArray(s.friends)) { s.friends = []; }
+    if (!s.mailEscrow || typeof s.mailEscrow !== "object" || Array.isArray(s.mailEscrow)) { s.mailEscrow = {}; }
+    if (!Array.isArray(s.mailDone)) { s.mailDone = []; }
+    if (!Array.isArray(s.mailRead)) { s.mailRead = []; }
+    return s;
+  }
+  function isFriendUid(s, uid) {
+    return (s.friends || []).some(function (f) { return f && f.uid === uid; });
+  }
+  function friendWrite(obj) {
+    if (window.ZpNative && window.ZpNative.friendWrite) { window.ZpNative.friendWrite(JSON.stringify(obj)); }
+  }
+  function mailWrite(obj) {
+    if (window.ZpNative && window.ZpNative.mailWrite) { window.ZpNative.mailWrite(JSON.stringify(obj)); }
+  }
+  function tambahTemanDariKartu() {
+    var pl = playerUi && playerUi.pl;
+    var s = loadSave();
+    if (!pl || !pl._uid || !s) { return; }
+    ensureSosialSave(s);
+    if (pl._uid === presenceUid) { return; }
+    if (!isFriendUid(s, pl._uid)) {
+      s.friends.push({ uid: pl._uid, name: pl.name || "Penyintas", level: pl.level || 1 });
+      saveGame(s);
+      friendWrite({ uid: pl._uid, name: pl.name || "Penyintas", level: pl.level || 1, add: true });
+      log((pl.name || "Penyintas") + " ditambah sebagai teman.");
+    }
+    if (playerUi) { playerUi.canAddFriend = false; playerUi.isFriend = true; }
+    publishOverlayState();
+  }
+  function onFriendsPayload(json) {
+    var payload;
+    try { payload = typeof json === "string" ? JSON.parse(json) : json; } catch (e) { return; }
+    if (!payload) { return; }
+    if (payload.uid) { presenceUid = payload.uid; }
+    var s = loadSave(); if (!s) { publishOverlayState(); return; }
+    ensureSosialSave(s);
+    var berubah = false;
+    Object.keys(payload.friends || {}).forEach(function (fid) {
+      if (!fid || fid === presenceUid || isFriendUid(s, fid)) { return; }
+      var f = payload.friends[fid] || {};
+      s.friends.push({ uid: fid, name: f.name || "Penyintas", level: f.level || 1 });
+      berubah = true;
+    });
+    if (berubah) { saveGame(s); }
+    publishOverlayState();
+  }
+  function mailUnreadCount(s) {
+    if (!s || !presenceUid) { return 0; }
+    ensureSosialSave(s);
+    return mailList.filter(function (m) {
+      return m && m.to === presenceUid && m.status === "sent" && s.mailRead.indexOf(m.id) < 0;
+    }).length;
+  }
+  function tandaiMailDibaca() {
+    var s = loadSave(); if (!s || !presenceUid) { return; }
+    ensureSosialSave(s);
+    var berubah = false;
+    mailList.forEach(function (m) {
+      if (m && m.to === presenceUid && m.status === "sent" && s.mailRead.indexOf(m.id) < 0) {
+        s.mailRead.push(m.id); berubah = true;
+      }
+    });
+    if (berubah) { saveGame(s); }
+  }
+  function onMailPayload(json) {
+    var payload;
+    try { payload = typeof json === "string" ? JSON.parse(json) : json; } catch (e) { return; }
+    if (!payload) { return; }
+    if (payload.uid) { presenceUid = payload.uid; }
+    mailList = Array.isArray(payload.mails) ? payload.mails : [];
+    var s = loadSave();
+    if (s && presenceUid) {
+      ensureSosialSave(s);
+      var berubah = false, tulisExpired = [];
+      mailList.forEach(function (m) {
+        if (!m || !m.id || m.from !== presenceUid) { return; }
+        var esc = s.mailEscrow[m.id];
+        if (!esc || s.mailDone.indexOf(m.id) >= 0) { return; }
+        if (m.status === "declined" || m.status === "expired" ||
+            (m.status === "sent" && m.expires && Date.now() > m.expires)) {
+          if (esc.item && ITEMS[esc.item] && esc.qty > 0) {
+            s.inventory[esc.item] = (s.inventory[esc.item] || 0) + esc.qty;
+          }
+          delete s.mailEscrow[m.id];
+          s.mailDone.push(m.id);
+          berubah = true;
+          if (m.status === "sent") { tulisExpired.push(m.id); }
+          log("Mail ke " + (esc.toName || m.toName || "teman") + " " +
+            (m.status === "declined" ? "ditolak" : "kedaluwarsa") + ", barang kembali ke Tas.");
+        } else if (m.status === "claimed") {
+          delete s.mailEscrow[m.id];
+          s.mailDone.push(m.id);
+          berubah = true;
+        }
+      });
+      if (berubah) { saveGame(s); refreshHud(); }
+      tulisExpired.forEach(function (id) { mailWrite({ id: id, status: "expired" }); });
+    }
+    publishOverlayState();
+  }
+  function cariMail(id) {
+    for (var i = 0; i < mailList.length; i++) { if (mailList[i] && mailList[i].id === id) { return mailList[i]; } }
+    return null;
+  }
+  function klaimMail(id) {
+    var m = cariMail(id), s = loadSave();
+    if (!m || !s || m.to !== presenceUid || m.status !== "sent") { return; }
+    ensureSosialSave(s);
+    if (m.expires && Date.now() > m.expires) {
+      sosialMsg = "Mail sudah kedaluwarsa."; publishOverlayState(); return;
+    }
+    if (s.mailDone.indexOf(id) >= 0) { return; }
+    var qty = Math.max(0, Math.floor(m.qty || 0));
+    if (m.item && ITEMS[m.item] && qty > 0) {
+      s.inventory[m.item] = (s.inventory[m.item] || 0) + qty;
+    }
+    s.mailDone.push(id);
+    if (s.mailRead.indexOf(id) < 0) { s.mailRead.push(id); }
+    saveGame(s);
+    m.status = "claimed";
+    mailWrite({ id: id, status: "claimed" });
+    sosialMsg = (m.item && ITEMS[m.item] && qty > 0)
+      ? "Menerima " + ITEMS[m.item].name + " x" + qty + " dari " + (m.fromName || "teman") + "."
+      : "Mail dari " + (m.fromName || "teman") + " ditandai diterima.";
+    log(sosialMsg);
+    refreshHud();
+    publishOverlayState();
+  }
+  function tolakMail(id) {
+    var m = cariMail(id), s = loadSave();
+    if (!m || !s || m.to !== presenceUid || m.status !== "sent") { return; }
+    ensureSosialSave(s);
+    if (s.mailDone.indexOf(id) >= 0) { return; }
+    if (s.mailRead.indexOf(id) < 0) { s.mailRead.push(id); }
+    saveGame(s);
+    m.status = "declined";
+    mailWrite({ id: id, status: "declined" });
+    sosialMsg = "Mail dari " + (m.fromName || "teman") + " ditolak.";
+    publishOverlayState();
+  }
+  function bukaSosial() {
+    sosialOpen = true; sosialTab = "mail"; sosialMsg = "";
+    tandaiMailDibaca();
+    publishOverlayState();
+  }
+  function sosialState(s) {
+    var now = Date.now();
+    if (s) { ensureSosialSave(s); }
+    var friends = s ? s.friends.map(function (f) {
+      var pl = presencePlayers[f.uid];
+      return { uid: f.uid, name: f.name || "Penyintas", level: f.level || 1,
+        online: !!(pl && pl.lastSeen && now - pl.lastSeen < 90000) };
+    }) : [];
+    var mails = mailList.filter(function (m) { return m && m.to === presenceUid; })
+      .slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).slice(0, 30)
+      .map(function (m) {
+        var it = m.item ? ITEMS[m.item] : null;
+        return { id: m.id, fromName: m.fromName || "Penyintas", text: m.text || "",
+          itemName: it ? it.name : "", itemIcon: it ? it.icon : "",
+          qty: it ? Math.max(0, Math.floor(m.qty || 0)) : 0,
+          rarityLabel: it ? rarityLabel(m.item) : "", rarityColor: it ? rarityColor(m.item) : "",
+          status: m.status || "", expired: !!(m.expires && now > m.expires), time: chatTime(m.ts) };
+      });
+    var compose = mailCompose ? {
+      open: true, toName: mailCompose.toName, qty: mailCompose.qty,
+      items: s ? tradableItems(s).map(function (id) {
+        return { id: id, name: ITEMS[id].name, icon: ITEMS[id].icon, qty: s.inventory[id],
+          sel: mailCompose.item === id, rarityLabel: rarityLabel(id), rarityColor: rarityColor(id) };
+      }) : []
+    } : { open: false, toName: "", qty: 1, items: [] };
+    return { open: sosialOpen, tab: sosialTab, unread: mailUnreadCount(s), msg: sosialMsg,
+      friends: friends, mails: mails, compose: compose };
+  }
+  window.__zpMailSend = function (text) {
+    if (!mailCompose) { return "Pilih teman dulu untuk mengirim mail."; }
+    if (!presenceUid) { return "Mail tidak terhubung. Periksa internet lalu coba lagi."; }
+    var s = loadSave(); if (!s) { return "Buat penyintas dulu."; }
+    ensureSosialSave(s);
+    var pesan = String(text || "").trim();
+    if (pesan.length > 200) { return "Pesan mail maksimal 200 karakter."; }
+    if (/https?:\/\/|www\.|\.(com|net|org|id|io|gg|xyz)\b/i.test(pesan)) {
+      return "Pesan berisi tautan tidak boleh dikirim lewat mail.";
+    }
+    var item = mailCompose.item || null;
+    var qty = item ? Math.max(1, Math.floor(mailCompose.qty || 1)) : 0;
+    if (!item && !pesan) { return "Pesan mail kosong."; }
+    if (item) {
+      if (tradableItems(s).indexOf(item) < 0) {
+        return "Barang itu tidak bisa dikirim lewat mail. Barang terpasang dan hasil Tempa tidak bisa dikirim.";
+      }
+      if ((s.inventory[item] || 0) < qty) { return "Barang tidak cukup di Tas."; }
+    }
+    if (!window.ZpNative || !window.ZpNative.mailWrite) {
+      return "Mail tidak terhubung. Periksa internet lalu coba lagi.";
+    }
+    var id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    var toUid = mailCompose.toUid, toName = mailCompose.toName;
+    if (item) {
+      s.inventory[item] -= qty;
+      if (s.inventory[item] <= 0) { delete s.inventory[item]; }
+      s.mailEscrow[id] = { item: item, qty: qty, toName: toName };
+    }
+    saveGame(s);
+    try {
+      mailWrite({ create: true, id: id, from: presenceUid, to: toUid, fromName: s.name, toName: toName,
+        text: chatCensor(pesan), item: item || "", qty: item ? qty : 0, status: "sent",
+        ts: Date.now(), expires: Date.now() + 7 * 24 * 3600 * 1000 });
+    } catch (e) {
+      if (item) {
+        s.inventory[item] = (s.inventory[item] || 0) + qty;
+        delete s.mailEscrow[id];
+        saveGame(s);
+      }
+      return "Gagal mengirim mail. Coba lagi.";
+    }
+    mailCompose = null;
+    sosialMsg = "Mail terkirim ke " + toName + ".";
+    log(sosialMsg);
+    refreshHud();
+    publishOverlayState();
+    return "ok";
+  };
 
   /* Chat global native: pesan lewat PresenceBridge Kotlin (ZpNative.sendChat),
      50 pesan terakhir diterima lewat window.__zpChat. */
@@ -1228,11 +1491,11 @@
         var equipSlot = isWeapon ? "weapon" : (isArmor ? it.slot : null);
         var isEquipped = !!(equipSlot && s.equipment && s.equipment[equipSlot] === id);
         var cell = document.createElement("div");
-        cell.className = "bag-cell";
+        cell.className = "bag-cell " + rarityClass(id);
         var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
         if (isFirearm) { label = isEquipped ? "Terpasang" : "Pasang"; }
         var ikon = (isArmor && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
-        cell.innerHTML = '<img src="' + ikon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b><span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span>' + (isFirearm ? '<span>' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '<button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
+        cell.innerHTML = '<img src="' + ikon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b>' + rarityHtml(id) + '<span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span>' + (isFirearm ? '<span>' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '<button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
         cell.querySelector("button").addEventListener("click", function () {
           if (equipSlot) { toggleEquip(id, equipSlot); }
           else { useItem(id); }
@@ -1357,9 +1620,9 @@
     function slot(el, label, itemId, emptyText) {
       var box = $(el);
       if (itemId && ITEMS[itemId]) {
-        box.className = "equip-slot";
+        box.className = "equip-slot " + rarityClass(itemId);
         var rc = repairCost(s, itemId);
-        box.innerHTML = '<img src="' + (ITEMS[itemId].slot === "chest" ? avatarFor(itemId) : "images/items/" + ITEMS[itemId].icon) + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + "</div>" + durHtml(s, itemId) +
+        box.innerHTML = '<img src="' + (ITEMS[itemId].slot === "chest" ? avatarFor(itemId) : "images/items/" + ITEMS[itemId].icon) + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + " " + rarityHtml(itemId) + "</div>" + durHtml(s, itemId) +
           (rc ? '<button type="button" class="btn-repair" data-repair="' + itemId + '">Perbaiki Rp' + rc.rupiah + " + Besi x" + rc.scrap + "</button>" : "") + "</div>";
         var rb = box.querySelector("[data-repair]");
         if (rb) { rb.addEventListener("click", function () { repairItem(itemId); }); }
@@ -2014,8 +2277,8 @@
       var it = ITEMS[pendingLoot[i].id];
       if (!it) { continue; }
       var cell = document.createElement("div");
-      cell.className = "loot-cell";
-      cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b><span>x' + pendingLoot[i].qty + " — " + (effectText(it) || it.type) + "</span><p>" + it.desc + "</p>";
+      cell.className = "loot-cell " + rarityClass(pendingLoot[i].id);
+      cell.innerHTML = '<img src="images/items/' + it.icon + '" alt="' + it.name + '"><b>' + it.name + '</b>' + rarityHtml(pendingLoot[i].id) + '<span>x' + pendingLoot[i].qty + " — " + (effectText(it) || it.type) + "</span><p>" + it.desc + "</p>";
       grid.appendChild(cell);
     }
   }
@@ -3267,7 +3530,8 @@
           owned: !!($("radiasiBuy") && $("radiasiBuy").disabled)
         };
       })(),
-      player: playerUi ? { open: true, name: playerUi.name, level: playerUi.level, faction: playerUi.faction, color: playerUi.color, poi: playerUi.poi, armor: playerUi.armor, canTrade: playerUi.canTrade } : { open: false, name: "", level: 1, faction: "", color: "#d8b96a", poi: "", armor: "", canTrade: false },
+      player: playerUi ? { open: true, name: playerUi.name, level: playerUi.level, faction: playerUi.faction, color: playerUi.color, poi: playerUi.poi, armor: playerUi.armor, canTrade: playerUi.canTrade, canAddFriend: !!playerUi.canAddFriend, isFriend: !!playerUi.isFriend } : { open: false, name: "", level: 1, faction: "", color: "#d8b96a", poi: "", armor: "", canTrade: false, canAddFriend: false, isFriend: false },
+      sosial: sosialState(s),
       trade: tradeUi ? { open: true, title: tradeUi.title, body: tradeUi.body, timer: tradeExpires > Date.now() ? Math.ceil((tradeExpires - Date.now()) / 1000) : 0, qty: tradeQty, showQty: tradeUi.showQty, items: tradeUi.items, actions: tradeUi.actions } : { open: false, title: "", body: "", timer: 0, qty: 1, showQty: false, items: [], actions: [] },
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
@@ -3291,6 +3555,52 @@
     if (typeof tutNativeAction === "function") { tutNativeAction(name); }
     if (name === "player:close") { tutupKartuPemain(); return; }
     if (name === "player:trade") { var pl = playerUi && playerUi.pl; tutupKartuPemain(); if (pl) { bukaPilihBarter(pl); } return; }
+    if (name === "player:addfriend") { tambahTemanDariKartu(); return; }
+    if (name.indexOf("sosial:friend:remove:") === 0) {
+      var uidHapus = name.slice(21), sHapus = loadSave();
+      if (sHapus) {
+        ensureSosialSave(sHapus);
+        sHapus.friends = sHapus.friends.filter(function (f) { return f.uid !== uidHapus; });
+        saveGame(sHapus);
+      }
+      friendWrite({ uid: uidHapus, add: false });
+      sosialMsg = "Teman dihapus.";
+      publishOverlayState(); return;
+    }
+    if (name.indexOf("sosial:friend:mail:") === 0) {
+      var uidMail = name.slice(19), sMail = loadSave();
+      var teman = null;
+      if (sMail) { ensureSosialSave(sMail); teman = sMail.friends.filter(function (f) { return f.uid === uidMail; })[0] || null; }
+      if (teman) {
+        sosialOpen = true; sosialTab = "mail"; sosialMsg = "";
+        mailCompose = { toUid: teman.uid, toName: teman.name || "Penyintas", item: null, qty: 1 };
+      } else { sosialMsg = "Teman tidak ditemukan."; }
+      publishOverlayState(); return;
+    }
+    if (name.indexOf("sosial:mail:claim:") === 0) { klaimMail(name.slice(18)); return; }
+    if (name.indexOf("sosial:mail:reject:") === 0) { tolakMail(name.slice(19)); return; }
+    if (name.indexOf("sosial:compose:item:") === 0) {
+      var idPilih = name.slice(20), sPilih = loadSave();
+      if (mailCompose && sPilih && tradableItems(sPilih).indexOf(idPilih) >= 0) {
+        mailCompose.item = idPilih;
+        mailCompose.qty = Math.min(Math.max(1, mailCompose.qty || 1), sPilih.inventory[idPilih] || 1);
+      }
+      publishOverlayState(); return;
+    }
+    if (name === "sosial:open") { bukaSosial(); return; }
+    if (name === "sosial:close") { sosialOpen = false; mailCompose = null; publishOverlayState(); return; }
+    if (name === "sosial:tab:mail") { sosialOpen = true; sosialTab = "mail"; tandaiMailDibaca(); publishOverlayState(); return; }
+    if (name === "sosial:tab:teman") { sosialOpen = true; sosialTab = "teman"; publishOverlayState(); return; }
+    if (name === "sosial:compose:none") { if (mailCompose) { mailCompose.item = null; mailCompose.qty = 1; } publishOverlayState(); return; }
+    if (name === "sosial:compose:minus") { if (mailCompose) { mailCompose.qty = Math.max(1, (mailCompose.qty || 1) - 1); } publishOverlayState(); return; }
+    if (name === "sosial:compose:plus") {
+      var sPlus = loadSave();
+      if (mailCompose && mailCompose.item && sPlus) {
+        mailCompose.qty = Math.min(sPlus.inventory[mailCompose.item] || 1, (mailCompose.qty || 1) + 1);
+      }
+      publishOverlayState(); return;
+    }
+    if (name === "sosial:compose:cancel") { mailCompose = null; publishOverlayState(); return; }
     if (name === "trade:close") { tutupPanelBarter(); return; }
     if (name.indexOf("trade:item:") === 0) { tradePilih = name.slice(11); tradeQty = 1; if (tradeRenderUlang) { tradeRenderUlang(); } return; }
     if (name === "trade:minus") { tradeQty = Math.max(1, tradeQty - 1); if (tradeRenderUlang) { tradeRenderUlang(); } return; }

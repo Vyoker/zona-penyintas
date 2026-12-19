@@ -75,7 +75,8 @@ data class OverlayState(
     val travel: TravelPopup = TravelPopup(),
     val radiasi: RadiasiPopup = RadiasiPopup(),
     val player: PlayerCard = PlayerCard(),
-    val trade: TradePanel = TradePanel()
+    val trade: TradePanel = TradePanel(),
+    val sosial: SosialState = SosialState()
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -129,7 +130,9 @@ data class OverlayState(
                         color = pl.optString("color"),
                         poi = pl.optString("poi"),
                         armor = pl.optString("armor"),
-                        canTrade = pl.optBoolean("canTrade")
+                        canTrade = pl.optBoolean("canTrade"),
+                        canAddFriend = pl.optBoolean("canAddFriend"),
+                        isFriend = pl.optBoolean("isFriend")
                     )
                 },
                 trade = run {
@@ -150,7 +153,9 @@ data class OverlayState(
                                 name = it.optString("name"),
                                 icon = it.optString("icon"),
                                 qty = it.optInt("qty"),
-                                sel = it.optBoolean("sel")
+                                sel = it.optBoolean("sel"),
+                                rarityLabel = it.optString("rarityLabel"),
+                                rarityColor = it.optString("rarityColor")
                             )
                         },
                         actions = if (actArr == null) emptyList() else List(actArr.length()) { i ->
@@ -160,6 +165,61 @@ data class OverlayState(
                                 disabled = a.optBoolean("disabled")
                             )
                         }
+                    )
+                },
+                sosial = run {
+                    val so = o.optJSONObject("sosial") ?: JSONObject()
+                    val friendArr = so.optJSONArray("friends")
+                    val mailArr = so.optJSONArray("mails")
+                    val comp = so.optJSONObject("compose") ?: JSONObject()
+                    val compItemArr = comp.optJSONArray("items")
+                    SosialState(
+                        open = so.optBoolean("open"),
+                        tab = so.optString("tab", "mail"),
+                        unread = so.optInt("unread"),
+                        msg = so.optString("msg"),
+                        friends = if (friendArr == null) emptyList() else List(friendArr.length()) { i ->
+                            val f = friendArr.optJSONObject(i) ?: JSONObject()
+                            SosialFriend(
+                                uid = f.optString("uid"),
+                                name = f.optString("name"),
+                                level = f.optInt("level", 1),
+                                online = f.optBoolean("online")
+                            )
+                        },
+                        mails = if (mailArr == null) emptyList() else List(mailArr.length()) { i ->
+                            val m = mailArr.optJSONObject(i) ?: JSONObject()
+                            SosialMail(
+                                id = m.optString("id"),
+                                fromName = m.optString("fromName"),
+                                text = m.optString("text"),
+                                itemName = m.optString("itemName"),
+                                itemIcon = m.optString("itemIcon"),
+                                qty = m.optInt("qty"),
+                                rarityLabel = m.optString("rarityLabel"),
+                                rarityColor = m.optString("rarityColor"),
+                                status = m.optString("status"),
+                                expired = m.optBoolean("expired"),
+                                time = m.optString("time")
+                            )
+                        },
+                        compose = SosialCompose(
+                            open = comp.optBoolean("open"),
+                            toName = comp.optString("toName"),
+                            qty = comp.optInt("qty", 1),
+                            items = if (compItemArr == null) emptyList() else List(compItemArr.length()) { i ->
+                                val it = compItemArr.optJSONObject(i) ?: JSONObject()
+                                SosialItem(
+                                    id = it.optString("id"),
+                                    name = it.optString("name"),
+                                    icon = it.optString("icon"),
+                                    qty = it.optInt("qty"),
+                                    sel = it.optBoolean("sel"),
+                                    rarityLabel = it.optString("rarityLabel"),
+                                    rarityColor = it.optString("rarityColor")
+                                )
+                            }
+                        )
                     )
                 },
                 chat = run {
@@ -208,7 +268,9 @@ data class PlayerCard(
     val color: String = "",
     val poi: String = "",
     val armor: String = "",
-    val canTrade: Boolean = false
+    val canTrade: Boolean = false,
+    val canAddFriend: Boolean = false,
+    val isFriend: Boolean = false
 )
 
 data class TradeItem(
@@ -216,7 +278,9 @@ data class TradeItem(
     val name: String = "",
     val icon: String = "",
     val qty: Int = 0,
-    val sel: Boolean = false
+    val sel: Boolean = false,
+    val rarityLabel: String = "",
+    val rarityColor: String = ""
 )
 
 data class TradeAction(
@@ -245,6 +309,54 @@ data class ChatMsg(
     val mine: Boolean
 )
 
+data class SosialFriend(
+    val uid: String = "",
+    val name: String = "",
+    val level: Int = 1,
+    val online: Boolean = false
+)
+
+data class SosialMail(
+    val id: String = "",
+    val fromName: String = "",
+    val text: String = "",
+    val itemName: String = "",
+    val itemIcon: String = "",
+    val qty: Int = 0,
+    val rarityLabel: String = "",
+    val rarityColor: String = "",
+    val status: String = "",
+    val expired: Boolean = false,
+    val time: String = ""
+)
+
+data class SosialItem(
+    val id: String = "",
+    val name: String = "",
+    val icon: String = "",
+    val qty: Int = 0,
+    val sel: Boolean = false,
+    val rarityLabel: String = "",
+    val rarityColor: String = ""
+)
+
+data class SosialCompose(
+    val open: Boolean = false,
+    val toName: String = "",
+    val qty: Int = 1,
+    val items: List<SosialItem> = emptyList()
+)
+
+data class SosialState(
+    val open: Boolean = false,
+    val tab: String = "mail",
+    val unread: Int = 0,
+    val msg: String = "",
+    val friends: List<SosialFriend> = emptyList(),
+    val mails: List<SosialMail> = emptyList(),
+    val compose: SosialCompose = SosialCompose()
+)
+
 /** Jembatan JS -> Kotlin untuk state overlay. */
 class OverlayBridge(private val onState: (OverlayState) -> Unit) {
     @JavascriptInterface
@@ -262,6 +374,16 @@ private val Cream = Color(0xFFF2E6CD)
 private val PlateDark = Color(0xCC241A10)
 private val PlateBorder = Color(0xFF6B5636)
 private val AccentOrange = Color(0xFFFF8C2E)
+
+/** Parse hex "#RRGGBB" dari JS dengan aman; gagal/kosong memakai fallback. */
+private fun parseHexColor(hex: String, fallback: Color): Color {
+    return try {
+        if (hex.isEmpty()) fallback
+        else Color(android.graphics.Color.parseColor(hex))
+    } catch (e: Exception) {
+        fallback
+    }
+}
 
 @Composable
 private fun rememberAssetBitmap(path: String): androidx.compose.ui.graphics.ImageBitmap? {
@@ -434,7 +556,8 @@ fun MapOverlay(
     state: OverlayState,
     onAction: (String) -> Unit,
     onChatSend: (String, (String) -> Unit) -> Unit = { _, cb -> cb("ok") },
-    onChatOpen: (Boolean) -> Unit = {}
+    onChatOpen: (Boolean) -> Unit = {},
+    onMailSend: (String, (String) -> Unit) -> Unit = { _, cb -> cb("ok") }
 ) {
     if (!state.visible) return
     Box(modifier = Modifier.fillMaxSize()) {
@@ -523,6 +646,12 @@ fun MapOverlay(
                     )
                 }
             }
+            FloatButton(
+                "profil",
+                "Sosial",
+                if (state.sosial.unread > 0) "${state.sosial.unread}" else "",
+                Modifier.height(38.dp)
+            ) { onAction("sosial:open") }
         }
         // Navigasi bawah + radiasi tengah
         Row(
@@ -735,6 +864,19 @@ fun MapOverlay(
                     Spacer(modifier = Modifier.height(8.dp))
                     PopupButton("Barter", true) { onAction("player:trade") }
                 }
+                if (state.player.canAddFriend) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    PopupButton("Tambah Teman", true) { onAction("player:addfriend") }
+                } else if (state.player.isFriend) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Sudah berteman",
+                        color = Color(0xFFB7E28A),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
             }
         }
 
@@ -884,7 +1026,8 @@ fun MapOverlay(
                                             .background(if (item.sel) Color(0x664A3A1E) else Color(0x33000000))
                                             .border(
                                                 if (item.sel) 2.dp else 1.dp,
-                                                if (item.sel) Gold else Color(0x59D8B96A),
+                                                if (item.sel) Gold
+                                                else parseHexColor(item.rarityColor, Color(0x59D8B96A)),
                                                 RoundedCornerShape(8.dp)
                                             )
                                             .clickable { onAction("trade:item:" + item.id) }
@@ -916,6 +1059,17 @@ fun MapOverlay(
                                             fontSize = 10.sp,
                                             fontFamily = FontFamily.Monospace
                                         )
+                                        if (item.rarityLabel.isNotEmpty()) {
+                                            Text(
+                                                text = item.rarityLabel,
+                                                color = parseHexColor(item.rarityColor, Cream),
+                                                fontSize = 9.sp,
+                                                lineHeight = 11.sp,
+                                                maxLines = 1,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                        }
                                     }
                                 }
                                 repeat(4 - baris.size) {
@@ -960,6 +1114,15 @@ fun MapOverlay(
                     }
                 }
             }
+        }
+
+        // Panel Sosial native: mail + teman (v0.3.1)
+        if (state.sosial.open) {
+            SosialPanel(
+                state = state,
+                onAction = onAction,
+                onMailSend = onMailSend
+            )
         }
     }
 }
@@ -1176,6 +1339,466 @@ private fun ChatPanel(
                     fontFamily = FontFamily.Monospace,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                 )
+            }
+        }
+    }
+}
+
+/** Tombol tab Sosial: meniru PopupButton, accent mengikuti tab aktif. */
+@Composable
+private fun SosialTabButton(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(modifier = modifier) {
+        PlateBackground(accent = active)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onClick() }
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = label,
+                color = if (active) Cream else Color(0xFFC9B183),
+                fontSize = 11.sp,
+                maxLines = 1,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+    }
+}
+
+/** Panel Sosial native: tab Mail + Teman + compose kirim mail (v0.3.1). */
+@Composable
+private fun SosialPanel(
+    state: OverlayState,
+    onAction: (String) -> Unit,
+    onMailSend: (String, (String) -> Unit) -> Unit
+) {
+    val sosial = state.sosial
+    var input by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 560.dp)
+                .heightIn(max = maxHeight * 0.86f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xE6181108))
+                .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
+                .padding(10.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Sosial",
+                    color = Gold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f)
+                )
+                PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("sosial:close") }
+            }
+            if (sosial.msg.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = sosial.msg,
+                    color = Color(0xFFB7E28A),
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            if (sosial.compose.open) {
+                // Compose kirim mail
+                Text(
+                    text = "Kirim Mail ke ${sosial.compose.toName}",
+                    color = Cream,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0x73000000))
+                        .border(1.dp, Color(0x73D8B96A), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                ) {
+                    if (input.isEmpty()) {
+                        Text(
+                            text = "Tulis pesan untuk temanmu\u2026",
+                            color = Color(0xFF8A7A5C),
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { if (it.length <= 200) input = it },
+                        singleLine = false,
+                        textStyle = TextStyle(
+                            color = Color(0xFFFFF3D6),
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        cursorBrush = SolidColor(Gold),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "${200 - input.length}",
+                        color = Color(0xFFC9B183),
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                if (error.isNotEmpty()) {
+                    Text(
+                        text = error,
+                        color = Color(0xFFFF9B8A),
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+                Text(
+                    text = "Lampiran barang (opsional):",
+                    color = Color(0xFFE8DCC0),
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                if (sosial.compose.items.isEmpty()) {
+                    Text(
+                        text = "Tidak ada barang yang bisa dilampirkan.",
+                        color = Color(0xFFC9B183),
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                } else {
+                    sosial.compose.items.chunked(4).forEach { baris ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            baris.forEach { item ->
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (item.sel) Color(0x664A3A1E) else Color(0x33000000))
+                                        .border(
+                                            if (item.sel) 2.dp else 1.dp,
+                                            if (item.sel) Gold
+                                            else parseHexColor(item.rarityColor, Color(0x59D8B96A)),
+                                            RoundedCornerShape(8.dp)
+                                        )
+                                        .clickable { onAction("sosial:compose:item:" + item.id) }
+                                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                                ) {
+                                    val ikon = if (item.icon.isEmpty()) null
+                                        else rememberAssetBitmap("www/images/items/" + item.icon)
+                                    if (ikon != null) {
+                                        Image(
+                                            bitmap = ikon,
+                                            contentDescription = item.name,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier.size(40.dp)
+                                        )
+                                    } else {
+                                        Spacer(modifier = Modifier.size(40.dp))
+                                    }
+                                    Text(
+                                        text = item.name,
+                                        color = Cream,
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                        maxLines = 2,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    Text(
+                                        text = "x${item.qty}",
+                                        color = Color(0xFFC9B183),
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    if (item.rarityLabel.isNotEmpty()) {
+                                        Text(
+                                            text = item.rarityLabel,
+                                            color = parseHexColor(item.rarityColor, Cream),
+                                            fontSize = 9.sp,
+                                            lineHeight = 11.sp,
+                                            maxLines = 1,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(4 - baris.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
+                PopupButton("Tanpa Barang", true) { onAction("sosial:compose:none") }
+                if (sosial.compose.items.any { it.sel }) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Jumlah:",
+                            color = Color(0xFFE8DCC0),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        PopupButton("-", true, Modifier.width(44.dp)) { onAction("sosial:compose:minus") }
+                        Text(
+                            text = "${sosial.compose.qty}",
+                            color = Cream,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        PopupButton("+", true, Modifier.width(44.dp)) { onAction("sosial:compose:plus") }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PopupButton("Kirim", true, Modifier.weight(1f)) {
+                        val text = input
+                        onMailSend(text) { hasil ->
+                            if (hasil == "ok") {
+                                input = ""
+                                error = ""
+                            } else {
+                                error = hasil
+                            }
+                        }
+                    }
+                    PopupButton("Batal", true, Modifier.weight(1f)) { onAction("sosial:compose:cancel") }
+                }
+            } else {
+                // Tab Mail / Teman
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SosialTabButton(
+                        label = if (sosial.unread > 0) "Mail (${sosial.unread})" else "Mail",
+                        active = sosial.tab != "teman",
+                        modifier = Modifier.weight(1f)
+                    ) { onAction("sosial:tab:mail") }
+                    SosialTabButton(
+                        label = "Teman",
+                        active = sosial.tab == "teman",
+                        modifier = Modifier.weight(1f)
+                    ) { onAction("sosial:tab:teman") }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                if (sosial.tab == "teman") {
+                    if (sosial.friends.isEmpty()) {
+                        Text(
+                            text = "Belum ada teman. Ketuk marker pemain online di peta, lalu Tambah Teman.",
+                            color = Color(0xFFC9B183),
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    } else {
+                        sosial.friends.forEach { teman ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0x33000000))
+                                    .border(1.dp, Color(0x59D8B96A), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (teman.online) Color(0xFF7EE787)
+                                                else Color(0xFF8A7A5C)
+                                            )
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "${teman.name} \u2014 Lv ${teman.level}",
+                                        color = Cream,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = if (teman.online) "Online" else "Offline",
+                                        color = if (teman.online) Color(0xFFB7E28A)
+                                            else Color(0xFFC9B183),
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    PopupButton("Kirim Mail", true, Modifier.weight(1f)) {
+                                        onAction("sosial:friend:mail:" + teman.uid)
+                                    }
+                                    PopupButton("Hapus", true, Modifier.weight(1f)) {
+                                        onAction("sosial:friend:remove:" + teman.uid)
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                    }
+                } else {
+                    if (sosial.mails.isEmpty()) {
+                        Text(
+                            text = "Belum ada mail. Mail dari teman akan masuk di sini; barang lampiran bisa diklaim sebelum kedaluwarsa. Kirim mail lewat tab Teman.",
+                            color = Color(0xFFC9B183),
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    } else {
+                        sosial.mails.forEach { mail ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0x33000000))
+                                    .border(1.dp, Color(0x59D8B96A), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = mail.fromName,
+                                        color = Gold,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (mail.time.isNotEmpty()) {
+                                        Text(
+                                            text = mail.time,
+                                            color = Color(0xFFC9B183),
+                                            fontSize = 10.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                                if (mail.text.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = mail.text,
+                                        color = Cream,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                                if (mail.itemName.isNotEmpty() || mail.qty > 0) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        val ikon = if (mail.itemIcon.isEmpty()) null
+                                            else rememberAssetBitmap("www/images/items/" + mail.itemIcon)
+                                        if (ikon != null) {
+                                            Image(
+                                                bitmap = ikon,
+                                                contentDescription = mail.itemName,
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.size(40.dp)
+                                            )
+                                        } else {
+                                            Spacer(modifier = Modifier.size(40.dp))
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = "${mail.itemName} x${mail.qty}",
+                                                color = Cream,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                            if (mail.rarityLabel.isNotEmpty()) {
+                                                Text(
+                                                    text = mail.rarityLabel,
+                                                    color = parseHexColor(mail.rarityColor, Cream),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                when {
+                                    mail.status == "claimed" -> Text(
+                                        text = "Sudah diklaim",
+                                        color = Color(0xFFB7E28A),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    mail.status == "declined" -> Text(
+                                        text = "Ditolak",
+                                        color = Color(0xFFFF9B8A),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    mail.expired || mail.status == "expired" -> Text(
+                                        text = "Kedaluwarsa",
+                                        color = Color(0xFFC9B183),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    mail.status == "sent" -> Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        PopupButton("Klaim", true, Modifier.weight(1f)) {
+                                            onAction("sosial:mail:claim:" + mail.id)
+                                        }
+                                        PopupButton("Tolak", true, Modifier.weight(1f)) {
+                                            onAction("sosial:mail:reject:" + mail.id)
+                                        }
+                                    }
+                                    mail.status.isNotEmpty() -> Text(
+                                        text = mail.status,
+                                        color = Color(0xFFC9B183),
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+                    }
+                }
             }
         }
     }

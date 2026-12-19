@@ -60,6 +60,18 @@ class MainActivity : AppCompatActivity() {
                         callback(bersih)
                     }
                 },
+                onMailSend = { text, callback ->
+                    val js = "window.__zpMailSend ? window.__zpMailSend(" +
+                        org.json.JSONObject.quote(text) + ") : 'Mail belum siap.'"
+                    webView.evaluateJavascript(js) { hasil ->
+                        val bersih = try {
+                            org.json.JSONArray("[$hasil]").optString(0, "Gagal mengirim mail.")
+                        } catch (e: Exception) {
+                            "Gagal mengirim mail."
+                        }
+                        callback(bersih)
+                    }
+                },
                 onChatOpen = { open ->
                     webView.evaluateJavascript(
                         "window.__zpChatOpen && window.__zpChatOpen($open)", null

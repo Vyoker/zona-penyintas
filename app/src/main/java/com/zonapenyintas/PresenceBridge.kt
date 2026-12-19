@@ -22,6 +22,8 @@ class PresenceBridge(private val webView: WebView) {
     private var listening = false
     private var chatListening = false
     private var tradeListening = false
+    private var mailListening = false
+    private var friendListening = false
     private val pendingChat = mutableListOf<String>()
     private var pendingJson: String? = null
 
@@ -36,6 +38,8 @@ class PresenceBridge(private val webView: WebView) {
             startListening()
             startChatListening()
             startTradeListening()
+            startMailListening()
+            startFriendListening()
             flushPendingChat()
         } else {
             auth.signInAnonymously().addOnSuccessListener { result ->
@@ -50,6 +54,8 @@ class PresenceBridge(private val webView: WebView) {
                 startListening()
                 startChatListening()
                 startTradeListening()
+                startMailListening()
+                startFriendListening()
                 flushPendingChat()
             }
         }
@@ -246,6 +252,123 @@ class PresenceBridge(private val webView: WebView) {
         }
         db.orderByChild("to").equalTo(id).limitToLast(10).addValueEventListener(listener())
         db.orderByChild("from").equalTo(id).limitToLast(10).addValueEventListener(listener())
+    }
+
+
+    /** Mail: JS menulis/memperbarui mail, Kotlin meneruskan mail yang
+     *  melibatkan pemain ini balik ke JS lewat window.__zpMail. */
+    @JavascriptInterface
+    fun mailWrite(json: String) {
+        val id = uid ?: return
+        try {
+            val o = JSONObject(json)
+            val mailId = o.optString("id", "").take(64)
+            if (mailId.isEmpty()) return
+            val data = mutableMapOf<String, Any>()
+            listOf("from","to","fromName","toName","item","status").forEach { k ->
+                if (o.has(k)) data[k] = o.optString(k, "").take(64)
+            }
+            if (o.has("text")) data["text"] = o.optString("text", "").take(200)
+            if (o.has("qty")) data["qty"] = o.optInt("qty", 0).coerceIn(0, 999)
+            if (o.has("ts")) data["ts"] = o.optLong("ts", System.currentTimeMillis())
+            if (o.has("expires")) data["expires"] = o.optLong("expires", 0L)
+            val ref = FirebaseDatabase.getInstance().getReference("mail/$mailId")
+            if (o.optBoolean("create")) ref.setValue(data) else ref.updateChildren(data)
+            startMailListening()
+        } catch (e: Exception) {
+            // Mail tidak valid: abaikan.
+        }
+    }
+
+    private fun startMailListening() {
+        val id = uid ?: return
+        if (mailListening) return
+        mailListening = true
+        val db = FirebaseDatabase.getInstance().getReference("mail")
+        val seen = mutableMapOf<String, JSONObject>()
+        fun emit() {
+            val arr = org.json.JSONArray()
+            seen.values.forEach { arr.put(it) }
+            val payload = JSONObject()
+            payload.put("uid", id)
+            payload.put("mails", arr)
+            val js = "window.__zpMail && window.__zpMail(" + JSONObject.quote(payload.toString()) + ");"
+            webView.post { webView.evaluateJavascript(js, null) }
+        }
+        fun listener() = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                for (child in snapshot.children) {
+                    val key = child.key ?: continue
+                    val m = JSONObject()
+                    m.put("id", key)
+                    listOf("from","to","fromName","toName","text","item","status").forEach { k ->
+                        m.put(k, child.child(k).getValue(String::class.java) ?: "")
+                    }
+                    m.put("qty", child.child("qty").getValue(Long::class.java) ?: 0L)
+                    m.put("ts", child.child("ts").getValue(Long::class.java) ?: 0L)
+                    m.put("expires", child.child("expires").getValue(Long::class.java) ?: 0L)
+                    seen[key] = m
+                }
+                emit()
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        db.orderByChild("to").equalTo(id).limitToLast(30).addValueEventListener(listener())
+        db.orderByChild("from").equalTo(id).limitToLast(30).addValueEventListener(listener())
+    }
+
+    /** Teman: JS menambah/menghapus teman di friends/<uid saya>/<uid teman>,
+     *  Kotlin meneruskan daftar teman balik ke JS lewat window.__zpFriends. */
+    @JavascriptInterface
+    fun friendWrite(json: String) {
+        val id = uid ?: return
+        try {
+            val o = JSONObject(json)
+            val friendUid = o.optString("uid", "").take(64)
+            if (friendUid.isEmpty()) return
+            val ref = FirebaseDatabase.getInstance().getReference("friends/$id/$friendUid")
+            if (o.optBoolean("add")) {
+                val data = mapOf<String, Any>(
+                    "name" to o.optString("name", "Penyintas").take(16),
+                    "level" to o.optInt("level", 1).coerceIn(1, 999),
+                    "ts" to System.currentTimeMillis()
+                )
+                ref.setValue(data)
+            } else {
+                ref.removeValue()
+            }
+            startFriendListening()
+        } catch (e: Exception) {
+            // Data teman tidak valid: abaikan.
+        }
+    }
+
+    private fun startFriendListening() {
+        val id = uid ?: return
+        if (friendListening) return
+        friendListening = true
+        FirebaseDatabase.getInstance().getReference("friends/$id")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val friends = JSONObject()
+                    for (child in snapshot.children) {
+                        val key = child.key ?: continue
+                        val f = JSONObject()
+                        f.put("name", child.child("name").getValue(String::class.java) ?: "")
+                        f.put("level", child.child("level").getValue(Long::class.java) ?: 1L)
+                        friends.put(key, f)
+                    }
+                    val payload = JSONObject()
+                    payload.put("uid", id)
+                    payload.put("friends", friends)
+                    val js = "window.__zpFriends && window.__zpFriends(" +
+                        JSONObject.quote(payload.toString()) + ");"
+                    webView.post { webView.evaluateJavascript(js, null) }
+                }
+                override fun onCancelled(error: DatabaseError) {
+                    // Daftar teman gagal dibaca: game lanjut offline.
+                }
+            })
     }
 
 }

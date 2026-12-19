@@ -1356,3 +1356,17 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .prof-char-img img { width: min(240px, 90%); aspect-ratio: 1; object-fit: contain; }
 #playerMarker.radiasi-aura::after { display: none; }
 .poi-sprite.current { z-index: 6; }
+
+/* ===== v0.3.1 kelangkaan item: warna bingkai + label kecil =====
+   Hanya warna border/box-shadow inset + label 8px; ukuran/layout
+   grid Tas padat v0.2.8 tidak diubah. rar-zirah (hijau radiasi)
+   ditaruh terakhir agar menang dari rar-mythic untuk zirah_radiasi. */
+.rar-label { display: block; font-size: 8px; line-height: 1.2; font-weight: bold; letter-spacing: 0.3px; }
+.equip-slot .rar-label { display: inline-block; margin-left: 2px; vertical-align: middle; }
+.bag-cell.rar-common, .loot-cell.rar-common, .equip-slot.rar-common { border-color: #F5F5F5; box-shadow: inset 0 0 0 1px #F5F5F566; }
+.bag-cell.rar-uncommon, .loot-cell.rar-uncommon, .equip-slot.rar-uncommon { border-color: #4CAF50; box-shadow: inset 0 0 0 1px #4CAF5066; }
+.bag-cell.rar-rare, .loot-cell.rar-rare, .equip-slot.rar-rare { border-color: #42A5F5; box-shadow: inset 0 0 0 1px #42A5F566; }
+.bag-cell.rar-epic, .loot-cell.rar-epic, .equip-slot.rar-epic { border-color: #AB47BC; box-shadow: inset 0 0 0 1px #AB47BC66; }
+.bag-cell.rar-legendary, .loot-cell.rar-legendary, .equip-slot.rar-legendary { border-color: #FFC107; box-shadow: inset 0 0 0 1px #FFC10766; }
+.bag-cell.rar-mythic, .loot-cell.rar-mythic, .equip-slot.rar-mythic { border-color: #E53935; box-shadow: inset 0 0 0 1px #E5393566; }
+.bag-cell.rar-zirah, .loot-cell.rar-zirah, .equip-slot.rar-zirah { border-color: #86E34A; box-shadow: inset 0 0 0 1px #86E34A66; }
