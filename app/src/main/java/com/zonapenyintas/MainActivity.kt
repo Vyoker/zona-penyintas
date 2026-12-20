@@ -102,6 +102,9 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(PresenceBridge(webView), "ZpNative")
+        val adBridge = AdBridge(this, webView)
+        webView.addJavascriptInterface(adBridge, "ZpAds")
+        adBridge.initialize()
         webView.addJavascriptInterface(
             OverlayBridge { newState ->
                 runOnUiThread { overlayHolder.state = newState }

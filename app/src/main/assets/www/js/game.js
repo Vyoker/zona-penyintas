@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.0"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.1"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1196,9 +1196,9 @@
   /* ===== Event Gacha Bola Salju (v0.3.3) =====
      Periode aktif sampai 5 Januari 2027 23.59 waktu perangkat.
      Bola Salju (s.snowballs) dari loot Cari Barang, menang battle,
-     dan Hadiah Tontonan. AdMob native belum terpasang: tombol
-     Hadiah Tontonan sementara memberi 10 bola dengan jeda 3 jam
-     sampai AdMob dipasang. Panel Compose digambar Kotlin dari
+     dan Hadiah Tontonan. AdMob native (v0.4.1): tombol Hadiah
+     Tontonan menampilkan iklan rewarded, +150 bola hanya bila
+     iklan selesai ditonton, jeda 1 jam. Panel Compose digambar Kotlin dari
      state.event; aksi balik lewat window.__zpAction "event:*".
      Peluang tampil di panel dihitung dari bobot yang sama dengan
      kode undian, jadi persennya jujur. Pity: tier Langka (bobot
@@ -1235,8 +1235,12 @@
     if (serverMs > (s.eventLastServer || 0)) { s.eventLastServer = serverMs; }
     /* Migrasi jeda lama berbasis jam dinding: sisa dihitung sekali,
        dibatasi 0..3 jam, lalu disimpan dalam waktu server. */
+    /* Jeda lama 3 jam dipangkas ke aturan baru 1 jam. */
+    if (s.eventWatchAtServer > serverMs + 3600 * 1000) {
+      s.eventWatchAtServer = serverMs + 3600 * 1000;
+    }
     if (!s.eventWatchAtServer && s.eventWatchAt > Date.now()) {
-      var sisa = Math.min(3 * 3600 * 1000, s.eventWatchAt - Date.now());
+      var sisa = Math.min(3600 * 1000, s.eventWatchAt - Date.now());
       s.eventWatchAtServer = serverMs + sisa;
     }
     saveGame(s);
@@ -1419,7 +1423,14 @@
     publishOverlayState();
     setTimeout(function () { gachaBusy = false; }, 2600);
   }
+  /* Hadiah Tontonan AdMob native: JS memvalidasi periode, waktu
+     server, dan jeda, lalu meminta Kotlin (ZpAds) menampilkan iklan
+     rewarded. Bola +150 HANYA masuk lewat __zpAdResult("earned")
+     (onUserEarnedReward), tepat sekali per permintaan (adPending).
+     Ditutup di tengah/gagal muat: tanpa bola, tanpa jeda. */
+  var adBusy = false, adPending = false;
   function klaimHadiahTontonan() {
+    if (adBusy) { return; }
     var s = loadSave(); if (!s) { return; }
     ensureEventSave(s);
     if (!eventAktif()) { eventMsg = "Event sudah selesai, Hadiah Tontonan tidak tersedia lagi."; publishOverlayState(); return; }
@@ -1430,16 +1441,47 @@
       publishOverlayState(); return;
     }
     if (sn < s.eventWatchAtServer) { publishOverlayState(); return; }
-    s.snowballs += 10;
-    s.eventWatchAtServer = sn + 3 * 3600 * 1000;
-    s.eventLastServer = Math.max(s.eventLastServer || 0, sn);
-    saveGame(s);
-    eventMsg = "Hadiah Tontonan diterima: +10 Bola Salju. Berikutnya tersedia dalam 3 jam.";
-    log(eventMsg);
-    AudioMan.sfx("coin");
-    refreshHud();
+    if (!window.ZpAds || !ZpAds.showRewardedAd) {
+      eventMsg = "Iklan Hadiah Tontonan hanya tersedia di aplikasi Android.";
+      publishOverlayState(); return;
+    }
+    adBusy = true; adPending = true;
+    eventMsg = "Memuat iklan Hadiah Tontonan...";
     publishOverlayState();
+    try { ZpAds.showRewardedAd(); } catch (e) {
+      adBusy = false; adPending = false;
+      eventMsg = "Iklan gagal ditampilkan. Coba lagi, Bola Salju tidak berubah.";
+      publishOverlayState();
+    }
   }
+  window.__zpAdResult = function (status) {
+    if (!adPending) { return; } /* hasil dobel/terlambat diabaikan */
+    adPending = false; adBusy = false;
+    if (status === "earned") {
+      var s = loadSave(); if (!s) { publishOverlayState(); return; }
+      ensureEventSave(s);
+      var sn = serverNowMs();
+      if (!eventAktif() || sn === null || sn < s.eventWatchAtServer) {
+        eventMsg = "Hadiah Tontonan tidak bisa diproses saat ini.";
+        publishOverlayState(); return;
+      }
+      s.snowballs += 150;
+      s.eventWatchAtServer = sn + 3600 * 1000;
+      s.eventLastServer = Math.max(s.eventLastServer || 0, sn);
+      saveGame(s); /* saveGame menyegel checksum event */
+      eventMsg = "Hadiah Tontonan diterima: +150 Bola Salju. Berikutnya tersedia dalam 1 jam.";
+      log(eventMsg);
+      AudioMan.sfx("coin");
+      refreshHud();
+    } else if (status === "closed") {
+      eventMsg = "Iklan ditutup sebelum selesai, Bola Salju tidak masuk. Tonton sampai selesai untuk +150 Bola Salju.";
+    } else if (status === "loading") {
+      eventMsg = "Iklan sedang dimuat. Ketuk lagi sebentar lagi.";
+    } else {
+      eventMsg = "Iklan gagal dimuat. Periksa koneksi lalu coba lagi, Bola Salju tidak berubah.";
+    }
+    publishOverlayState();
+  };
   /* Bola dari aktivitas selama periode; peluang 0..1. */
   function gainSnowballs(s, chance, min, max) {
     if (!eventAktif() || Math.random() >= chance) { return 0; }
@@ -1457,6 +1499,7 @@
       snowballs: s ? s.snowballs : 0,
       chest: eventChest,
       msg: eventMsg,
+      watchBusy: adBusy,
       watchLeft: (function () { var sn = serverNowMs(); if (sn === null || !s) { return -1; } return Math.max(0, Math.ceil((s.eventWatchAtServer - sn) / 1000)); })(),
       pityRare: s ? s.gachaPity.rare : 0,
       pityEpic: s ? s.gachaPity.epic : 0,

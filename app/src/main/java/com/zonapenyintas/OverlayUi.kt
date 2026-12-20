@@ -242,6 +242,7 @@ data class OverlayState(
                         chest = ev.optString("chest", "salju"),
                         msg = ev.optString("msg"),
                         watchLeft = ev.optInt("watchLeft"),
+                        watchBusy = ev.optBoolean("watchBusy"),
                         pityRare = ev.optInt("pityRare"),
                         pityEpic = ev.optInt("pityEpic"),
                         chests = if (chestArr == null) emptyList() else List(chestArr.length()) { i ->
@@ -453,6 +454,7 @@ data class EventState(
     val chest: String = "salju",
     val msg: String = "",
     val watchLeft: Int = 0,
+    val watchBusy: Boolean = false,
     val pityRare: Int = 0,
     val pityEpic: Int = 0,
     val chests: List<EventChest> = emptyList(),
@@ -2031,7 +2033,9 @@ private fun EventPanel(
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
-                            text = if (event.watchLeft < 0) {
+                            text = if (event.watchBusy) {
+                                "Memuat iklan..."
+                            } else if (event.watchLeft < 0) {
                                 "Menunggu koneksi waktu server..."
                             } else if (event.watchLeft > 0) {
                                 val j = event.watchLeft / 3600
@@ -2039,7 +2043,7 @@ private fun EventPanel(
                                 val d = event.watchLeft % 60
                                 "Berikutnya dalam %02d:%02d:%02d".format(j, m, d)
                             } else {
-                                "Siap diambil: +10 Bola Salju"
+                                "Tonton iklan sampai selesai: +150 Bola Salju"
                             },
                             color = Color(0xFFBFE6FF),
                             fontSize = 10.sp,
@@ -2047,9 +2051,13 @@ private fun EventPanel(
                         )
                     }
                     PopupButton(
-                        if (event.watchLeft != 0) "Menunggu" else "Ambil +10",
-                        event.watchLeft == 0 && event.result.tx.isEmpty(),
-                        Modifier.width(96.dp)
+                        when {
+                            event.watchBusy -> "Memuat..."
+                            event.watchLeft != 0 -> "Menunggu"
+                            else -> "Tonton +150"
+                        },
+                        !event.watchBusy && event.watchLeft == 0 && event.result.tx.isEmpty(),
+                        Modifier.width(110.dp)
                     ) { onAction("event:watch") }
                 }
                 if (event.msg.isNotEmpty()) {
