@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.4"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.5"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -464,6 +464,9 @@
     if (!Array.isArray(s.pass.claimedBerbayar)) { s.pass.claimedBerbayar = Array.isArray(s.pass.claimedPremium) ? s.pass.claimedPremium : []; }
     if (!Array.isArray(s.redeemedCodes)) { s.redeemedCodes = []; }
     if (s.tutorial === undefined) { s.tutorial = true; }
+    /* v0.3.5: data durabilitas rusak (save lama/edit) jangan sampai
+       membuat serangan error diam-diam dan battle terkunci. */
+    if (!s.durability || typeof s.durability !== "object" || Array.isArray(s.durability)) { s.durability = {}; }
     ensureSkills(s);
     return s;
   }
@@ -3259,7 +3262,7 @@
       }
       if (cadangan) { statList.push("cadangan"); }
       actCard({ name: w.name, icon: key === "fist" ? '<img src="images/battle/aksi-tinju.webp" alt="Tinju">' : '<img src="images/items/' + ITEMS[key].icon + '" alt="' + w.name + '">', apCost: w.apCost, stats: ammoHabis ? ["amunisi habis"] : statList, active: combat.pendingAction === key, disabled: dis || combat.ap < w.apCost || ammoHabis, onClick: function () {
-        if (dis || combat.ap < w.apCost || ammoHabis) { return; }
+        if (dis || combat.lock || combat.over || combat.ap < w.apCost || ammoHabis) { return; }
         combat.weapon = key;
         var dd = cheb({ x: combat.px, y: combat.py }, { x: combat.ex, y: combat.ey });
         if (dd <= w.range) { combat.pendingAction = key; playerAttack(); return; }
@@ -3484,12 +3487,22 @@
     combat.lock = true;
     var atkMark = combat;
     setTimeout(function () {
-      if (combat === atkMark && !combat.over && combat.lock) { combat.lock = false; renderCombat(); }
+      if (combat === atkMark && !combat.over && combat.lock) { combat.lock = false; combat.pendingAction = null; $("combatLog").textContent = "Serangan terhenti, coba lagi. AP tersisa " + combat.ap + "."; renderCombat(); }
     }, 3000);
-    combat.broke = reduceDurability(s); saveGame(s);
+    /* v0.3.5: AP dipotong dan pilihan dibersihkan DULU, baru
+       durabilitas; kegagalan apa pun tidak senyap dan tidak
+       mengunci battle. */
     combat.ap -= w.apCost;
     combat.acted = true;
     combat.pendingAction = null;
+    try {
+      combat.broke = reduceDurability(s); saveGame(s);
+    } catch (e) {
+      combat.lock = false;
+      $("combatLog").textContent = "Serangan gagal diproses, coba lagi. AP tersisa " + combat.ap + ".";
+      renderCombat();
+      return;
+    }
     ensureSkills(s);
     var hc = Math.min(97, hitChance(dist) + skillBonus(s, "senjata") + (w.ammo ? subPct(s, "bidik_stabil") : 0));
     if (Math.random() * 100 >= hc) {
@@ -3501,8 +3514,10 @@
         combat.lock = false;
         renderCombat();
       };
-      if (w.ammo) { animateShoot(combat.px, combat.py, combat.ex, combat.ey, false, false, missDone); }
-      else { animateLunge("player", combat.ex, combat.ey, false, missDone); }
+      try {
+        if (w.ammo) { animateShoot(combat.px, combat.py, combat.ex, combat.ey, false, false, missDone); }
+        else { animateLunge("player", combat.ex, combat.ey, false, missDone); }
+      } catch (e) { missDone(); }
       return;
     }
     var r = weaponDmg(w);
@@ -3524,8 +3539,10 @@
       $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
       renderCombat();
     };
-    if (w.ammo) { animateShoot(combat.px, combat.py, combat.ex, combat.ey, true, false, hitDone); }
-    else { animateLunge("player", combat.ex, combat.ey, true, hitDone); }
+    try {
+      if (w.ammo) { animateShoot(combat.px, combat.py, combat.ex, combat.ey, true, false, hitDone); }
+      else { animateLunge("player", combat.ex, combat.ey, true, hitDone); }
+    } catch (e) { hitDone(); }
   }
   function toggleCombatItems() {
     var list = $("combatItemList");

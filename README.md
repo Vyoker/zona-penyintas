@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.3.4-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.3.5-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,14 +113,16 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.3.4 — Event Natal Satu Peti
+## Rilis Terbaru v0.3.5 — Perbaikan Battle + Event Natal Satu Peti
 
 Event Gacha Bola Salju kini satu peti saja: Peti Salju 30 Bola Salju,
 dengan isi dan persen peluang ditampilkan terbuka, jaminan item Langka
 tiap 20 bukaan dan item Epik tiap 50 bukaan. Ikon Zirah Raja Badai
 Salju dan item event gelap lain diterangkan agar terbaca di panel dan
 Tas. Bola Salju didapat dari Cari Barang, berburu, dan Hadiah
-Tontonan selama event berlangsung.
+Tontonan selama event berlangsung. Perbaikan battle: serangan senjata
+terpasang tidak lagi macet diam-diam bila data durabilitas save
+rusak, dan kegagalan serangan tidak mengunci battle.
 
 ## Roadmap
 
