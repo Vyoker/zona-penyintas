@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.3.8-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.3.9-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,14 +113,13 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.3.8 — Kartu Tas Konsisten
+## Rilis Terbaru v0.3.9 — Klaim Misi dan Kontrak Faksi
 
-Kartu item di Tas kini konsisten untuk semua jenis item: zona
-ikon, nama, kelangkaan, statistik, dan durabilitas tingginya tetap
-dan sejajar, tombol Pasang/Pakai, Bongkar, dan Cadangan satu baris
-menempel di bawah kartu sehingga tidak ada lagi tombol terpotong.
-Slot kosong diisi sel berbingkai sama sehingga grid selalu penuh
-5x2.
+Klaim hadiah misi semua kategori diperbaiki dan tab misi aktif
+kini terang terbaca. Masuk faksi wajib menyelesaikan misi kontrak
+faksi itu dulu seperti Extinct Survival, status kontrak tampil di
+panel faksi, dan anggota lama yang belum menyelesaikan kontrak
+keanggotaannya dibekukan sampai kontrak selesai.
 
 ## Roadmap
 

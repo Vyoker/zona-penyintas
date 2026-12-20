@@ -1083,7 +1083,7 @@ body.night .stat-chip.clock{color:#bcd3ff}
 #misiClose{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;padding:0;font-size:18px}
 .misi-tabs{display:flex;gap:6px;margin-bottom:8px}
 .misi-tab{flex:1;padding:8px;font-weight:bold}
-.misi-tab.active{background:var(--accent-orange);color:#14100a}
+.misi-tab.active{background:none;border-image-source:url('../images/ui/btn-plate-accent.webp');color:#fff7e8}
 #misiList{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
 .misi-card{background:url('../images/panels/equipment-bg.webp') center/cover;border:2px solid #4a3a22;padding:10px 12px;color:#2b1f10}
 .misi-card.locked{opacity:.45}
@@ -1456,3 +1456,5 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .bag-cell .bag-actions .btn-bongkar, .bag-cell .bag-actions .btn-cadangan { flex: 0 1 auto; }
 .bag-cell .bag-actions .btn-cadangan.active { outline: 1px solid #e8c26a; }
 .bag-cell.bag-slot-empty { opacity: 0.45; }
+
+.faksi-kontrak{font-size:12px;color:#c9b48a;margin:4px 0}.faksi-kontrak.ok{color:#8fce6a}.faksi-kontrak.jalan{color:#e8a34a}.faksi-kontrak.beku{color:#e07a5f;font-weight:bold}

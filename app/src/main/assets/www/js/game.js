@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.8"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.9"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1678,7 +1678,7 @@
     (r.items || []).forEach(function (it) { s.inventory[it.itemId] = (s.inventory[it.itemId] || 0) + it.qty; });
     st.selesai[q.id] = true;
     if (r.exp) { gainXp(s, r.exp); }
-    saveSave(s); renderHud(); renderMisi();
+    saveGame(s); refreshHud(); renderMisi();
     log("Misi selesai: " + q.title + ". Hadiah " + hadiahTeks(q) + ".");
     dialogMisi(q, "close", null);
   }
@@ -4715,6 +4715,29 @@
     if (rep >= 50) { return "Anggota"; }
     return "Pendatang";
   }
+  function contractQuestFor(fid) { return QUESTS.filter(function (q) { return q.category === "contract" && q.factionId === fid; })[0] || null; }
+  function contractDone(s, fid) { var q = contractQuestFor(fid); return !q || !!questState(s).selesai[q.id]; }
+  function contractStatusLine(s, fc) {
+    var q = contractQuestFor(fc.id); if (!q) { return ""; }
+    if (contractDone(s, fc.id)) { return '<p class="faksi-kontrak ok">Kontrak selesai \u2014 syarat gabung terpenuhi.</p>'; }
+    var jalan = questSiap(s, q) || questProgres(s, q).some(function (x) { return x.punya > 0; });
+    if (jalan) { return '<p class="faksi-kontrak jalan">Kontrak "' + q.title + '" berjalan \u2014 selesaikan di menu Misi tab Kontrak.</p>'; }
+    return '<p class="faksi-kontrak">Syarat gabung: selesaikan Kontrak "' + q.title + '" (menu Misi tab Kontrak).</p>';
+  }
+  function joinFaction(fid) {
+    var s = loadSave(); if (!s || !factionById(fid)) { return false; }
+    if (!contractDone(s, fid)) {
+      var q = contractQuestFor(fid);
+      log("Selesaikan dulu Kontrak \"" + (q ? q.title : "Faksi") + "\" di menu Misi tab Kontrak sebelum bisa bergabung dengan faksi ini.");
+      return false;
+    }
+    if (!s.faction) { s.faction = { id: null, rep: 0, missionsDay: 0, missions: [] }; }
+    s.faction.id = fid; s.faction.rep = 0;
+    ensureFactionMissions(s); saveGame(s);
+    log("Bergabung dengan faksi " + factionName(s) + ".");
+    renderFaksi(); refreshHud();
+    return true;
+  }
   function ensureFactionMissions(s) {
     if (!s.faction) { s.faction = { id: null, rep: 0, missionsDay: 0, missions: [] }; }
     if (s.faction.missionsDay === s.day && s.faction.missions.length) { return; }
@@ -4762,16 +4785,12 @@
         return '<div class="faksi-mission"><div class="faksi-mtext"><b>' + m.title + '</b><p>' + m.desc + '</p><span>' + goal + " \u2014 " + Math.min(have, m.target) + "/" + m.target + " \u00b7 Hadiah Rp" + m.rupiah + " + " + m.xp + " XP + " + m.rep + ' reputasi</span></div>' + btn + "</div>";
       }).join("");
       body.innerHTML = '<div class="faksi-head" style="border-left:5px solid ' + f.color + '"><b style="color:' + f.color + '">' + f.name + '</b><span>' + f.theme + " \u00b7 Pangkat " + factionRank(s.faction.rep) + " \u00b7 Reputasi " + s.faction.rep + '</span></div>' +
+        (contractDone(s, f.id) ? contractStatusLine(s, f) : '<p class="faksi-kontrak beku">Keanggotaan dibekukan: selesaikan Kontrak \"' + contractQuestFor(f.id).title + '\" di menu Misi tab Kontrak untuk membuka misi harian dan progres reputasi.</p>') +
         '<h4 class="faksi-sub">Misi Harian \u2014 Hari ' + s.day + "</h4>" + missions +
         '<button type="button" id="faksiLeave" class="faksi-leave">Keluar Faksi</button>';
     }
     body.querySelectorAll("[data-join]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var s2 = loadSave(); s2.faction.id = b.getAttribute("data-join"); s2.faction.rep = 0;
-        ensureFactionMissions(s2); saveGame(s2);
-        log("Bergabung dengan faksi " + factionName(s2) + ".");
-        renderFaksi(); refreshHud();
-      });
+      b.addEventListener("click", function () { joinFaction(b.getAttribute("data-join")); });
     });
     body.querySelectorAll("[data-claim]").forEach(function (b) {
       b.addEventListener("click", function () { claimFactionMission(parseInt(b.getAttribute("data-claim"), 10)); });
@@ -4788,6 +4807,10 @@
   }
   function claimFactionMission(i) {
     var s = loadSave(); if (!s || !s.faction.id) { return; }
+    if (!contractDone(s, s.faction.id)) {
+      log("Keanggotaan dibekukan: selesaikan Kontrak \"" + contractQuestFor(s.faction.id).title + "\" di menu Misi tab Kontrak dulu.");
+      return;
+    }
     ensureFactionMissions(s);
     var ms = s.faction.missions[i]; if (!ms || ms.claimed) { return; }
     var m = FACTION_MISSIONS[ms.idx];
