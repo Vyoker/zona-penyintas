@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.3"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.4"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1283,38 +1283,37 @@
   }
   /* tier: common | rare | epic | mythic (kelompok pity/peluang) */
   var GACHA_POOL = [
-    { id: "cokelat_darah_rusa", qty: 1, tier: "common", salju: 9, beku: 4 },
-    { id: "roti_manusia_jahe", qty: 1, tier: "common", salju: 9, beku: 4 },
-    { id: "sup_perjamuan_terakhir", qty: 1, tier: "common", salju: 8, beku: 3 },
-    { id: "bandage_01", qty: 1, tier: "common", salju: 9, beku: 4 },
-    { id: "wood_plank", qty: 10, tier: "common", salju: 9, beku: 4 },
-    { id: "scrap_metal", qty: 10, tier: "common", salju: 8, beku: 3 },
-    { id: "pemburu_badai_salju", qty: 1, tier: "rare", salju: 5, beku: 6 },
-    { id: "busur_anak_panah_beku", qty: 1, tier: "rare", salju: 5, beku: 6 },
-    { id: "mantel_serigala_malam_natal", qty: 1, tier: "rare", salju: 5, beku: 6 },
-    { id: "cakar_beruang_kutub", qty: 1, tier: "rare", salju: 5, beku: 6 },
-    { id: "first_aid_kit_01", qty: 1, tier: "rare", salju: 5, beku: 6 },
-    { id: "bensin", qty: 5, tier: "rare", salju: 5, beku: 6 },
-    { id: "kapak_pemecah_danau_beku", qty: 1, tier: "epic", salju: 2, beku: 6 },
-    { id: "pistol_lonceng_kematian", qty: 1, tier: "epic", salju: 2, beku: 6 },
-    { id: "senapan_kembang_api", qty: 1, tier: "epic", salju: 2, beku: 6 },
-    { id: "liontin_jantung_es", qty: 1, tier: "epic", salju: 2, beku: 6 },
-    { id: "bear_fur_armor", qty: 1, tier: "epic", salju: 2, beku: 6 },
-    { id: "zirah_raja_badai_salju", qty: 1, tier: "mythic", salju: 0.5, beku: 2 }
+    { id: "cokelat_darah_rusa", qty: 1, tier: "common", w: 9 },
+    { id: "roti_manusia_jahe", qty: 1, tier: "common", w: 9 },
+    { id: "sup_perjamuan_terakhir", qty: 1, tier: "common", w: 8 },
+    { id: "bandage_01", qty: 1, tier: "common", w: 9 },
+    { id: "wood_plank", qty: 10, tier: "common", w: 9 },
+    { id: "scrap_metal", qty: 10, tier: "common", w: 8 },
+    { id: "pemburu_badai_salju", qty: 1, tier: "rare", w: 5 },
+    { id: "busur_anak_panah_beku", qty: 1, tier: "rare", w: 5 },
+    { id: "mantel_serigala_malam_natal", qty: 1, tier: "rare", w: 5 },
+    { id: "cakar_beruang_kutub", qty: 1, tier: "rare", w: 5 },
+    { id: "first_aid_kit_01", qty: 1, tier: "rare", w: 5 },
+    { id: "bensin", qty: 5, tier: "rare", w: 5 },
+    { id: "kapak_pemecah_danau_beku", qty: 1, tier: "epic", w: 2 },
+    { id: "pistol_lonceng_kematian", qty: 1, tier: "epic", w: 2 },
+    { id: "senapan_kembang_api", qty: 1, tier: "epic", w: 2 },
+    { id: "liontin_jantung_es", qty: 1, tier: "epic", w: 2 },
+    { id: "bear_fur_armor", qty: 1, tier: "epic", w: 2 },
+    { id: "zirah_raja_badai_salju", qty: 1, tier: "mythic", w: 0.5 }
   ];
   var GACHA_CHESTS = {
-    salju: { name: "Peti Salju", cost: 30, icon: "images/items/peti_salju.webp" },
-    beku: { name: "Peti Beku", cost: 60, icon: "images/items/peti_beku.webp" }
+    salju: { name: "Peti Salju", cost: 30, icon: "images/items/peti_salju.webp" }
   };
   function gachaTotal(chestId) {
-    return GACHA_POOL.reduce(function (a, e) { return a + e[chestId]; }, 0);
+    return GACHA_POOL.reduce(function (a, e) { return a + e.w; }, 0);
   }
   function gachaPick(chestId, tiers) {
     var pool = GACHA_POOL.filter(function (e) { return !tiers || tiers.indexOf(e.tier) >= 0; });
-    var total = pool.reduce(function (a, e) { return a + e[chestId]; }, 0);
+    var total = pool.reduce(function (a, e) { return a + e.w; }, 0);
     var r = Math.random() * total;
     for (var i = 0; i < pool.length; i++) {
-      r -= pool[i][chestId];
+      r -= pool[i].w;
       if (r < 0) { return pool[i]; }
     }
     return pool[pool.length - 1];
@@ -1442,7 +1441,7 @@
       }),
       pool: GACHA_POOL.map(function (e) {
         return { id: e.id, name: gachaEntryName(e), icon: gachaEntryIcon(e), qty: e.qty,
-          pct: Math.round(e[eventChest] / total * 1000) / 10,
+          pct: Math.round(e.w / total * 1000) / 10,
           rarityLabel: e.id === "bensin" ? "Langka" : rarityLabel(e.id),
           rarityColor: e.id === "bensin" ? "#42A5F5" : rarityColor(e.id) };
       }),
