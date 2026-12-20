@@ -135,3 +135,63 @@ export async function rateLimited(store, bucket, limit = 10, windowMs = 60 * 60 
   await store.setJSON(key, { start: entry.start, count: entry.count + 1 });
   return false;
 }
+
+// Ringkasan spesifikasi player dari save online, untuk aksi admin "who".
+// Hanya field ringkas yang dikembalikan, save mentah utuh tidak dibuka.
+// Save adalah snapshot terakhir pemain menekan Simpan Online.
+export function ringkasSave(save, updatedAt) {
+  const s = save && typeof save === "object" ? save : {};
+  const angka = (v, bawaan = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : bawaan);
+  const teks = (v, bawaan = "-") =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, 60) : bawaan;
+  const slotLabel = {
+    weapon: "Senjata",
+    weapon2: "Senjata 2",
+    head: "Kepala",
+    chest: "Badan",
+    legs: "Kaki",
+    offhand: "Tangan",
+    accessory: "Aksesoris",
+    vehicle: "Kendaraan",
+  };
+  const eq = s.equipment && typeof s.equipment === "object" ? s.equipment : {};
+  const equipmentText = Object.keys(slotLabel)
+    .map((slot) => slotLabel[slot] + ": " + teks(eq[slot]))
+    .join(", ");
+  const inv = s.inventory && typeof s.inventory === "object" ? s.inventory : {};
+  const isiTas = Object.entries(inv)
+    .filter(([, qty]) => typeof qty === "number" && qty > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const tasTop = isiTas
+    .slice(0, 8)
+    .map(([id, qty]) => id + " x" + Math.round(qty))
+    .join(", ");
+  const faksi = s.faction && typeof s.faction === "object" ? s.faction : {};
+  const pass = s.pass && typeof s.pass === "object" ? s.pass : {};
+  return {
+    nama: teks(s.name, "Penyintas"),
+    level: angka(s.level, 1),
+    xp: angka(s.xp),
+    hp: angka(s.hp),
+    lapar: angka(s.hunger),
+    haus: angka(s.thirst),
+    energi: angka(s.energy),
+    radiasi: angka(s.radiation),
+    rupiah: angka(s.rupiah),
+    saldoKredit: angka(s.kredit),
+    lokasi: teks(s.location),
+    hari: angka(s.day, 1),
+    jam: angka(s.hour),
+    menit: angka(s.minute),
+    faksi: teks(faksi.id, "belum gabung"),
+    reputasi: angka(faksi.rep),
+    passLevel: angka(pass.level, 1),
+    passPremium: !!pass.premium,
+    akunDibuat: teks(s.created),
+    saveTerakhir: teks(updatedAt),
+    equipmentText,
+    tasJenis: isiTas.length,
+    tasTotal: isiTas.reduce((total, [, qty]) => total + Math.round(qty), 0),
+    tasTop: tasTop || "-",
+  };
+}

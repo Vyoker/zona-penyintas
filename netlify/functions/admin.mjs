@@ -1,6 +1,7 @@
 // POST /.netlify/functions/admin   header: x-admin-token: <ADMIN_TOKEN>
 //   { action: "generate", kredit: 100|250|600|1500, count: 1-100 }
 //   { action: "check", code: "ZP-...." }
+//   { action: "who", code: "ZP-...." }  -> siapa yang klaim + ringkasan player
 // Hanya untuk pemilik game. Token diatur di environment variable
 // ADMIN_TOKEN pada site Netlify, jangan pernah ditulis di repo/chat.
 import { getStore } from "@netlify/blobs";
@@ -11,6 +12,7 @@ import {
   json,
   normalizeRedeemCode,
   preflight,
+  ringkasSave,
   readJson,
   sha256,
 } from "../lib.mjs";
@@ -43,6 +45,31 @@ export default async (req) => {
       claimed: !!entry.claimedBy,
       claimedAt: entry.claimedAt,
       createdAt: entry.createdAt,
+    });
+  }
+  if (body?.action === "who") {
+    const key = "redeem/" + sha256(normalizeRedeemCode(body.code));
+    const entry = await store.get(key, { type: "json", consistency: "strong" });
+    if (!entry) return json(404, { ok: false, error: "Kode tidak ditemukan." });
+    const dasar = {
+      ok: true,
+      paketKredit: entry.kredit,
+      claimed: !!entry.claimedBy,
+      claimedAt: entry.claimedAt,
+      createdAt: entry.createdAt,
+    };
+    if (!entry.claimedBy) return json(200, dasar);
+    // claimedBy adalah kode save pengklaim. Save online-nya (bila pernah
+    // Simpan Online) di-scrape ringkasannya saja untuk pemilik game.
+    const saveEntry = await store.get("saves/" + sha256(entry.claimedBy), {
+      type: "json",
+      consistency: "strong",
+    });
+    return json(200, {
+      ...dasar,
+      claimedBy: entry.claimedBy,
+      adaSave: !!(saveEntry && saveEntry.save),
+      ...(saveEntry && saveEntry.save ? ringkasSave(saveEntry.save, saveEntry.updatedAt) : {}),
     });
   }
   return json(400, { ok: false, error: "Aksi tidak dikenal." });
