@@ -68,7 +68,12 @@
   <section id="profile" class="screen hidden">
     <div class="hud">
       <div class="hud-left"><b>Profil Penyintas</b><span id="profLoc">Alun-Alun Bandung</span></div>
-      <div class="hud-right"><span id="profClock">Hari 1 — 08:00</span></div>
+      <div class="hud-stats">
+        <div class="stat stat-hp" title="HP"><img class="hud-icon" src="images/icons/hp.webp" alt="HP"><div class="bar"><div data-hud="hp-bar"></div></div><b data-hud="hp-val">0</b></div>
+        <div class="stat stat-energy" title="Energi"><img class="hud-icon" src="images/icons/energi.webp" alt="Energi"><div class="bar"><div data-hud="energy-bar"></div></div><b data-hud="energy-val">0</b></div>
+        <div class="stat stat-rad" title="Radiasi"><img class="hud-icon" src="images/icons/radiasi.webp" alt="Radiasi"><div class="bar"><div data-hud="rad-bar"></div></div><b data-hud="rad-val">0</b></div>
+      </div>
+      <div class="hud-right"><span id="profClock" class="hud-extra">Hari 1 — 08:00</span><span class="hud-fuel" title="Bensin"><img class="hud-icon" src="images/icons/bensin.webp" alt="Bensin"><b data-hud="fuel-val">0L</b></span><button id="btnProfBack" type="button">Kembali</button></div>
     </div>
     <div class="prof-body">
       <div class="prof-stats">
@@ -204,16 +209,16 @@
     <div class="hud">
       <div class="hud-left"><b id="lootHudName">Penyintas</b><span id="lootTitle">Gedung Sate</span></div>
       <div class="hud-stats">
-        <div class="stat"><span>HP</span><div class="bar"><div id="barHp2"></div></div><b id="valHp2">100</b></div>
-        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy2"></div></div><b id="valEnergy2">100</b></div>
-        <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad2"></div></div><b id="valRad2">0</b></div>
+        <div class="stat stat-hp" title="HP"><img class="hud-icon" src="images/icons/hp.webp" alt="HP"><div class="bar"><div id="barHp2" data-hud="hp-bar"></div></div><b id="valHp2" data-hud="hp-val">0</b></div>
+        <div class="stat stat-energy" title="Energi"><img class="hud-icon" src="images/icons/energi.webp" alt="Energi"><div class="bar"><div id="barEnergy2" data-hud="energy-bar"></div></div><b id="valEnergy2" data-hud="energy-val">0</b></div>
+        <div class="stat stat-rad" title="Radiasi"><img class="hud-icon" src="images/icons/radiasi.webp" alt="Radiasi"><div class="bar"><div id="barRad2" data-hud="rad-bar"></div></div><b id="valRad2" data-hud="rad-val">0</b></div>
       </div>
-      <div class="hud-right"><span id="lootFuel">Bensin 0 L</span><button id="btnLootBack" type="button">Kembali</button></div>
+      <div class="hud-right"><span class="hud-fuel" title="Bensin"><img class="hud-icon" src="images/icons/bensin.webp" alt="Bensin"><b id="lootFuel" data-hud="fuel-val">0L</b></span><button id="btnLootBack" type="button">Kembali</button></div>
     </div>
     <div class="loot-body">
       <div class="loot-left">
         <div class="timer-wrap hidden" id="timerWrap">
-          <div id="timerNum">15</div><div class="bar big"><div id="timerFill"></div></div>
+          <div id="timerNum">6</div><div class="bar big"><div id="timerFill"></div></div>
           <button id="btnCancelLoot" type="button">Batal</button>
         </div>
         <div class="loot-grid" id="lootGrid"></div>
@@ -248,7 +253,12 @@
   <section id="bag" class="screen hidden">
     <div class="hud">
       <div class="hud-left"><b>Tas</b><span id="bagCount">0 barang</span></div>
-      <div class="hud-right"><span id="bagWeight">Tas: 0 barang</span><button id="btnBagBack" type="button">Kembali</button></div>
+      <div class="hud-stats">
+        <div class="stat stat-hp" title="HP"><img class="hud-icon" src="images/icons/hp.webp" alt="HP"><div class="bar"><div data-hud="hp-bar"></div></div><b data-hud="hp-val">0</b></div>
+        <div class="stat stat-energy" title="Energi"><img class="hud-icon" src="images/icons/energi.webp" alt="Energi"><div class="bar"><div data-hud="energy-bar"></div></div><b data-hud="energy-val">0</b></div>
+        <div class="stat stat-rad" title="Radiasi"><img class="hud-icon" src="images/icons/radiasi.webp" alt="Radiasi"><div class="bar"><div data-hud="rad-bar"></div></div><b data-hud="rad-val">0</b></div>
+      </div>
+      <div class="hud-right"><span id="bagWeight" class="hud-extra">Tas: 0 barang</span><span class="hud-fuel" title="Bensin"><img class="hud-icon" src="images/icons/bensin.webp" alt="Bensin"><b data-hud="fuel-val">0L</b></span><button id="btnBagBack" type="button">Kembali</button></div>
     </div>
     <div class="bag-body">
       <div class="bag-cats">
@@ -285,11 +295,11 @@
     <div class="hud">
       <div class="hud-left"><b>Markas</b><span>Markas Penyintas — Bandung</span></div>
       <div class="hud-stats">
-        <div class="stat"><span>HP</span><div class="bar"><div id="barHp3"></div></div><b id="valHp3">100</b></div>
-        <div class="stat"><span>Energi</span><div class="bar"><div id="barEnergy3"></div></div><b id="valEnergy3">100</b></div>
-        <div class="stat"><span>Radiasi</span><div class="bar"><div id="barRad3"></div></div><b id="valRad3">0</b></div>
+        <div class="stat stat-hp" title="HP"><img class="hud-icon" src="images/icons/hp.webp" alt="HP"><div class="bar"><div id="barHp3" data-hud="hp-bar"></div></div><b id="valHp3" data-hud="hp-val">0</b></div>
+        <div class="stat stat-energy" title="Energi"><img class="hud-icon" src="images/icons/energi.webp" alt="Energi"><div class="bar"><div id="barEnergy3" data-hud="energy-bar"></div></div><b id="valEnergy3" data-hud="energy-val">0</b></div>
+        <div class="stat stat-rad" title="Radiasi"><img class="hud-icon" src="images/icons/radiasi.webp" alt="Radiasi"><div class="bar"><div id="barRad3" data-hud="rad-bar"></div></div><b id="valRad3" data-hud="rad-val">0</b></div>
       </div>
-      <div class="hud-right"><span id="campClock">Hari 1 — 08:00</span><button id="btnCampBack" type="button">Kembali</button></div>
+      <div class="hud-right"><span id="campClock" class="hud-extra">Hari 1 — 08:00</span><span class="hud-fuel" title="Bensin"><img class="hud-icon" src="images/icons/bensin.webp" alt="Bensin"><b data-hud="fuel-val">0L</b></span><button id="btnCampBack" type="button">Kembali</button></div>
     </div>
     <div class="camp-body">
       <div class="camp-left">

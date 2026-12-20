@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.3.5-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.3.6-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,16 +113,17 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.3.5 — Perbaikan Battle + Event Natal Satu Peti
+## Rilis Terbaru v0.3.6 — Loot Tersimpan + HUD Seragam
 
-Event Gacha Bola Salju kini satu peti saja: Peti Salju 30 Bola Salju,
-dengan isi dan persen peluang ditampilkan terbuka, jaminan item Langka
-tiap 20 bukaan dan item Epik tiap 50 bukaan. Ikon Zirah Raja Badai
-Salju dan item event gelap lain diterangkan agar terbaca di panel dan
-Tas. Bola Salju didapat dari Cari Barang, berburu, dan Hadiah
-Tontonan selama event berlangsung. Perbaikan battle: serangan senjata
-terpasang tidak lagi macet diam-diam bila data durabilitas save
-rusak, dan kegagalan serangan tidak mengunci battle.
+Hasil Cari Barang kini tersimpan di lokasi sampai diambil: tas penuh,
+keluar layar, atau disergap musuh tidak lagi menghilangkan loot.
+Tombol Cari diblokir selama loot sebelumnya belum diambil, Berburu
+tetap boleh, dan Ambil Semua tidak bisa menggandakan barang. Waktu
+mencari dipercepat jadi 6 detik dengan animasi titik berdenyut dan
+sapuan cahaya. HUD Profil, Loot, Tas, dan Markas diseragamkan dengan
+beranda: chip HP, Energi, Radiasi, dan Bensin berplat dengan ikon.
+Keduabelas ikon item Event Natal dipotong ulang dari lembar aslinya
+dengan transparansi yang benar dan diterangkan agar terbaca di Tas.
 
 ## Roadmap
 

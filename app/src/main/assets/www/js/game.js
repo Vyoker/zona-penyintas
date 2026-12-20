@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.5"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.6"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -294,7 +294,6 @@
   if (savedSettings) { settings = savedSettings; }
   var selectedPoi = null;
   var isWalking = false;
-  var pendingLoot = [];
   var lootTimer = null;
   var lootFuelGain = 0;
   /* Audio: BGM file MP3 ES + SFX sintesis Web Audio (pola audio.js ES) */
@@ -424,7 +423,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0 };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0, pendingLoot: [], pendingLootPoi: null };
   }
   function loadSave() {
     var s = null;
@@ -464,6 +463,10 @@
     if (!Array.isArray(s.pass.claimedBerbayar)) { s.pass.claimedBerbayar = Array.isArray(s.pass.claimedPremium) ? s.pass.claimedPremium : []; }
     if (!Array.isArray(s.redeemedCodes)) { s.redeemedCodes = []; }
     if (s.tutorial === undefined) { s.tutorial = true; }
+    /* v0.3.6: loot pending tersimpan di save (anti hilang saat tas penuh / keluar layar). Save lama tanpa field = kosong. */
+    if (!Array.isArray(s.pendingLoot)) { s.pendingLoot = []; }
+    s.pendingLoot = s.pendingLoot.filter(function (l) { return l && typeof l.id === "string" && ITEMS[l.id] && typeof l.qty === "number" && l.qty > 0; });
+    if (typeof s.pendingLootPoi !== "string" || s.pendingLoot.length === 0) { s.pendingLootPoi = null; }
     /* v0.3.5: data durabilitas rusak (save lama/edit) jangan sampai
        membuat serangan error diam-diam dan battle terkunci. */
     if (!s.durability || typeof s.durability !== "object" || Array.isArray(s.durability)) { s.durability = {}; }
@@ -599,7 +602,19 @@
       el.querySelector(".nav-rad-val").textContent = s.radiation;
     });
     $("lootRad").textContent = "Radiasi " + s.radiation;
-    $("lootFuel").textContent = "Bensin " + s.fuel + " L";
+    $("lootFuel").textContent = s.fuel + "L";
+    $("lootHudName").textContent = s.name;
+    /* v0.3.6 HUD seragam semua layar: chip status + bensin via data-hud. */
+    document.querySelectorAll("[data-hud]").forEach(function (el) {
+      var k = el.getAttribute("data-hud");
+      if (k === "hp-val") { el.textContent = s.hp; }
+      else if (k === "hp-bar") { el.style.width = s.hp + "%"; }
+      else if (k === "energy-val") { el.textContent = s.energy; }
+      else if (k === "energy-bar") { el.style.width = s.energy + "%"; }
+      else if (k === "rad-val") { el.textContent = s.radiation; }
+      else if (k === "rad-bar") { el.style.width = s.radiation + "%"; }
+      else if (k === "fuel-val") { el.textContent = s.fuel + "L"; }
+    });
     $("lootEnergy").textContent = "Energi " + s.energy;
     $("valHp2").textContent = s.hp; $("barHp2").style.width = s.hp + "%";
     $("valEnergy2").textContent = s.energy; $("barEnergy2").style.width = s.energy + "%";
@@ -2207,6 +2222,22 @@
       if (!e.target.closest(".poi, .float-left, .float-right, .travel-popup, .chat-panel, .mini-chat, .radiasi-popup, #playerCard, .presence-marker, .float-stats, .float-money")) { hideTravel(); }
     }, true);
   }
+  /* v0.3.6 loot pending: hasil Cari tersimpan di save (s.pendingLoot +
+     s.pendingLootPoi), bukan variabel sesi. Tas penuh / keluar layar /
+     encounter tidak lagi menghilangkan loot; Ambil Semua membaca save
+     dan mengosongkan pending dalam saveGame yang sama (anti dobel). */
+  function pendingLootHere(s) {
+    return !!(s && s.pendingLoot && s.pendingLoot.length > 0 && s.pendingLootPoi === s.poi);
+  }
+  function pendingLootElsewhere(s) {
+    return !!(s && s.pendingLoot && s.pendingLoot.length > 0 && s.pendingLootPoi !== s.poi);
+  }
+  function showPendingLoot(s) {
+    renderLootGrid(s.pendingLoot);
+    $("btnTakeAll").disabled = false;
+    $("btnSearch").disabled = true;
+    $("btnHunt").disabled = false;
+  }
   function openLoot() {
     var s = loadSave(); if (!s) { return; }
     var p = poiById(s.poi);
@@ -2219,11 +2250,25 @@
     $("lootTitleSide").textContent = p.name;
     $("lootDesc").textContent = p.desc;
     renderPossibleLoot();
-    pendingLoot = [];
     lootFuelGain = 0;
-    $("lootGrid").innerHTML = '<div class="loot-cell empty">Belum ada hasil. Pilih aksi di atas.</div>';
-    $("btnTakeAll").disabled = true;
-    $("lootLog").textContent = "Pilih Cari untuk mencari barang, atau Berburu untuk melawan musuh.";
+    setSearchingFx(false);
+    if (pendingLootHere(s)) {
+      /* Loot sebelumnya di POI ini tidak direset: tampilkan lagi. */
+      showPendingLoot(s);
+      $("lootLog").textContent = "Loot sebelumnya di lokasi ini belum diambil. Tekan Ambil Semua dulu sebelum mencari lagi. Berburu tetap boleh.";
+    } else if (pendingLootElsewhere(s)) {
+      $("lootGrid").innerHTML = '<div class="loot-cell empty">Belum ada hasil. Pilih aksi di atas.</div>';
+      $("btnTakeAll").disabled = true;
+      $("btnSearch").disabled = true;
+      $("btnHunt").disabled = false;
+      $("lootLog").textContent = "Masih ada loot belum diambil di " + poiById(s.pendingLootPoi).name + ". Kembali ke sana dan tekan Ambil Semua dulu; Cari diblokir sampai loot itu diambil. Berburu tetap boleh.";
+    } else {
+      $("lootGrid").innerHTML = '<div class="loot-cell empty">Belum ada hasil. Pilih aksi di atas.</div>';
+      $("btnTakeAll").disabled = true;
+      $("btnSearch").disabled = false;
+      $("btnHunt").disabled = false;
+      $("lootLog").textContent = "Pilih Cari untuk mencari barang, atau Berburu untuk melawan musuh.";
+    }
     refreshHud();
   }
   var PROLOG_TEKS = [
@@ -2518,24 +2563,34 @@
     $("lootLog").textContent = "Kamu pergi berburu...";
     openCombat("loot");
   }
+  function setSearchingFx(on) {
+    var panel = document.querySelector("#loot .loot-left");
+    if (panel) { panel.classList.toggle("searching", !!on); }
+  }
   function startLoot(action) {
     var s = loadSave(); if (!s) { return; }
     if (lootTimer) { return; }
+    if (s.pendingLoot && s.pendingLoot.length > 0) {
+      $("lootLog").textContent = pendingLootHere(s)
+        ? "Cari diblokir: loot sebelumnya di lokasi ini belum diambil. Tekan Ambil Semua dulu. Berburu tetap boleh."
+        : "Cari diblokir: masih ada loot belum diambil di " + poiById(s.pendingLootPoi).name + ". Kembali ke sana dan tekan Ambil Semua dulu. Berburu tetap boleh.";
+      return;
+    }
     if (s.energy < 5) { $("lootLog").textContent = "Energi terlalu rendah. Kembali ke peta dan istirahat dulu."; return; }
-    pendingLoot = [];
     lootFuelGain = 0;
     $("btnTakeAll").disabled = true;
     $("lootGrid").innerHTML = "";
     setLootButtons(true);
+    setSearchingFx(true);
     $("timerWrap").classList.remove("hidden");
-    var remain = 15;
+    var remain = 6;
     $("timerNum").textContent = remain;
     $("timerFill").style.width = "100%";
-    $("lootLog").textContent = "Mencari… jangan berhenti sebelum timer habis.";
+    $("lootLog").innerHTML = 'Mencari barang<span class="loot-dots"><i>.</i><i>.</i><i>.</i></span> jangan berhenti sebelum timer habis.';
     lootTimer = setInterval(function () {
       remain -= 1;
       $("timerNum").textContent = Math.max(0, remain);
-      $("timerFill").style.width = Math.max(0, remain / 15 * 100) + "%";
+      $("timerFill").style.width = Math.max(0, remain / 6 * 100) + "%";
       if (remain <= 0) {
         clearInterval(lootTimer); lootTimer = null;
         finishLoot(action);
@@ -2546,6 +2601,7 @@
     if (!lootTimer) { return; }
     clearInterval(lootTimer); lootTimer = null;
     $("timerWrap").classList.add("hidden");
+    setSearchingFx(false);
     setLootButtons(false);
     $("lootLog").textContent = "Pencarian dibatalkan. Tidak ada barang, tidak ada biaya.";
   }
@@ -2553,6 +2609,7 @@
     var s = loadSave(); if (!s) { return; }
     var p = poiById(s.poi);
     $("timerWrap").classList.add("hidden");
+    setSearchingFx(false);
     setLootButtons(false);
     var radGain = 3;
     radGain += p.rad || 0;
@@ -2562,14 +2619,17 @@
     s.energy = clamp(s.energy - lootEnergyCost);
     s.radiation = clamp(s.radiation + radGain);
     if (s.radiation >= 50) { s.hp = clamp(s.hp - 5); }
-    pendingLoot = rollLoot(action);
+    var hasilLoot = rollLoot(action);
+    s.pendingLoot = hasilLoot;
+    s.pendingLootPoi = hasilLoot.length > 0 ? s.poi : null;
     if (lootFuelGain > 0) { s.fuel = Math.round((s.fuel + lootFuelGain) * 10) / 10; }
     var lootSnow = (typeof gainSnowballs === "function") ? gainSnowballs(s, 0.7, 1, 3) : 0;
     addMinutes(s, 15);
     gainXp(s, 10);
     saveGame(s);
-    renderLootGrid();
-    $("btnTakeAll").disabled = pendingLoot.length === 0;
+    renderLootGrid(hasilLoot);
+    $("btnTakeAll").disabled = hasilLoot.length === 0;
+    if (hasilLoot.length > 0) { $("btnSearch").disabled = true; }
     var msg = "Selesai mencari di " + p.name + ". Radiasi +" + radGain + ", energi -" + lootEnergyCost + "." + (isNight(s) ? " Malam: encounter lebih sering." : "");
     if (lootFuelGain > 0) { msg += " Bensin +" + lootFuelGain + " L."; }
     if (lootSnow > 0) { msg += " Bola Salju +" + lootSnow + " (Event Gacha)."; }
@@ -2581,7 +2641,8 @@
       setTimeout(function () { openCombat("loot"); }, 600);
     }
   }
-  function renderLootGrid() {
+  function renderLootGrid(list) {
+    var pendingLoot = list || [];
     var grid = $("lootGrid");
     grid.innerHTML = "";
     if (pendingLoot.length === 0) {
@@ -2598,20 +2659,29 @@
     }
   }
   function takeAll() {
-    var s = loadSave(); if (!s || pendingLoot.length === 0) { return; }
-    var tambahKg = pendingLoot.reduce(function (a, l) { return a + itemWeight(l.id) * l.qty; }, 0);
-    if (bagWeight(s) + tambahKg > bagCapacity(s)) {
-      $("lootLog").textContent = "Tas penuh: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg. Jual, simpan di Markas, atau pakai kendaraan berkapasitas besar dulu.";
+    /* Baca dari save (bukan variabel sesi): klik Ambil lagi setelah
+       sukses membaca pending kosong, jadi tidak bisa menggandakan. */
+    var s = loadSave(); if (!s || !s.pendingLoot || s.pendingLoot.length === 0) { return; }
+    if (!pendingLootHere(s)) {
+      $("lootLog").textContent = "Loot itu tersimpan di " + poiById(s.pendingLootPoi).name + ". Kembali ke sana untuk mengambilnya.";
       return;
     }
-    for (var i = 0; i < pendingLoot.length; i++) {
-      var id = pendingLoot[i].id;
-      if (!s.inventory[id]) { s.inventory[id] = 0; }
-      s.inventory[id] += pendingLoot[i].qty;
+    var list = s.pendingLoot;
+    var tambahKg = list.reduce(function (a, l) { return a + itemWeight(l.id) * l.qty; }, 0);
+    if (bagWeight(s) + tambahKg > bagCapacity(s)) {
+      $("lootLog").textContent = "Tas penuh: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg. Loot tersimpan di lokasi ini sampai diambil — kosongkan tas (jual, simpan di Markas, atau pakai kendaraan berkapasitas besar), lalu kembali dan tekan Ambil Semua.";
+      return;
     }
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i].id;
+      if (!s.inventory[id]) { s.inventory[id] = 0; }
+      s.inventory[id] += list[i].qty;
+    }
+    s.pendingLoot = [];
+    s.pendingLootPoi = null;
     saveGame(s);
-    pendingLoot = [];
     $("btnTakeAll").disabled = true;
+    $("btnSearch").disabled = false;
     $("lootGrid").innerHTML = '<div class="loot-cell empty">Semua barang masuk tas.</div>';
     $("lootLog").textContent = "Semua barang masuk tas. Buka Tas untuk memakai barang.";
     refreshHud();
@@ -3786,6 +3856,10 @@
   function openLootReturn() {
     var s = loadSave(); if (!s) { return; }
     $("loot").classList.remove("hidden");
+    if (pendingLootHere(s)) {
+      showPendingLoot(s);
+      $("lootLog").textContent = "Loot sebelumnya di lokasi ini belum diambil. Tekan Ambil Semua dulu sebelum mencari lagi. Berburu tetap boleh.";
+    }
     refreshHud();
   }
 
@@ -4618,6 +4692,7 @@
     $("btnOpenMall").addEventListener("click", function () { $("mallMsg").textContent = ""; $("mall").classList.remove("hidden"); renderMall(); });
     $("mallClose").addEventListener("click", function () { $("mall").classList.add("hidden"); });
     $("kerajinanClose").addEventListener("click", function () { $("kerajinan").classList.add("hidden"); });
+    if ($("btnProfBack")) { $("btnProfBack").addEventListener("click", function () { $("profile").classList.add("hidden"); openMap(); }); }
     $("btnCampBack").addEventListener("click", function () {
       $("camp").classList.add("hidden");
       openMap();

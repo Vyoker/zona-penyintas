@@ -72,7 +72,7 @@ button { font-family: inherit; cursor: pointer; }
 .bar div { height: 100%; background: var(--green); width: 100%; }
 .bar.big { height: 10px; }
 #barHunger div, #barThirst div, #barHunger2 div { background: var(--accent-orange); }
-#barEnergy div, #barEnergy2 div { background: var(--gold); }
+#barEnergy, #barEnergy2, #barEnergy3 { background: var(--gold); }
 .hud-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 11px; }
 .hud-right span { white-space: nowrap; }
 .hud-right button, #btnBagBack, #btnLootBack { font-size: 11px; font-weight: bold; padding: 5px 7px; background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
@@ -86,7 +86,7 @@ button { font-family: inherit; cursor: pointer; }
 #map { padding: 0; }
 .subhud { display: flex; align-items: center; gap: 12px; padding: 3px 8px; background: var(--bg-primary); border-bottom: 1px solid var(--border-color); flex-shrink: 0; font-size: 10px; color: var(--text-dim); }
 .subhud .stat { flex: 1; max-width: 240px; }
-#barRad div, #barRad2 div { background: var(--accent-red); }
+#barRad, #barRad2, #barRad3 { background: var(--accent-red); }
 .map-wrap { flex: 1; min-height: 0; position: relative; background: linear-gradient(160deg, #d8c9a3, #c4b28a 60%, #a8946b); overflow: hidden; }
 .map-wrap.globe { background: radial-gradient(ellipse at center, #5c4526 0%, #1c140b 100%); }
 .map-wrap.globe #globeCircle { display: block !important; }
@@ -1395,3 +1395,34 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .presence-marker.salju-aura .aura-particle{display:block;position:absolute;bottom:4px;width:3px;height:3px;border-radius:50%;background:#dff4ff;box-shadow:0 0 6px 2px rgba(127,212,255,.85);opacity:0;pointer-events:none;animation:radiasiParticle 3.2s ease-in-out infinite}
 .presence-marker.salju-aura .aura-particle.p1{left:30%}
 .presence-marker.salju-aura .aura-particle.p2{left:60%;animation-delay:1.05s}
+
+
+/* ===== v0.3.6 HUD seragam semua layar .hud (Profil/Loot/Tas/Markas)
+   samakan home + animasi mencari loot 6 detik ===== */
+.hud { min-height: 36px; padding: 5px 8px; gap: 6px; background: linear-gradient(180deg, #2c2718, #1e1b11); border-bottom: 1px solid #5c5138; }
+.hud-left { width: 96px; flex: 0 0 96px; min-width: 0; }
+.hud-left b { font-size: 12px; color: #e8c26a; font-family: "Oswald", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.hud-left span { font-size: 9px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+.hud-stats { gap: 6px; flex: 0 0 auto; }
+.hud .stat { flex: none; gap: 5px; padding: 4px 8px; background: url('../images/ui/btn-plate.webp') center/100% 100% no-repeat; }
+.hud .hud-icon { width: 15px; height: 15px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
+.hud .stat .bar { width: 64px; flex: none; height: 7px; border-radius: 4px; background: #0b0a06; border: none; overflow: hidden; min-width: 64px; }
+.hud .stat .bar div { height: 100%; border-radius: 4px; }
+.hud .stat-hp .bar div { background: linear-gradient(90deg, #a8e063, #5a9c2c); }
+.hud .stat-energy .bar div { background: linear-gradient(90deg, #f0cd7e, #c9962e); }
+.hud .stat-rad .bar div { background: linear-gradient(90deg, #e0654a, #b03a26); }
+.hud .stat b { width: 24px; text-align: right; font-size: 12px; font-weight: bold; font-family: "Courier New", monospace; color: #f2e6cd; }
+.hud-right { gap: 6px; margin-left: auto; }
+.hud-extra { font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+.hud-fuel { display: flex; align-items: center; gap: 5px; padding: 4px 8px; background: url('../images/ui/btn-plate.webp') center/100% 100% no-repeat; }
+.hud-fuel b { font-size: 12px; font-weight: bold; font-family: "Courier New", monospace; color: #f2e6cd; white-space: nowrap; }
+.hud-right button, #btnProfBack, #btnBagBack, #btnLootBack, #btnCampBack { width: 76px; height: 28px; padding: 0; font-size: 11px; color: #f2e6cd; background: url('../images/ui/btn-plate.webp') center/100% 100% no-repeat; border: none; border-image: none; flex-shrink: 0; }
+@media (max-width: 760px) { .hud-extra { display: none; } }
+/* Mencari barang: titik berdenyut + sapuan cahaya halus di panel loot */
+.loot-dots i { font-style: normal; animation: lootDotPulse 1.2s ease-in-out infinite; }
+.loot-dots i:nth-child(2) { animation-delay: 0.2s; }
+.loot-dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes lootDotPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+#loot .loot-left { position: relative; }
+#loot .loot-left.searching::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(105deg, transparent 35%, rgba(255, 230, 170, 0.14) 50%, transparent 65%); background-size: 220% 100%; animation: lootSweep 1.6s ease-in-out infinite; }
+@keyframes lootSweep { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
