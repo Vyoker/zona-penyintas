@@ -1435,23 +1435,24 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .kerajinan-stat{color:#e8c26a;font-size:11px}
 .btn-bongkar{opacity:.85}
 
-/* ===== v0.3.8 kartu Tas konsisten: zona isi tinggi tetap =====
+/* ===== v0.4.0 kartu Tas padat: total zona 101px muat baris 105px =====
    Patokan HUD 36px di atas dan paginasi 28px di bawah tidak
-   berubah; grid flex:1 baris 1fr 1fr, kartu penuh 5x2. */
+   berubah; grid flex:1 baris 1fr 1fr, kartu penuh 5x2.
+   Ikon dan stat bisa menyusut, baris tombol tidak pernah terpotong. */
 .bag-grid { flex: 1; grid-template-rows: 1fr 1fr; }
 .bag-page { height: 28px; flex: none; }
-.bag-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden; min-height: 0; height: 100%; padding: 4px; gap: 2px; box-sizing: border-box; }
-.bag-cell .bag-icon { width: 28px; height: 28px; object-fit: contain; flex: none; }
-.bag-cell .bag-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 20px; flex: none; overflow: hidden; text-overflow: ellipsis; font-size: 9px; line-height: 1.1; margin: 0; width: 100%; }
-.bag-cell .bag-rarity { height: 10px; flex: none; overflow: hidden; line-height: 1.2; }
-.bag-cell .bag-rarity .rar-label { font-size: 8px; line-height: 10px; }
-.bag-cell .bag-stat { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 22px; flex: none; overflow: hidden; text-overflow: ellipsis; font-size: 8.5px; line-height: 1.25; width: 100%; }
-.bag-cell .bag-meta { height: 16px; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+.bag-cell { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow: hidden; min-height: 0; height: 100%; padding: 3px; gap: 1px; box-sizing: border-box; }
+.bag-cell .bag-icon { width: 20px; height: 20px; object-fit: contain; flex: 0 1 auto; min-height: 0; }
+.bag-cell .bag-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 18px; flex: none; overflow: hidden; text-overflow: ellipsis; font-size: 9px; line-height: 1; margin: 0; width: 100%; }
+.bag-cell .bag-rarity { height: 9px; flex: none; overflow: hidden; line-height: 1; }
+.bag-cell .bag-rarity .rar-label { font-size: 8px; line-height: 9px; }
+.bag-cell .bag-stat { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; height: 11px; flex: 0 1 auto; min-height: 0; overflow: hidden; text-overflow: ellipsis; font-size: 8.5px; line-height: 1.25; width: 100%; }
+.bag-cell .bag-meta { height: 12px; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
 .bag-cell .bag-meta .bag-ammo { font-size: 8px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.bag-cell .bag-meta .slot-dur { font-size: 8px; line-height: 1.1; }
-.bag-cell .bag-meta .dur-bar { width: 88%; height: 4px; margin-top: 1px; flex: none; }
-.bag-cell .bag-actions { margin-top: auto; flex: none; width: 100%; height: 22px; display: flex; gap: 3px; align-items: stretch; }
-.bag-cell .bag-actions button { height: 22px; margin: 0; padding: 2px 4px; font-size: 8.5px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bag-cell .bag-meta .slot-dur { font-size: 7.5px; line-height: 1; }
+.bag-cell .bag-meta .dur-bar { width: 88%; height: 3px; margin-top: 0; flex: none; }
+.bag-cell .bag-actions { margin-top: auto; flex: none; width: 100%; height: 20px; display: flex; gap: 3px; align-items: stretch; }
+.bag-cell .bag-actions button { height: 20px; margin: 0; padding: 2px 4px; font-size: 8.5px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bag-cell .bag-actions .bag-btn-main { flex: 1 1 auto; min-width: 0; }
 .bag-cell .bag-actions .btn-bongkar, .bag-cell .bag-actions .btn-cadangan { flex: 0 1 auto; }
 .bag-cell .bag-actions .btn-cadangan.active { outline: 1px solid #e8c26a; }
