@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.2"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.3"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -254,6 +254,19 @@
     ammo_762: { name: "Amunisi 7,62mm", icon: "peluru_rakitan.webp", type: "material", effect: {}, desc: "Ammo 7.62mm rakitan untuk sniper. Satu kali racik menghasilkan 5 butir." },
     ammo_12gauge: { name: "Amunisi 12 Gauge", icon: "selongsong_rakitan.webp", type: "material", effect: {}, desc: "Ammo 12 gauge rakitan untuk shotgun. Satu kali racik menghasilkan 3 butir." },
     karhutla_fire_axe: { name: "Kapak Karhutla Api", icon: "karhutla_fire_axe.webp", type: "weapon", effect: {"damage": 50}, dur: 150, desc: "Kapak yang ditempa dari bara karhutla yang berhasil dipadamkan di Kalimantan. Hanya diberikan kepada yang menyelesaikan event karhutla sampai akhir, tidak dijual dan tidak bisa diracik." },
+    /* ===== Event Gacha Bola Salju (v0.3.3) ===== */
+    cokelat_darah_rusa: { name: "Cokelat Darah Rusa", icon: "cokelat_darah_rusa.webp", type: "consumable", effect: {"hunger": 15, "thirst": 20, "energy": 15}, desc: "Cokelat panas kental semerah darah rusa buruan, diseduh dengan kayu manis. Menghangatkan badan yang menggigil di malam Natal reruntuhan." },
+    roti_manusia_jahe: { name: "Roti Manusia Jahe", icon: "roti_manusia_jahe.webp", type: "consumable", effect: {"hunger": 30, "energy": 10}, desc: "Roti jahe berbentuk manusia dengan icing merah. Tersenyum sebelum dimakan, seolah tahu nasibnya." },
+    sup_perjamuan_terakhir: { name: "Sup Perjamuan Terakhir", icon: "sup_perjamuan_terakhir.webp", type: "consumable", effect: {"hunger": 55, "thirst": 10, "health": 15}, desc: "Semangkuk sup daging dan sayur perjamuan malam Natal. Cukup untuk perjamuan terakhir sebelum badai datang." },
+    pemburu_badai_salju: { name: "Pemburu Badai Salju", icon: "pemburu_badai_salju.webp", type: "weapon", effect: {"damage": 65}, dur: 120, desc: "Senapan angin berteropong yang diselimuti embun beku. Pelurunya meluncur senyap seperti salju pertama yang jatuh." },
+    busur_anak_panah_beku: { name: "Busur Anak Panah Beku", icon: "busur_anak_panah_beku.webp", type: "weapon", effect: {"damage": 45}, dur: 100, desc: "Busur kayu gelap berukir keping salju. Anak panahnya terasa sedingin es yang belum mencair sejak dunia runtuh." },
+    mantel_serigala_malam_natal: { name: "Mantel Serigala Malam Natal", icon: "mantel_serigala_malam_natal.webp", type: "armor", slot: "chest", effect: {"defense": 32}, dur: 105, desc: "Mantel bulu serigala bertrim merah lusuh. Dipakai berburu di malam Natal, hangatnya mengalahkan dingin dan cakaran." },
+    cakar_beruang_kutub: { name: "Cakar Beruang Kutub", icon: "cakar_beruang_kutub.webp", type: "armor", slot: "accessory", effect: {"defense": 16}, dur: 75, desc: "Sarung tangan bulu tebal bercakar tulang beruang. Cengkeramannya sekuat beruang yang mempertahankan anaknya." },
+    kapak_pemecah_danau_beku: { name: "Kapak Pemecah Danau Beku", icon: "kapak_pemecah_danau_beku.webp", type: "weapon", effect: {"damage": 68}, dur: 130, desc: "Kapak bermata es bening yang konon sanggup membelah danau beku sekali ayun. Dinginnya merambat sampai ke tulang musuh." },
+    pistol_lonceng_kematian: { name: "Pistol Lonceng Kematian", icon: "pistol_lonceng_kematian.webp", type: "weapon", effect: {"damage": 62}, dur: 120, desc: "Pistol berhias lonceng emas dan pita merah. Loncengnya berdenting sekali sebelum tembakan terakhir terdengar." },
+    senapan_kembang_api: { name: "Senapan Kembang Api Tahun Baru", icon: "senapan_kembang_api.webp", type: "weapon", effect: {"damage": 110}, dur: 150, desc: "Senapan bercat merah hijau emas sisa perayaan tahun baru. Setiap tembakannya meriah seperti kembang api, dan sama mematikannya." },
+    liontin_jantung_es: { name: "Liontin Jantung Es", icon: "liontin_jantung_es.webp", type: "armor", slot: "accessory", effect: {"defense": 18}, dur: 120, desc: "Liontin berbentuk jantung dari es yang tak pernah mencair. Berdenyut dingin di dada pemakainya." },
+    zirah_raja_badai_salju: { name: "Zirah Raja Badai Salju", icon: "zirah_raja_badai_salju.webp", type: "armor", slot: "chest", effect: {"defense": 85}, snowAura: true, dur: 175, desc: "Zirah baja gelap bermantel bulu dan kristal es milik Raja Badai Salju, hadiah utama Event Gacha Bola Salju. DEF 85 dan aura salju berdenyut mengelilingimu di peta selama terpasang." },
   };
   var LOOT_TABLES = {
     alun: [["canned_food_01", 20], ["water_bottle_01", 20], ["herbs", 25], ["wood_plank", 20], ["herbs", 15], ["stone", 15], ["ragged_hat", 8], ["torn_jacket", 6]],
@@ -411,7 +424,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [] };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0 };
   }
   function loadSave() {
     var s = null;
@@ -454,7 +467,7 @@
     ensureSkills(s);
     return s;
   }
-  function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+  function saveGame(s) { try { if (s && typeof sealEventSave === "function") { sealEventSave(s); } localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
   function fmtClock(s) {
     var h = s.hour < 10 ? "0" + s.hour : "" + s.hour;
     var m = s.minute < 10 ? "0" + s.minute : "" + s.minute;
@@ -602,7 +615,7 @@
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
      mockup-nya; kalau tidak ada, pakai karakter default (paperdoll). */
-  var AVATAR_ARMOR = ["torn_jacket","leather_vest","bluetiger_scale_armor","mojang_balance_robe","seafire_magma_armor","vikingbonex_steel_armor","whiteghost_sacred_robe","elite_armor","zirah_radiasi","bone_chestguard","wolf_fur_cloak","bear_fur_armor"];
+  var AVATAR_ARMOR = ["torn_jacket","leather_vest","bluetiger_scale_armor","mojang_balance_robe","seafire_magma_armor","vikingbonex_steel_armor","whiteghost_sacred_robe","elite_armor","zirah_radiasi","bone_chestguard","wolf_fur_cloak","bear_fur_armor","zirah_raja_badai_salju"];
   function avatarFor(chestId) {
     return "images/character/avatar-" + (AVATAR_ARMOR.indexOf(chestId) >= 0 ? chestId : "torn_jacket") + ".webp";
   }
@@ -619,6 +632,7 @@
     if (img) { img.src = playerMarkerImage(); }
     var chestIt = (s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
     $("playerMarker").classList.toggle("radiasi-aura", !!(chestIt && chestIt.counter));
+    $("playerMarker").classList.toggle("salju-aura", !!(chestIt && chestIt.snowAura));
     if (typeof presencePublish === "function") { presencePublish(); }
   }
   function renderPois() {
@@ -706,7 +720,7 @@
       var img = avatarFor(pl.chest);
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "presence-marker" + (chestIt && chestIt.counter ? " radiasi-aura" : "");
+      b.className = "presence-marker" + (chestIt && chestIt.counter ? " radiasi-aura" : "") + (chestIt && chestIt.snowAura ? " salju-aura" : "");
       b.style.left = (poi.x + off.dx) + "%";
       b.style.top = (poi.y + off.dy) + "%";
       b.innerHTML = '<span class="aura-particle p1"></span><span class="aura-particle p2"></span><img src="' + img + '" alt=""><span class="presence-label">' + escapeHtml(pl.name) + "<small>Lv " + (pl.level || 1) + "</small></span>";
@@ -736,6 +750,7 @@
   }
   function rarityColor(id) {
     if (id === "zirah_radiasi") { return "#86E34A"; }
+    if (id === "zirah_raja_badai_salju") { return "#7FD4FF"; }
     return WARNA_KELANGKAAN[rarityOf(id)];
   }
   function rarityLabel(id) {
@@ -743,7 +758,7 @@
     return nama || "Biasa";
   }
   function rarityClass(id) {
-    return "rar-" + rarityOf(id) + (id === "zirah_radiasi" ? " rar-zirah" : "");
+    return "rar-" + rarityOf(id) + (id === "zirah_radiasi" ? " rar-zirah" : "") + (id === "zirah_raja_badai_salju" ? " rar-salju" : "");
   }
   function rarityHtml(id) {
     return '<span class="rar-label" style="color:' + rarityColor(id) + '">' + rarityLabel(id) + "</span>";
@@ -1158,6 +1173,282 @@
     publishOverlayState();
     return "ok";
   };
+
+  /* ===== Event Gacha Bola Salju (v0.3.3) =====
+     Periode aktif sampai 5 Januari 2027 23.59 waktu perangkat.
+     Bola Salju (s.snowballs) dari loot Cari Barang, menang battle,
+     dan Hadiah Tontonan. AdMob native belum terpasang: tombol
+     Hadiah Tontonan sementara memberi 10 bola dengan jeda 3 jam
+     sampai AdMob dipasang. Panel Compose digambar Kotlin dari
+     state.event; aksi balik lewat window.__zpAction "event:*".
+     Peluang tampil di panel dihitung dari bobot yang sama dengan
+     kode undian, jadi persennya jujur. Pity: tier Langka (bobot
+     5-6%) dijamin tiap 20 bukaan, tier Epik (bobot 2-6%) tiap 50
+     bukaan; penghitung s.gachaPity tersimpan di save. */
+  var EVENT_END = Date.UTC(2027, 0, 5, 16, 59, 59); /* 5 Jan 2027 23.59 WIB */
+  var eventOpen = false, eventChest = "salju", eventMsg = "", eventResult = null;
+  var gachaBusy = false, gachaLastOpenElapsed = -100000, gachaTxCounter = 0;
+  /* --- Waktu server anti jam HP dimajukan ---
+     Patokan dari Firebase (.info/serverTimeOffset) lewat Kotlin:
+     serverMs + elapsedRealtime monoton. Jam dinding tidak dipakai
+     untuk jeda hadiah maupun akhir periode. */
+  var eventServerAnchor = null;
+  function elapsedNowMs() {
+    try { if (window.ZpNative && ZpNative.elapsedRealtime) { return Number(ZpNative.elapsedRealtime()); } } catch (e) {}
+    return (window.performance && performance.now) ? performance.now() : Date.now();
+  }
+  function serverNowMs() {
+    if (!eventServerAnchor) { return null; }
+    var el = elapsedNowMs();
+    if (el < eventServerAnchor.elapsed) { return null; } /* perangkat restart */
+    return eventServerAnchor.server + (el - eventServerAnchor.elapsed);
+  }
+  function requestServerTime() {
+    try { if (window.ZpNative && ZpNative.requestServerTime) { ZpNative.requestServerTime(); } } catch (e) {}
+  }
+  window.__zpServerTime = function (serverMs, elapsedMs) {
+    serverMs = Number(serverMs); elapsedMs = Number(elapsedMs);
+    if (!(serverMs > 0) || !(elapsedMs >= 0)) { return; }
+    eventServerAnchor = { server: serverMs, elapsed: elapsedMs };
+    var s = loadSave(); if (!s) { publishOverlayState(); return; }
+    ensureEventSave(s);
+    s.eventTimeAnchor = { server: serverMs, elapsed: elapsedMs };
+    if (serverMs > (s.eventLastServer || 0)) { s.eventLastServer = serverMs; }
+    /* Migrasi jeda lama berbasis jam dinding: sisa dihitung sekali,
+       dibatasi 0..3 jam, lalu disimpan dalam waktu server. */
+    if (!s.eventWatchAtServer && s.eventWatchAt > Date.now()) {
+      var sisa = Math.min(3 * 3600 * 1000, s.eventWatchAt - Date.now());
+      s.eventWatchAtServer = serverMs + sisa;
+    }
+    saveGame(s);
+    publishOverlayState();
+  };
+  function eventAktif() {
+    var sn = serverNowMs();
+    if (sn !== null) { return sn <= EVENT_END; }
+    /* Offline/belum sinkron: bola yang sudah dimiliki tetap bisa
+       dipakai, kecuali server terakhir sudah melewati akhir event. */
+    var s = loadSave();
+    return !(s && s.eventLastServer > EVENT_END);
+  }
+  /* --- Integritas save event (checksum) ---
+     Bukan anti-cheat mutlak (save lokal), tapi edit manual saldo/
+     pity/timer terdeteksi dan dikembalikan ke nilai valid terakhir. */
+  function eventChecksum(s) {
+    var str = "ZP-EVENT-v1|" + s.snowballs + "|" + s.gachaPity.rare + "|" + s.gachaPity.epic +
+      "|" + (s.eventWatchAtServer || 0) + "|" + (s.gachaHistory ? s.gachaHistory.length : 0) +
+      "|" + (s.gachaHistory && s.gachaHistory.length ? s.gachaHistory[s.gachaHistory.length - 1].tx : "");
+    var h1 = 0x811c9dc5, h2 = 5381;
+    for (var i = 0; i < str.length; i++) {
+      h1 = Math.imul(h1 ^ str.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = (Math.imul(h2, 33) ^ str.charCodeAt(i)) >>> 0;
+    }
+    return h1.toString(36) + "." + h2.toString(36);
+  }
+  function sealEventSave(s) {
+    if (!s || typeof s.snowballs !== "number" || !s.gachaPity) { return; }
+    s.eventSig = eventChecksum(s);
+    s.eventValid = { snowballs: s.snowballs, rare: s.gachaPity.rare, epic: s.gachaPity.epic,
+      watchAtServer: s.eventWatchAtServer || 0, sig: s.eventSig };
+  }
+  function ensureEventSave(s) {
+    if (typeof s.snowballs !== "number" || !(s.snowballs >= 0)) { s.snowballs = 0; }
+    s.snowballs = Math.min(999999, Math.floor(s.snowballs));
+    if (!s.gachaPity || typeof s.gachaPity !== "object") { s.gachaPity = { rare: 0, epic: 0 }; }
+    s.gachaPity.rare = Math.max(0, Math.min(19, Math.floor(s.gachaPity.rare) || 0));
+    s.gachaPity.epic = Math.max(0, Math.min(49, Math.floor(s.gachaPity.epic) || 0));
+    if (typeof s.eventWatchAt !== "number") { s.eventWatchAt = 0; }
+    if (typeof s.eventWatchAtServer !== "number") { s.eventWatchAtServer = 0; }
+    if (!Array.isArray(s.gachaHistory)) { s.gachaHistory = []; }
+    if (s.gachaHistory.length > 50) { s.gachaHistory = s.gachaHistory.slice(-50); }
+    if (!eventServerAnchor && s.eventTimeAnchor && s.eventTimeAnchor.server > 0 &&
+        elapsedNowMs() >= s.eventTimeAnchor.elapsed) {
+      eventServerAnchor = { server: s.eventTimeAnchor.server, elapsed: s.eventTimeAnchor.elapsed };
+    }
+    if (s.eventSig && s.eventSig !== eventChecksum(s)) {
+      var v = s.eventValid;
+      if (v && typeof v.snowballs === "number") {
+        s.snowballs = Math.max(0, Math.min(999999, Math.floor(v.snowballs)));
+        s.gachaPity = { rare: Math.max(0, Math.min(19, v.rare | 0)), epic: Math.max(0, Math.min(49, v.epic | 0)) };
+        s.eventWatchAtServer = v.watchAtServer || 0;
+      } else {
+        s.snowballs = 0; s.gachaPity = { rare: 0, epic: 0 };
+      }
+      eventMsg = "Data event tidak valid dan dikembalikan ke nilai terakhir yang sah.";
+      sealEventSave(s);
+    } else if (!s.eventSig) {
+      sealEventSave(s); /* migrasi save lama, pemain jujur tidak dihukum */
+    }
+    return s;
+  }
+  /* tier: common | rare | epic | mythic (kelompok pity/peluang) */
+  var GACHA_POOL = [
+    { id: "cokelat_darah_rusa", qty: 1, tier: "common", salju: 9, beku: 4 },
+    { id: "roti_manusia_jahe", qty: 1, tier: "common", salju: 9, beku: 4 },
+    { id: "sup_perjamuan_terakhir", qty: 1, tier: "common", salju: 8, beku: 3 },
+    { id: "bandage_01", qty: 1, tier: "common", salju: 9, beku: 4 },
+    { id: "wood_plank", qty: 10, tier: "common", salju: 9, beku: 4 },
+    { id: "scrap_metal", qty: 10, tier: "common", salju: 8, beku: 3 },
+    { id: "pemburu_badai_salju", qty: 1, tier: "rare", salju: 5, beku: 6 },
+    { id: "busur_anak_panah_beku", qty: 1, tier: "rare", salju: 5, beku: 6 },
+    { id: "mantel_serigala_malam_natal", qty: 1, tier: "rare", salju: 5, beku: 6 },
+    { id: "cakar_beruang_kutub", qty: 1, tier: "rare", salju: 5, beku: 6 },
+    { id: "first_aid_kit_01", qty: 1, tier: "rare", salju: 5, beku: 6 },
+    { id: "bensin", qty: 5, tier: "rare", salju: 5, beku: 6 },
+    { id: "kapak_pemecah_danau_beku", qty: 1, tier: "epic", salju: 2, beku: 6 },
+    { id: "pistol_lonceng_kematian", qty: 1, tier: "epic", salju: 2, beku: 6 },
+    { id: "senapan_kembang_api", qty: 1, tier: "epic", salju: 2, beku: 6 },
+    { id: "liontin_jantung_es", qty: 1, tier: "epic", salju: 2, beku: 6 },
+    { id: "bear_fur_armor", qty: 1, tier: "epic", salju: 2, beku: 6 },
+    { id: "zirah_raja_badai_salju", qty: 1, tier: "mythic", salju: 0.5, beku: 2 }
+  ];
+  var GACHA_CHESTS = {
+    salju: { name: "Peti Salju", cost: 30, icon: "images/items/peti_salju.webp" },
+    beku: { name: "Peti Beku", cost: 60, icon: "images/items/peti_beku.webp" }
+  };
+  function gachaTotal(chestId) {
+    return GACHA_POOL.reduce(function (a, e) { return a + e[chestId]; }, 0);
+  }
+  function gachaPick(chestId, tiers) {
+    var pool = GACHA_POOL.filter(function (e) { return !tiers || tiers.indexOf(e.tier) >= 0; });
+    var total = pool.reduce(function (a, e) { return a + e[chestId]; }, 0);
+    var r = Math.random() * total;
+    for (var i = 0; i < pool.length; i++) {
+      r -= pool[i][chestId];
+      if (r < 0) { return pool[i]; }
+    }
+    return pool[pool.length - 1];
+  }
+  /* Undian satu bukaan dengan pity. Mengubah s.gachaPity. */
+  function gachaRoll(s, chestId) {
+    ensureEventSave(s);
+    var entry;
+    if (s.gachaPity.epic >= 49) { entry = gachaPick(chestId, ["epic", "mythic"]); }
+    else if (s.gachaPity.rare >= 19) { entry = gachaPick(chestId, ["rare", "epic", "mythic"]); }
+    else { entry = gachaPick(chestId, null); }
+    if (entry.tier === "epic" || entry.tier === "mythic") {
+      s.gachaPity.epic = 0; s.gachaPity.rare = 0;
+    } else if (entry.tier === "rare") {
+      s.gachaPity.rare = 0; s.gachaPity.epic += 1;
+    } else {
+      s.gachaPity.rare += 1; s.gachaPity.epic += 1;
+    }
+    return entry;
+  }
+  function gachaEntryName(entry) {
+    return entry.id === "bensin" ? "Bensin" : ITEMS[entry.id].name;
+  }
+  function gachaEntryIcon(entry) {
+    return entry.id === "bensin" ? "images/icons/bensin.webp" : "images/items/" + ITEMS[entry.id].icon;
+  }
+  function bukaPetiEvent(chestId) {
+    /* Transaksi atomik: validasi -> undian -> cek Tas -> potong bola
+       -> item masuk Tas -> catat riwayat -> simpan -> baru animasi.
+       Klik dobel ditahan gachaBusy + cooldown monoton. */
+    if (gachaBusy) { return; }
+    var el = elapsedNowMs();
+    if (el - gachaLastOpenElapsed < 1200) { return; }
+    var s = loadSave(); if (!s) { return; }
+    ensureEventSave(s);
+    var chest = GACHA_CHESTS[chestId];
+    if (!chest) { eventMsg = "Peti tidak valid."; publishOverlayState(); return; }
+    eventChest = chestId;
+    if (!eventAktif()) { eventMsg = "Event Gacha Bola Salju sudah selesai. Bola Saljumu tetap tersimpan."; publishOverlayState(); return; }
+    if (s.snowballs < chest.cost) {
+      eventMsg = "Bola Salju tidak cukup: punya " + s.snowballs + ", butuh " + chest.cost + ". Cari Barang, berburu, atau ambil Hadiah Tontonan.";
+      publishOverlayState(); return;
+    }
+    var pityBefore = { rare: s.gachaPity.rare, epic: s.gachaPity.epic };
+    var entry = gachaRoll(s, chestId);
+    if (!entry || (entry.id !== "bensin" && !ITEMS[entry.id])) {
+      s.gachaPity = pityBefore; eventMsg = "Undian tidak valid, Bola Salju tidak dipotong."; publishOverlayState(); return;
+    }
+    if (entry.id !== "bensin" && bagWeight(s) + itemWeight(entry.id) * entry.qty > bagCapacity(s)) {
+      s.gachaPity = pityBefore;
+      eventMsg = "Tas penuh: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg. Kosongkan Tas dulu, Bola Salju tidak dipotong.";
+      publishOverlayState(); return;
+    }
+    gachaBusy = true; gachaLastOpenElapsed = el;
+    var tx = "g" + (++gachaTxCounter) + "-" + Math.floor(el) + "-" + Math.floor(Math.random() * 1e9).toString(36);
+    if (s.gachaHistory.some(function (h) { return h.tx === tx; })) { gachaBusy = false; return; }
+    s.snowballs -= chest.cost;
+    if (entry.id === "bensin") {
+      s.fuel = Math.round((s.fuel + entry.qty) * 10) / 10;
+    } else {
+      s.inventory[entry.id] = (s.inventory[entry.id] || 0) + entry.qty;
+    }
+    s.gachaHistory.push({ tx: tx, chest: chestId, item: entry.id, qty: entry.qty, cost: chest.cost, at: serverNowMs() || 0 });
+    if (s.gachaHistory.length > 50) { s.gachaHistory = s.gachaHistory.slice(-50); }
+    saveGame(s); /* item sudah aman di Tas sebelum animasi jalan */
+    eventResult = {
+      tx: tx, tier: entry.tier, chestIcon: chest.icon,
+      name: gachaEntryName(entry), icon: gachaEntryIcon(entry), qty: entry.qty,
+      rarityLabel: entry.id === "bensin" ? "Langka" : rarityLabel(entry.id),
+      rarityColor: entry.id === "bensin" ? "#42A5F5" : rarityColor(entry.id),
+      chest: chest.name
+    };
+    eventMsg = chest.name + " terbuka: dapat " + eventResult.name + " x" + entry.qty + ". Sudah masuk Tas.";
+    log(eventMsg);
+    AudioMan.sfx("coin");
+    refreshHud();
+    publishOverlayState();
+    setTimeout(function () { gachaBusy = false; }, 2600);
+  }
+  function klaimHadiahTontonan() {
+    var s = loadSave(); if (!s) { return; }
+    ensureEventSave(s);
+    if (!eventAktif()) { eventMsg = "Event sudah selesai, Hadiah Tontonan tidak tersedia lagi."; publishOverlayState(); return; }
+    var sn = serverNowMs();
+    if (sn === null) {
+      requestServerTime();
+      eventMsg = "Menunggu koneksi untuk waktu server. Hadiah Tontonan tidak bisa diambil offline.";
+      publishOverlayState(); return;
+    }
+    if (sn < s.eventWatchAtServer) { publishOverlayState(); return; }
+    s.snowballs += 10;
+    s.eventWatchAtServer = sn + 3 * 3600 * 1000;
+    s.eventLastServer = Math.max(s.eventLastServer || 0, sn);
+    saveGame(s);
+    eventMsg = "Hadiah Tontonan diterima: +10 Bola Salju. Berikutnya tersedia dalam 3 jam.";
+    log(eventMsg);
+    AudioMan.sfx("coin");
+    refreshHud();
+    publishOverlayState();
+  }
+  /* Bola dari aktivitas selama periode; peluang 0..1. */
+  function gainSnowballs(s, chance, min, max) {
+    if (!eventAktif() || Math.random() >= chance) { return 0; }
+    ensureEventSave(s);
+    var n = min + Math.floor(Math.random() * (max - min + 1));
+    s.snowballs += n;
+    return n;
+  }
+  function eventState(s) {
+    if (s) { ensureEventSave(s); }
+    var total = gachaTotal(eventChest);
+    return {
+      active: eventAktif(),
+      open: eventOpen,
+      snowballs: s ? s.snowballs : 0,
+      chest: eventChest,
+      msg: eventMsg,
+      watchLeft: (function () { var sn = serverNowMs(); if (sn === null || !s) { return -1; } return Math.max(0, Math.ceil((s.eventWatchAtServer - sn) / 1000)); })(),
+      pityRare: s ? s.gachaPity.rare : 0,
+      pityEpic: s ? s.gachaPity.epic : 0,
+      chests: Object.keys(GACHA_CHESTS).map(function (id) {
+        return { id: id, name: GACHA_CHESTS[id].name, cost: GACHA_CHESTS[id].cost,
+          icon: GACHA_CHESTS[id].icon, sel: eventChest === id,
+          canAfford: !!(s && s.snowballs >= GACHA_CHESTS[id].cost) };
+      }),
+      pool: GACHA_POOL.map(function (e) {
+        return { id: e.id, name: gachaEntryName(e), icon: gachaEntryIcon(e), qty: e.qty,
+          pct: Math.round(e[eventChest] / total * 1000) / 10,
+          rarityLabel: e.id === "bensin" ? "Langka" : rarityLabel(e.id),
+          rarityColor: e.id === "bensin" ? "#42A5F5" : rarityColor(e.id) };
+      }),
+      result: eventResult || { tx: "", tier: "", chestIcon: "", name: "", icon: "", qty: 0, rarityLabel: "", rarityColor: "", chest: "" }
+    };
+  }
 
   /* Chat global native: pesan lewat PresenceBridge Kotlin (ZpNative.sendChat),
      50 pesan terakhir diterima lewat window.__zpChat. */
@@ -2271,6 +2562,7 @@
     if (s.radiation >= 50) { s.hp = clamp(s.hp - 5); }
     pendingLoot = rollLoot(action);
     if (lootFuelGain > 0) { s.fuel = Math.round((s.fuel + lootFuelGain) * 10) / 10; }
+    var lootSnow = (typeof gainSnowballs === "function") ? gainSnowballs(s, 0.7, 1, 3) : 0;
     addMinutes(s, 15);
     gainXp(s, 10);
     saveGame(s);
@@ -2278,6 +2570,7 @@
     $("btnTakeAll").disabled = pendingLoot.length === 0;
     var msg = "Selesai mencari di " + p.name + ". Radiasi +" + radGain + ", energi -" + lootEnergyCost + "." + (isNight(s) ? " Malam: encounter lebih sering." : "");
     if (lootFuelGain > 0) { msg += " Bensin +" + lootFuelGain + " L."; }
+    if (lootSnow > 0) { msg += " Bola Salju +" + lootSnow + " (Event Gacha)."; }
     if (s.radiation >= 50) { msg += " Radiasi tinggi, HP -5."; }
     $("lootLog").textContent = msg;
     AudioMan.sfx("coin");
@@ -2483,7 +2776,7 @@
     { id: "first_aid_kit_01", harga: 500 },
     { id: "energy_drink_01", harga: 500 }
   ];
-  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", zirah_radiasi: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common" };
+  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", zirah_radiasi: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common", cokelat_darah_rusa: "common", roti_manusia_jahe: "common", sup_perjamuan_terakhir: "common", pemburu_badai_salju: "rare", busur_anak_panah_beku: "rare", mantel_serigala_malam_natal: "rare", cakar_beruang_kutub: "rare", kapak_pemecah_danau_beku: "epic", pistol_lonceng_kematian: "epic", senapan_kembang_api: "epic", liontin_jantung_es: "epic", zirah_raja_badai_salju: "mythic" };
   var HARGA_JUAL_KELANGKAAN = { common: 50, uncommon: 150, rare: 400, epic: 1000, legendary: 2500, mythic: 6000 };
   var NAMA_KELANGKAAN = { common: "Biasa", uncommon: "Tidak Biasa", rare: "Langka", epic: "Epik", legendary: "Legendaris", mythic: "Mitos" };
   function hargaJual(id) {
@@ -3434,6 +3727,8 @@
         dropTxt += ", dapat " + ITEMS[d[0]].name + " x" + d[1];
       });
       factionHuntProgress(s, combat.enemy.name);
+      var battleSnow = (typeof gainSnowballs === "function") ? gainSnowballs(s, 0.8, 2, 5) : 0;
+      if (battleSnow > 0) { dropTxt += ", Bola Salju +" + battleSnow + " (Event Gacha)"; }
       saveGame(s);
       AudioMan.sfx("victory");
       AudioMan.playBgm("main");
@@ -3552,6 +3847,7 @@
       })(),
       player: playerUi ? { open: true, name: playerUi.name, level: playerUi.level, faction: playerUi.faction, color: playerUi.color, poi: playerUi.poi, armor: playerUi.armor, canTrade: playerUi.canTrade, canAddFriend: !!playerUi.canAddFriend, isFriend: !!playerUi.isFriend } : { open: false, name: "", level: 1, faction: "", color: "#d8b96a", poi: "", armor: "", canTrade: false, canAddFriend: false, isFriend: false },
       sosial: sosialState(s),
+      event: eventState(s),
       trade: tradeUi ? { open: true, title: tradeUi.title, body: tradeUi.body, timer: tradeExpires > Date.now() ? Math.ceil((tradeExpires - Date.now()) / 1000) : 0, qty: tradeQty, showQty: tradeUi.showQty, items: tradeUi.items, actions: tradeUi.actions } : { open: false, title: "", body: "", timer: 0, qty: 1, showQty: false, items: [], actions: [] },
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
@@ -3621,6 +3917,12 @@
       publishOverlayState(); return;
     }
     if (name === "sosial:compose:cancel") { mailCompose = null; publishOverlayState(); return; }
+    if (name === "event:open") { eventOpen = true; eventMsg = ""; requestServerTime(); publishOverlayState(); return; }
+    if (name === "event:close") { eventOpen = false; publishOverlayState(); return; }
+    if (name.indexOf("event:chest:") === 0) { var cid = name.slice(12); if (GACHA_CHESTS[cid]) { eventChest = cid; eventResult = null; eventMsg = ""; } publishOverlayState(); return; }
+    if (name.indexOf("event:open:") === 0) { bukaPetiEvent(name.slice(11)); return; }
+    if (name === "event:watch") { klaimHadiahTontonan(); return; }
+    if (name === "event:claim") { eventResult = null; gachaBusy = false; publishOverlayState(); return; }
     if (name === "trade:close") { tutupPanelBarter(); return; }
     if (name.indexOf("trade:item:") === 0) { tradePilih = name.slice(11); tradeQty = 1; if (tradeRenderUlang) { tradeRenderUlang(); } return; }
     if (name === "trade:minus") { tradeQty = Math.max(1, tradeQty - 1); if (tradeRenderUlang) { tradeRenderUlang(); } return; }

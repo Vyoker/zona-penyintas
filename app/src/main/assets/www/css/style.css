@@ -1380,3 +1380,18 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 #presenceLayer { z-index: 20; }
 .presence-marker { z-index: 20; }
 #playerMarker { z-index: 30; }
+
+/* ===== v0.3.3 Event Gacha Bola Salju =====
+   Bingkai Mitos khusus Zirah Raja Badai Salju biru es; aura salju
+   berdenyut di marker MC + pemain lain, pola aura radiasi. */
+.bag-cell.rar-salju, .loot-cell.rar-salju, .equip-slot.rar-salju { border-color: #7FD4FF; box-shadow: inset 0 0 0 1px #7FD4FF66; }
+#playerMarker.salju-aura::before{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(140,220,255,.45) 0%,rgba(90,180,240,.22) 45%,rgba(60,140,220,0) 72%);animation:radiasiAuraPulse 2.6s ease-in-out infinite;pointer-events:none;z-index:-1}
+#playerMarker.salju-aura img{filter:drop-shadow(0 0 7px rgba(127,212,255,.8)) drop-shadow(0 6px 5px rgba(0,0,0,.65))}
+#playerMarker.salju-aura .aura-particle{display:block;position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:#dff4ff;box-shadow:0 0 7px 2px rgba(127,212,255,.85);opacity:0;pointer-events:none;animation:radiasiParticle 3.2s ease-in-out infinite}
+#playerMarker.salju-aura .aura-particle.p1{left:26%}
+#playerMarker.salju-aura .aura-particle.p2{left:52%;animation-delay:1.05s}
+#playerMarker.salju-aura .aura-particle.p3{left:74%;animation-delay:2.1s}
+.presence-marker.salju-aura::before{content:"";position:absolute;left:50%;top:52%;width:50px;height:60px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(140,220,255,.45) 0%,rgba(90,180,240,.22) 45%,rgba(60,140,220,0) 72%);animation:radiasiAuraPulse 2.6s ease-in-out infinite;pointer-events:none;z-index:-1}
+.presence-marker.salju-aura .aura-particle{display:block;position:absolute;bottom:4px;width:3px;height:3px;border-radius:50%;background:#dff4ff;box-shadow:0 0 6px 2px rgba(127,212,255,.85);opacity:0;pointer-events:none;animation:radiasiParticle 3.2s ease-in-out infinite}
+.presence-marker.salju-aura .aura-particle.p1{left:30%}
+.presence-marker.salju-aura .aura-particle.p2{left:60%;animation-delay:1.05s}

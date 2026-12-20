@@ -2,6 +2,9 @@ package com.zonapenyintas
 
 import android.graphics.BitmapFactory
 import android.webkit.JavascriptInterface
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** State overlay peta yang dikirim JavaScript (publishOverlayState). */
 data class OverlayState(
@@ -76,7 +83,8 @@ data class OverlayState(
     val radiasi: RadiasiPopup = RadiasiPopup(),
     val player: PlayerCard = PlayerCard(),
     val trade: TradePanel = TradePanel(),
-    val sosial: SosialState = SosialState()
+    val sosial: SosialState = SosialState(),
+    val event: EventState = EventState()
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -222,6 +230,56 @@ data class OverlayState(
                         )
                     )
                 },
+                event = run {
+                    val ev = o.optJSONObject("event") ?: JSONObject()
+                    val chestArr = ev.optJSONArray("chests")
+                    val poolArr = ev.optJSONArray("pool")
+                    val res = ev.optJSONObject("result") ?: JSONObject()
+                    EventState(
+                        active = ev.optBoolean("active"),
+                        open = ev.optBoolean("open"),
+                        snowballs = ev.optInt("snowballs"),
+                        chest = ev.optString("chest", "salju"),
+                        msg = ev.optString("msg"),
+                        watchLeft = ev.optInt("watchLeft"),
+                        pityRare = ev.optInt("pityRare"),
+                        pityEpic = ev.optInt("pityEpic"),
+                        chests = if (chestArr == null) emptyList() else List(chestArr.length()) { i ->
+                            val c = chestArr.optJSONObject(i) ?: JSONObject()
+                            EventChest(
+                                id = c.optString("id"),
+                                name = c.optString("name"),
+                                cost = c.optInt("cost"),
+                                icon = c.optString("icon"),
+                                sel = c.optBoolean("sel"),
+                                canAfford = c.optBoolean("canAfford")
+                            )
+                        },
+                        pool = if (poolArr == null) emptyList() else List(poolArr.length()) { i ->
+                            val it = poolArr.optJSONObject(i) ?: JSONObject()
+                            EventPoolItem(
+                                id = it.optString("id"),
+                                name = it.optString("name"),
+                                icon = it.optString("icon"),
+                                qty = it.optInt("qty", 1),
+                                pct = it.optDouble("pct"),
+                                rarityLabel = it.optString("rarityLabel"),
+                                rarityColor = it.optString("rarityColor")
+                            )
+                        },
+                        result = EventResult(
+                            tx = res.optString("tx"),
+                            tier = res.optString("tier"),
+                            chestIcon = res.optString("chestIcon"),
+                            name = res.optString("name"),
+                            icon = res.optString("icon"),
+                            qty = res.optInt("qty"),
+                            rarityLabel = res.optString("rarityLabel"),
+                            rarityColor = res.optString("rarityColor"),
+                            chest = res.optString("chest")
+                        )
+                    )
+                },
                 chat = run {
                     val arr = o.optJSONArray("chat")
                     if (arr == null) emptyList() else List(arr.length()) { i ->
@@ -355,6 +413,51 @@ data class SosialState(
     val friends: List<SosialFriend> = emptyList(),
     val mails: List<SosialMail> = emptyList(),
     val compose: SosialCompose = SosialCompose()
+)
+
+data class EventChest(
+    val id: String = "",
+    val name: String = "",
+    val cost: Int = 0,
+    val icon: String = "",
+    val sel: Boolean = false,
+    val canAfford: Boolean = false
+)
+
+data class EventPoolItem(
+    val id: String = "",
+    val name: String = "",
+    val icon: String = "",
+    val qty: Int = 1,
+    val pct: Double = 0.0,
+    val rarityLabel: String = "",
+    val rarityColor: String = ""
+)
+
+data class EventResult(
+    val tx: String = "",
+    val tier: String = "",
+    val chestIcon: String = "",
+    val name: String = "",
+    val icon: String = "",
+    val qty: Int = 0,
+    val rarityLabel: String = "",
+    val rarityColor: String = "",
+    val chest: String = ""
+)
+
+data class EventState(
+    val active: Boolean = false,
+    val open: Boolean = false,
+    val snowballs: Int = 0,
+    val chest: String = "salju",
+    val msg: String = "",
+    val watchLeft: Int = 0,
+    val pityRare: Int = 0,
+    val pityEpic: Int = 0,
+    val chests: List<EventChest> = emptyList(),
+    val pool: List<EventPoolItem> = emptyList(),
+    val result: EventResult = EventResult()
 )
 
 /** Jembatan JS -> Kotlin untuk state overlay. */
@@ -652,6 +755,14 @@ fun MapOverlay(
                 if (state.sosial.unread > 0) "${state.sosial.unread}" else "",
                 Modifier.height(38.dp)
             ) { onAction("sosial:open") }
+            if (state.event.active) {
+                FloatButton(
+                    "event",
+                    "Event",
+                    if (state.event.snowballs > 0) "${state.event.snowballs}" else "",
+                    Modifier.height(38.dp)
+                ) { onAction("event:open") }
+            }
         }
         // Navigasi bawah + radiasi tengah
         Row(
@@ -1123,6 +1234,11 @@ fun MapOverlay(
                 onAction = onAction,
                 onMailSend = onMailSend
             )
+        }
+
+        // Panel Event Gacha Bola Salju native (v0.3.3)
+        if (state.event.open) {
+            EventPanel(state = state, onAction = onAction)
         }
     }
 }
@@ -1833,6 +1949,342 @@ private fun PopupButton(
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
             )
+        }
+    }
+}
+
+/** Panel Event Gacha Bola Salju native (v0.3.3): saldo bola, daftar
+ *  peti kiri, grid isi peti + persen peluang, Hadiah Tontonan dengan
+ *  hitung mundur, hasil bukaan. Logika undian/pity di JS. */
+@Composable
+private fun EventPanel(
+    state: OverlayState,
+    onAction: (String) -> Unit
+) {
+    val event = state.event
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.94f)
+                .widthIn(max = 640.dp)
+                .heightIn(max = maxHeight * 0.88f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xE6181108))
+                .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
+                .padding(10.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Event Gacha Bola Salju",
+                    color = Gold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f)
+                )
+                val bola = rememberAssetBitmap("www/images/items/bola_salju.webp")
+                if (bola != null) {
+                    Image(bitmap = bola, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text = "${event.snowballs}",
+                    color = Color(0xFFBFE6FF),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                PopupButton("Tutup", event.result.tx.isEmpty(), Modifier.width(64.dp)) { onAction("event:close") }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            if (!event.active) {
+                Text(
+                    text = "Event Gacha Bola Salju sudah selesai. Bola Saljumu tetap tersimpan, terima kasih sudah ikut merayakan.",
+                    color = Cream,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            } else {
+                Text(
+                    text = "Kumpulkan Bola Salju dari Cari Barang dan berburu, lalu tukar dengan peti gacha. Event berakhir 5 Januari 2027.",
+                    color = Color(0xFFC9B183),
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                // Hadiah Tontonan + hitung mundur
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Hadiah Tontonan",
+                            color = Cream,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = if (event.watchLeft < 0) {
+                                "Menunggu koneksi waktu server..."
+                            } else if (event.watchLeft > 0) {
+                                val j = event.watchLeft / 3600
+                                val m = (event.watchLeft % 3600) / 60
+                                val d = event.watchLeft % 60
+                                "Berikutnya dalam %02d:%02d:%02d".format(j, m, d)
+                            } else {
+                                "Siap diambil: +10 Bola Salju"
+                            },
+                            color = Color(0xFFBFE6FF),
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    PopupButton(
+                        if (event.watchLeft != 0) "Menunggu" else "Ambil +10",
+                        event.watchLeft == 0 && event.result.tx.isEmpty(),
+                        Modifier.width(96.dp)
+                    ) { onAction("event:watch") }
+                }
+                if (event.msg.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = event.msg,
+                        color = Color(0xFFB7E28A),
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Daftar peti kiri
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.width(150.dp)
+                    ) {
+                        event.chests.forEach { peti ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xCC241A10))
+                                    .border(
+                                        if (peti.sel) 2.dp else 1.dp,
+                                        if (peti.sel) Gold else PlateBorder,
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onAction("event:chest:" + peti.id) }
+                                    .padding(8.dp)
+                            ) {
+                                val ikonPeti = rememberAssetBitmap("www/" + peti.icon)
+                                if (ikonPeti != null) {
+                                    Image(
+                                        bitmap = ikonPeti,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(64.dp)
+                                    )
+                                }
+                                Text(
+                                    text = peti.name,
+                                    color = Cream,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = "${peti.cost} Bola Salju",
+                                    color = Color(0xFFBFE6FF),
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                PopupButton("Buka", peti.canAfford && event.result.tx.isEmpty(), Modifier.fillMaxWidth()) {
+                                    onAction("event:open:" + peti.id)
+                                }
+                            }
+                        }
+                        Text(
+                            text = "Jaminan: item Langka tiap 20 bukaan (${event.pityRare}/20), item Epik tiap 50 bukaan (${event.pityEpic}/50).",
+                            color = Color(0xFFC9B183),
+                            fontSize = 9.sp,
+                            lineHeight = 12.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    // Grid isi peti terpilih + persen peluang
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        event.pool.chunked(4).forEach { baris ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                baris.forEach { item ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xCC241A10))
+                                            .border(
+                                                1.dp,
+                                                parseHexColor(item.rarityColor, PlateBorder),
+                                                RoundedCornerShape(8.dp)
+                                            )
+                                            .padding(horizontal = 3.dp, vertical = 5.dp)
+                                    ) {
+                                        val ikonItem = rememberAssetBitmap("www/" + item.icon)
+                                        if (ikonItem != null) {
+                                            Image(
+                                                bitmap = ikonItem,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(38.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = if (item.qty > 1) "${item.name} x${item.qty}" else item.name,
+                                            color = Cream,
+                                            fontSize = 8.sp,
+                                            lineHeight = 10.sp,
+                                            maxLines = 2,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                        Text(
+                                            text = item.rarityLabel,
+                                            color = parseHexColor(item.rarityColor, Color(0xFFC9B183)),
+                                            fontSize = 8.sp,
+                                            lineHeight = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                        Text(
+                                            text = "%.1f%%".format(item.pct).replace(".", ","),
+                                            color = Color(0xFFC9B183),
+                                            fontSize = 9.sp,
+                                            lineHeight = 11.sp,
+                                            fontFamily = FontFamily.Monospace
+                                        )
+                                    }
+                                }
+                                repeat(4 - baris.size) { Spacer(modifier = Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (event.result.tx.isNotEmpty()) {
+            GachaReveal(event = event, onAction = onAction)
+        }
+    }
+}
+
+/** Animasi buka peti: peti bergetar membesar, cahaya menyembur,
+ *  item popup bounce ease-out-back, bingkai rarity menyala, partikel
+ *  salju untuk Epik/Mitos. Item sudah masuk Tas di JS sebelum
+ *  animasi ini jalan, jadi animasi gagal pun item tidak hilang. */
+@Composable
+private fun GachaReveal(event: EventState, onAction: (String) -> Unit) {
+    val result = event.result
+    val progress = remember(result.tx) { Animatable(0f) }
+    LaunchedEffect(result.tx) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(durationMillis = 1900))
+    }
+    val p = progress.value
+    val rarity = parseHexColor(result.rarityColor, Gold)
+    val heboh = result.tier == "mythic" || result.tier == "epic"
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color(0xB3000000)),
+        contentAlignment = Alignment.Center
+    ) {
+        // Cahaya menyembur dari peti
+        if (p in 0.30f..0.75f) {
+            val flash = sin(((p - 0.30f) / 0.45f) * PI).toFloat()
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = rarity.copy(alpha = 0.35f * flash),
+                    radius = size.minDimension * (0.18f + 0.55f * flash),
+                    center = center
+                )
+            }
+        }
+        // Partikel salju
+        if (heboh && p > 0.45f) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val seed = result.tx.hashCode()
+                for (i in 0 until 70) {
+                    val rx = ((seed * (i + 7) * 1103515245) ushr 8) % 1000 / 1000f
+                    val ry = ((seed * (i + 13) * 12345) ushr 8) % 1000 / 1000f
+                    val fall = ((ry + (p - 0.45f) * (0.4f + rx * 0.6f)) % 1f)
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.75f),
+                        radius = 2f + rx * 5f,
+                        center = Offset(size.width * rx, size.height * fall)
+                    )
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (p < 0.55f) {
+                val shake = sin(p * 90f) * (1f - p) * 14f
+                val chestScale = 0.7f + p * 1.1f
+                val peti = rememberAssetBitmap("www/" + result.chestIcon)
+                if (peti != null) {
+                    Image(
+                        bitmap = peti,
+                        contentDescription = null,
+                        modifier = Modifier.size(150.dp).offset(x = shake.dp)
+                            .graphicsLayer { scaleX = chestScale; scaleY = chestScale }
+                    )
+                }
+                Text(
+                    text = result.chest + " terbuka...",
+                    color = Cream, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace
+                )
+            } else {
+                val q = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                val c1 = 1.70158f; val c3 = c1 + 1f
+                val back = 1f + c3 * (q - 1f) * (q - 1f) * (q - 1f) + c1 * (q - 1f) * (q - 1f)
+                val glow = 0.55f + 0.45f * sin(p * 22f)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .graphicsLayer { scaleX = back; scaleY = back; alpha = q }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xF0241A10))
+                        .border((2f + 3f * glow).dp, rarity.copy(alpha = glow), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 26.dp, vertical = 18.dp)
+                ) {
+                    val hasil = rememberAssetBitmap("www/" + result.icon)
+                    if (hasil != null) {
+                        Image(bitmap = hasil, contentDescription = null, modifier = Modifier.size(110.dp))
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = result.name + if (result.qty > 1) " x" + result.qty else "",
+                        color = Cream, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = result.rarityLabel,
+                        color = rarity, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Text(
+                        text = "Sudah masuk Tas",
+                        color = Color(0xFFB7E28A), fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    PopupButton("Ambil", p > 0.8f, Modifier.width(120.dp)) { onAction("event:claim") }
+                }
+            }
         }
     }
 }

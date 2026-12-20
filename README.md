@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.3.2-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.3.3-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -112,6 +112,15 @@ zona-penyintas/
 │   └── lib.mjs                       logika server bersama
 └── .github/workflows/                build APK otomatis
 ```
+
+## Rilis Terbaru v0.3.3 — Event Gacha Bola Salju
+
+Event musiman sampai 5 Januari 2027: kumpulkan Bola Salju dari Cari Barang,
+berburu, dan Hadiah Tontonan, lalu tukar dengan Peti Salju atau Peti Beku.
+Isi peti ditampilkan terbuka dengan persen peluangnya, lengkap dengan
+jaminan item Langka tiap 20 bukaan dan item Epik tiap 50 bukaan. Hadiah
+utamanya Zirah Raja Badai Salju, armor mitos DEF 85 dengan aura salju di
+peta, ditemani 11 item event baru lainnya.
 
 ## Roadmap
 

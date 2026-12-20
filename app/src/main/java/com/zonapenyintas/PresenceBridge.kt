@@ -1,5 +1,6 @@
 package com.zonapenyintas
 
+import android.os.SystemClock
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import com.google.firebase.auth.FirebaseAuth
@@ -25,6 +26,7 @@ class PresenceBridge(private val webView: WebView) {
     private var tradeListening = false
     private var mailListening = false
     private var friendListening = false
+    private var serverTimeListening = false
     private val pendingChat = mutableListOf<String>()
     private var pendingJson: String? = null
 
@@ -41,6 +43,7 @@ class PresenceBridge(private val webView: WebView) {
             startTradeListening()
             startMailListening()
             startFriendListening()
+            requestServerTime()
             flushPendingChat()
         } else {
             auth.signInAnonymously().addOnSuccessListener { result ->
@@ -59,6 +62,45 @@ class PresenceBridge(private val webView: WebView) {
                 startFriendListening()
                 flushPendingChat()
             }
+        }
+    }
+
+    /** Jam monoton perangkat untuk timer event; tidak terpengaruh
+     *  perubahan jam dinding oleh pengguna. */
+    @JavascriptInterface
+    fun elapsedRealtime(): Long = SystemClock.elapsedRealtime()
+
+    /** Waktu server Firebase (.info/serverTimeOffset) diteruskan ke
+     *  JS sebagai patokan serverMs + elapsedRealtime. */
+    @JavascriptInterface
+    fun requestServerTime() {
+        if (serverTimeListening) {
+            if (serverTimeSynced) emitServerTime(lastServerOffset)
+            return
+        }
+        serverTimeListening = true
+        FirebaseDatabase.getInstance().getReference(".info/serverTimeOffset")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val offset = snapshot.getValue(Long::class.java) ?: 0L
+                    lastServerOffset = offset
+                    serverTimeSynced = true
+                    emitServerTime(offset)
+                }
+                override fun onCancelled(error: DatabaseError) {}
+            })
+    }
+
+    private var lastServerOffset: Long = 0L
+    private var serverTimeSynced: Boolean = false
+
+    private fun emitServerTime(offset: Long) {
+        val serverMs = System.currentTimeMillis() + offset
+        val elapsed = SystemClock.elapsedRealtime()
+        webView.post {
+            webView.evaluateJavascript(
+                "window.__zpServerTime && window.__zpServerTime($serverMs, $elapsed)", null
+            )
         }
     }
 
