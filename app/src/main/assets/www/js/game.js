@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.6"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.7"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -37,6 +37,7 @@
     kenyang: { name: "Kenyang", jam: 5, desc: "Lapar turun 50% lebih lambat" },
     pemulihan: { name: "Pemulihan", jam: 4, desc: "HP pulih perlahan tiap jam" },
     kebal_racun: { name: "Kebal Racun", jam: 6, desc: "Radiasi yang masuk berkurang 50%" },
+    hangat: { name: "Hangat", jam: 3, desc: "Energi berjalan boros berkurang 30%" },
     tarptent: { name: "Istirahat Tarptent", jam: 1, desc: "+10 HP, lapar, haus, dan energi" }
   };
   /* v0.2.42 kendaraan: sepeda gunung + upgrade modifikasi.
@@ -1380,7 +1381,9 @@
     if (!entry || (entry.id !== "bensin" && !ITEMS[entry.id])) {
       s.gachaPity = pityBefore; eventMsg = "Undian tidak valid, Bola Salju tidak dipotong."; publishOverlayState(); return;
     }
-    if (entry.id !== "bensin" && bagWeight(s) + itemWeight(entry.id) * entry.qty > bagCapacity(s)) {
+    var isEventEquip = EVENT_ITEM_IDS.indexOf(entry.id) >= 0 && ITEMS[entry.id] && (ITEMS[entry.id].type === "weapon" || ITEMS[entry.id].type === "armor");
+    var sudahPunya = isEventEquip && ((s.inventory[entry.id] || 0) > 0 || Object.keys(s.equipment || {}).some(function (slot) { return s.equipment[slot] === entry.id; }));
+    if (!sudahPunya && entry.id !== "bensin" && bagWeight(s) + itemWeight(entry.id) * entry.qty > bagCapacity(s)) {
       s.gachaPity = pityBefore;
       eventMsg = "Tas penuh: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg. Kosongkan Tas dulu, Bola Salju tidak dipotong.";
       publishOverlayState(); return;
@@ -1389,12 +1392,14 @@
     var tx = "g" + (++gachaTxCounter) + "-" + Math.floor(el) + "-" + Math.floor(Math.random() * 1e9).toString(36);
     if (s.gachaHistory.some(function (h) { return h.tx === tx; })) { gachaBusy = false; return; }
     s.snowballs -= chest.cost;
-    if (entry.id === "bensin") {
+    if (sudahPunya) {
+      s.snowballs += 15; /* dobel item event: kembali setengah harga peti */
+    } else if (entry.id === "bensin") {
       s.fuel = Math.round((s.fuel + entry.qty) * 10) / 10;
     } else {
       s.inventory[entry.id] = (s.inventory[entry.id] || 0) + entry.qty;
     }
-    s.gachaHistory.push({ tx: tx, chest: chestId, item: entry.id, qty: entry.qty, cost: chest.cost, at: serverNowMs() || 0 });
+    s.gachaHistory.push({ tx: tx, chest: chestId, item: entry.id, qty: sudahPunya ? 0 : entry.qty, refund: sudahPunya ? 15 : 0, cost: chest.cost, at: serverNowMs() || 0 });
     if (s.gachaHistory.length > 50) { s.gachaHistory = s.gachaHistory.slice(-50); }
     saveGame(s); /* item sudah aman di Tas sebelum animasi jalan */
     eventResult = {
@@ -1404,7 +1409,10 @@
       rarityColor: entry.id === "bensin" ? "#42A5F5" : rarityColor(entry.id),
       chest: chest.name
     };
-    eventMsg = chest.name + " terbuka: dapat " + eventResult.name + " x" + entry.qty + ". Sudah masuk Tas.";
+    eventMsg = sudahPunya
+      ? chest.name + " terbuka: " + eventResult.name + " sudah kamu miliki, otomatis kembali jadi +15 Bola Salju (setengah harga peti)."
+      : chest.name + " terbuka: dapat " + eventResult.name + " x" + entry.qty + ". Sudah masuk Tas.";
+    if (sudahPunya) { eventResult.name = eventResult.name + " (dobel, +15 Bola Salju)"; }
     log(eventMsg);
     AudioMan.sfx("coin");
     refreshHud();
@@ -1721,7 +1729,7 @@
     if (box) { box.classList.toggle("modal-vn", cls === "modal-vn"); box.classList.toggle("modal-sub", cls === "sub"); }
     $("modal").classList.remove("hidden");
   }
-  function effectText(it) {
+  function effectText(it, s, id) {
     var e = it.effect, parts = [];
     if (e.hunger) { parts.push("Lapar +" + e.hunger); }
     if (e.thirst) { parts.push("Haus +" + e.thirst); }
@@ -1729,6 +1737,10 @@
     if (e.energy) { parts.push("Energi +" + e.energy); }
     if (e.damage) { parts.push("Kerusakan " + e.damage); }
     if (e.defense) { parts.push("DEF +" + e.defense); }
+    if (id && typeof buffTextForItem === "function") {
+      var bt = buffTextForItem(s || loadSave(), id);
+      if (bt) { parts.push(bt); }
+    }
     return parts.join(", ");
   }
   function openBag(from) {
@@ -1823,11 +1835,18 @@
         var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
         if (isFirearm) { label = isEquipped ? "Terpasang" : "Pasang"; }
         var ikon = (isArmor && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
-        cell.innerHTML = '<img src="' + ikon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b>' + rarityHtml(id) + '<span>x' + s.inventory[id] + " — " + (effectText(it) || it.type) + '</span>' + (isFirearm ? '<span>' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '<button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
+        cell.innerHTML = '<img src="' + ikon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b>' + rarityHtml(id) + '<span>x' + s.inventory[id] + " — " + (effectText(it, s, id) || it.type) + '</span>' + (isFirearm ? '<span>' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '<button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
         cell.querySelector("button").addEventListener("click", function () {
           if (equipSlot) { toggleEquip(id, equipSlot); }
           else { useItem(id); }
         });
+        if (isWeapon || isArmor) {
+          var btnBongkar = document.createElement("button"); btnBongkar.type = "button";
+          btnBongkar.className = "btn-bongkar";
+          btnBongkar.textContent = "Bongkar";
+          btnBongkar.addEventListener("click", function () { bongkarEquipment(id); });
+          cell.appendChild(btnBongkar);
+        }
         if (isWeapon) {
           var btn2 = document.createElement("button"); btn2.type = "button";
           var isCadangan = !!(s.equipment && s.equipment.weapon2 === id);
@@ -1858,6 +1877,64 @@
     if (!$("bag").classList.contains("hidden")) { renderBag(); }
     placePlayer();
   }
+
+  /* v0.3.7 bongkar equipment jadi material, kriteria kerajinan:
+     ada resep -> setengah bahan resep (min 1); tanpa resep ->
+     material wajar dari jenisnya. Hasil Tempa memberi Besi
+     tambahan selevel tempanya. Terpasang tidak bisa dibongkar. */
+  function bongkarHasil(s, id) {
+    var it = ITEMS[id]; if (!it) { return null; }
+    var hasil = {};
+    if (RESEP[id]) {
+      Object.keys(RESEP[id].bahan).forEach(function (m) {
+        hasil[m] = Math.max(1, Math.floor(RESEP[id].bahan[m] / 2));
+      });
+    } else if (EVENT_ITEM_IDS.indexOf(id) >= 0) {
+      hasil.scrap_metal = 5; hasil.rope = 1;
+    } else if (it.type === "weapon") {
+      hasil.scrap_metal = 3; hasil.wood_plank = 1;
+    } else if (it.type === "armor") {
+      hasil.scrap_metal = 2; hasil.rope = 1;
+    } else { return null; }
+    var lvl = upgradeLevel(s, id);
+    if (lvl > 0) { hasil.scrap_metal = (hasil.scrap_metal || 0) + lvl; }
+    return hasil;
+  }
+  function bongkarText(hasil) {
+    return Object.keys(hasil).map(function (m) { return ITEMS[m].name + " x" + hasil[m]; }).join(", ");
+  }
+  function bongkarEquipment(id) {
+    var s = loadSave(); if (!s || !s.inventory[id]) { return; }
+    var it = ITEMS[id];
+    if (!it || (it.type !== "weapon" && it.type !== "armor")) { return; }
+    var terpasang = Object.keys(s.equipment || {}).some(function (slot) { return s.equipment[slot] === id; });
+    if (terpasang && s.inventory[id] <= 1) {
+      log(it.name + " sedang terpasang. Lepas dulu di Tas sebelum dibongkar.");
+      return;
+    }
+    var hasil = bongkarHasil(s, id); if (!hasil) { return; }
+    var lvl = upgradeLevel(s, id);
+    var pesan = "Bongkar " + itemDisplayName(s, id) + " jadi " + bongkarText(hasil) + "?" +
+      (lvl > 0 ? " Level Tempa +" + lvl + " ikut hilang bila ini satu-satunya." : "") +
+      (EVENT_ITEM_IDS.indexOf(id) >= 0 ? " Item event tidak kembali jadi Bola Salju lewat bongkar." : "");
+    if (!window.confirm(pesan)) { return; }
+    var beratHasil = Object.keys(hasil).reduce(function (a, m) { return a + itemWeight(m) * hasil[m]; }, 0);
+    if (bagWeight(s) - itemWeight(id) + beratHasil > bagCapacity(s)) {
+      log("Tas penuh untuk hasil bongkaran. Kosongkan Tas dulu.");
+      return;
+    }
+    s.inventory[id] -= 1;
+    if (s.inventory[id] <= 0) {
+      delete s.inventory[id];
+      if (s.upgrades) { delete s.upgrades[id]; }
+      if (s.durability) { delete s.durability[id]; }
+    }
+    Object.keys(hasil).forEach(function (m) { s.inventory[m] = (s.inventory[m] || 0) + hasil[m]; });
+    gainSkill(s, "kerajinan", 3);
+    saveGame(s); AudioMan.sfx("click"); refreshHud();
+    log(it.name + " dibongkar jadi " + bongkarText(hasil) + ".");
+    if (!$("bag").classList.contains("hidden")) { renderBag(); }
+  }
   function useItem(id) {
     var s = loadSave(); if (!s || !s.inventory[id]) { return; }
     var it = ITEMS[id]; if (!it || it.type !== "consumable") { return; }
@@ -1877,6 +1954,9 @@
     if (id === "hunter_stew" || id === "field_ration") { beriBuff(s, "kenyang"); }
     if (id === "sturdy_bandage" || id === "herbal_poultice") { beriBuff(s, "pemulihan"); }
     if (id === "venom_antidote") { beriBuff(s, "kebal_racun"); }
+    if (id === "cokelat_darah_rusa") { beriBuff(s, "hangat"); }
+    if (id === "roti_manusia_jahe") { beriBuff(s, "kenyang"); }
+    if (id === "sup_perjamuan_terakhir") { beriBuff(s, "pemulihan"); beriBuff(s, "kenyang"); }
     s.inventory[id] -= 1;
     if (s.inventory[id] <= 0) { delete s.inventory[id]; }
     saveGame(s);
@@ -1950,7 +2030,7 @@
       if (itemId && ITEMS[itemId]) {
         box.className = "equip-slot " + rarityClass(itemId);
         var rc = repairCost(s, itemId);
-        box.innerHTML = '<img src="' + (ITEMS[itemId].slot === "chest" ? avatarFor(itemId) : "images/items/" + ITEMS[itemId].icon) + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + " " + rarityHtml(itemId) + "</div>" + durHtml(s, itemId) +
+        box.innerHTML = '<img src="' + (ITEMS[itemId].slot === "chest" ? avatarFor(itemId) : "images/items/" + ITEMS[itemId].icon) + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + " " + rarityHtml(itemId) + "</div>" + (effectText(ITEMS[itemId], s, itemId) ? '<div class="slot-sub">' + effectText(ITEMS[itemId], s, itemId) + "</div>" : "") + durHtml(s, itemId) +
           (rc ? '<button type="button" class="btn-repair" data-repair="' + itemId + '">Perbaiki Rp' + rc.rupiah + " + Besi x" + rc.scrap + "</button>" : "") + "</div>";
         var rb = box.querySelector("[data-repair]");
         if (rb) { rb.addEventListener("click", function () { repairItem(itemId); }); }
@@ -2444,7 +2524,7 @@
     ensureSkills(s);
     var hemat = Math.min(80, skillBonus(s, "bertahan")) / 100;
     var laparMult = (1 - hemat) * (1 - subPct(s, "perut_besi") / 100) * (buffAktif(s, "kenyang") ? 0.5 : 1);
-    var energiMult = (1 - hemat) * (1 - subPct(s, "langkah_ringan") / 100) * (buffAktif(s, "terjaga") ? 0.5 : 1) * (buffAktif(s, "lelah") ? 1.5 : 1);
+    var energiMult = (1 - hemat) * (1 - subPct(s, "langkah_ringan") / 100) * (buffAktif(s, "terjaga") ? 0.5 : 1) * (buffAktif(s, "hangat") ? 0.7 : 1) * (buffAktif(s, "lelah") ? 1.5 : 1);
     var totalHunger = Math.round(d * (vDef ? vDef.lapar : 4) * nm * laparMult);
     var totalThirst = Math.round(d * (vDef ? vDef.haus : 5) * nm * (1 - hemat));
     var totalEnergy = Math.round(d * (vDef ? vDef.energi : 6) * nm * energiMult);
@@ -2701,8 +2781,8 @@
     { name: "Preman Pasar", hp: 138, dmgMin: 8, dmgMax: 13, xp: 32, img: "images/enemies/preman_pasar.webp", letter: "P", desc: "Preman pasar gelap yang memalak penyintas. Tinjunya keras." },
     { name: "Bandit Jakarta", hp: 150, dmgMin: 10, dmgMax: 15, xp: 35, img: "images/enemies/bandit_jakarta.webp", letter: "J", desc: "Bandit bersenjata dari jalanan Jakarta. Gerakannya licik." },
     { name: "Pemburu Suku", hp: 120, dmgMin: 9, dmgMax: 14, xp: 30, img: "images/enemies/pemburu_suku.webp", letter: "S", desc: "Pemburu suku rimba yang mengintai dari bayangan." },
-    { name: "Beruang", hp: 240, dmgMin: 12, dmgMax: 18, xp: 45, img: "images/enemies/beruang.webp", letter: "N", desc: "Beruang besar dari hutan. Cakarnya bisa merobek baja." },
-    { name: "Macan Kumbang", hp: 195, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." }
+    { name: "Beruang", isBoss: true, hp: 240, dmgMin: 12, dmgMax: 18, xp: 45, img: "images/enemies/beruang.webp", letter: "N", desc: "Beruang besar dari hutan. Cakarnya bisa merobek baja." },
+    { name: "Macan Kumbang", isBoss: true, hp: 195, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." }
   ];
   function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
   /* Senjata api ES belum bisa dipakai di battle (butuh sistem amunisi);
@@ -3095,7 +3175,9 @@
         return '<span class="' + (cukup ? "bahan-cukup" : "bahan-kurang") + '">' + ITEMS[m].name + " " + punya + "/" + r.bahan[m] + "</span>";
       }).join(" • ");
       var row = document.createElement("div"); row.className = "kerajinan-row";
-      row.innerHTML = '<img src="images/items/' + it.icon + '" alt=""><div class="kerajinan-info"><b>' + it.name + (r.hasil > 1 ? " x" + r.hasil : "") + '</b><span>' + bahanTxt + '</span></div>';
+      var statTxt = effectText(it, s, id);
+      if (it.dur) { statTxt += (statTxt ? ", " : "") + "Durabilitas " + it.dur; }
+      row.innerHTML = '<img src="images/items/' + it.icon + '" alt=""><div class="kerajinan-info"><b>' + it.name + (r.hasil > 1 ? " x" + r.hasil : "") + '</b>' + (statTxt ? '<span class="kerajinan-stat">' + statTxt + '</span>' : '') + '<span>' + bahanTxt + '</span></div>';
       var btn = document.createElement("button"); btn.type = "button"; btn.textContent = "Rakit";
       btn.disabled = !bisaRakit(s, id);
       btn.addEventListener("click", function () { rakit(id); });
@@ -3160,6 +3242,152 @@
     });
     return total;
   }
+
+  /* ===== v0.3.7 efek status + critical ala Extinct Survival =====
+     Burn/Racun/Bleed: damage per giliran; Stun/Freeze: kehilangan
+     1 giliran; boss kebal stun/freeze; racun memblokir regen
+     Defense; critical x1,5. Data efek senjata lama dari ES
+     items.json; buff equipment event sesuai ketetapan Alfi.
+     Ditempa: peluang statistik naik +2 poin/level (Pistol Lonceng
+     hanya critical-nya). */
+  var STATUS_LABEL = { burn: "BURN", poison: "RACUN", bleeding: "BLEED", stun: "STUN", freeze: "BEKU" };
+  var WEAPON_EFFECTS = {
+    bluetiger_claw_dagger: { type: "bleeding", chance: 20, duration: 3, dotPct: 15 },
+    mojang_light_blade: { type: "stun", chance: 10, duration: 1 },
+    seafire_ember_machete: { type: "burn", chance: 20, duration: 3, dotPct: 10 },
+    vikingbonex_war_axe: { type: "bleeding", chance: 20, duration: 3, dotPct: 15 },
+    whiteghost_pure_dagger: { type: "bleeding", chance: 15, duration: 3, dotPct: 15 },
+    pass_mythic_blade: { type: "bleeding", chance: 25, duration: 3, dotPct: 15 },
+    venom_dagger: { type: "poison", chance: 25, duration: 3, dotPct: 8, blocksDefenseRegen: true },
+    reinforced_machete: { type: "bleeding", chance: 15, duration: 3, dotPct: 15 },
+    bluetiger_vortex_spear: { type: "stun", chance: 10, duration: 1 },
+    mojang_harmony_blade: { type: "bleeding", chance: 15, duration: 3, dotPct: 15 },
+    seafire_flame_sword: { type: "burn", chance: 25, duration: 3, dotPct: 10 },
+    vikingbonex_giant_axe: { type: "stun", chance: 10, duration: 1 },
+    whiteghost_phantom_dagger: { type: "poison", chance: 20, duration: 3, dotPct: 8, blocksDefenseRegen: true },
+    karhutla_fire_axe: { type: "burn", chance: 25, duration: 3, dotPct: 10 },
+    pemburu_badai_salju: { type: "freeze", chance: 5, duration: 1, crit: 10, tempaNaik: true },
+    busur_anak_panah_beku: { type: "freeze", chance: 10, duration: 1, crit: 10, tempaNaik: true },
+    kapak_pemecah_danau_beku: { type: "stun", chance: 10, duration: 1, crit: 20, tempaNaik: true },
+    pistol_lonceng_kematian: { crit: 10, lonceng: 50, tempaCritSaja: true },
+    senapan_kembang_api: { type: "burn", chance: 20, duration: 2, dotPct: 10, crit: 15, tempaNaik: true }
+  };
+  var ARMOR_BUFFS = {
+    mantel_serigala_malam_natal: { reflect: { type: "bleeding", chance: 15, duration: 2, dotPct: 15 }, tempaNaik: true },
+    cakar_beruang_kutub: { meleeCrit: 10, meleeEffect: { type: "bleeding", chance: 15, duration: 2, dotPct: 15 }, tempaNaik: true },
+    liontin_jantung_es: { kebal: ["freeze", "stun"], defRendah: 10, tempaNaik: true },
+    zirah_raja_badai_salju: { reflect: { type: "freeze", chance: 20, duration: 1 }, kebal: ["freeze"], tempaNaik: true },
+    seafire_magma_armor: { reflect: { type: "burn", chance: 20, duration: 2, dotPct: 10 } },
+    pass_mythic_armor: { defenseRegen: 5 },
+    snakeskin_grips: { resist: { type: "poison", chance: 20 } },
+    reinforced_helmet: { resist: { type: "stun", chance: 20 } },
+    bear_fur_armor: { resist: { type: "bleeding", chance: 15 } },
+    riot_shield: { resist: { type: "block", chance: 15 } }
+  };
+  var ENEMY_EFFECTS = {
+    "Ular Berbisa": { type: "poison", chance: 25, duration: 3, dotPct: 8, blocksDefenseRegen: true },
+    "Tawon Besi": { type: "poison", chance: 15, duration: 2, dotPct: 8, blocksDefenseRegen: true },
+    "Serigala Cikapundung": { type: "bleeding", chance: 20, duration: 3, dotPct: 15 },
+    "Macan Kumbang": { type: "bleeding", chance: 20, duration: 3, dotPct: 15 },
+    "Beruang": { type: "stun", chance: 10, duration: 1 },
+    "Babi Hutan": { type: "stun", chance: 10, duration: 1 },
+    "Pemburu Suku": { type: "poison", chance: 15, duration: 2, dotPct: 8, blocksDefenseRegen: true }
+  };
+  var EVENT_ITEM_IDS = ["cokelat_darah_rusa","roti_manusia_jahe","sup_perjamuan_terakhir","pemburu_badai_salju","busur_anak_panah_beku","mantel_serigala_malam_natal","cakar_beruang_kutub","kapak_pemecah_danau_beku","pistol_lonceng_kematian","senapan_kembang_api","liontin_jantung_es","zirah_raja_badai_salju"];
+  function tempaBonusPeluang(s, id, naik) {
+    return naik ? upgradeLevel(s, id) * 2 : 0;
+  }
+  function weaponEffectFor(s, id) {
+    var e = WEAPON_EFFECTS[id]; if (!e) { return null; }
+    var out = { type: e.type, duration: e.duration, dotPct: e.dotPct, blocksDefenseRegen: e.blocksDefenseRegen, lonceng: e.lonceng };
+    out.chance = e.chance ? Math.min(95, e.chance + tempaBonusPeluang(s, id, e.tempaNaik)) : 0;
+    out.crit = e.crit ? Math.min(95, e.crit + tempaBonusPeluang(s, id, e.tempaNaik || e.tempaCritSaja)) : 0;
+    return out;
+  }
+  function armorBuffFor(s, id) {
+    var b = ARMOR_BUFFS[id]; if (!b) { return null; }
+    var bonus = tempaBonusPeluang(s, id, b.tempaNaik);
+    var out = { kebal: b.kebal, defenseRegen: b.defenseRegen, resist: b.resist };
+    if (b.reflect) { out.reflect = { type: b.reflect.type, duration: b.reflect.duration, dotPct: b.reflect.dotPct, chance: Math.min(95, b.reflect.chance + bonus) }; }
+    if (b.meleeEffect) { out.meleeEffect = { type: b.meleeEffect.type, duration: b.meleeEffect.duration, dotPct: b.meleeEffect.dotPct, chance: Math.min(95, b.meleeEffect.chance + bonus) }; }
+    out.meleeCrit = b.meleeCrit ? Math.min(95, b.meleeCrit + bonus) : 0;
+    out.defRendah = b.defRendah ? b.defRendah + bonus : 0;
+    return out;
+  }
+  function equippedArmorBuffs(s) {
+    var out = [];
+    if (!s || !s.equipment) { return out; }
+    ["head", "chest", "legs", "offhand", "accessory"].forEach(function (slot) {
+      var id = s.equipment[slot];
+      var b = id && armorBuffFor(s, id);
+      if (b) { out.push({ id: id, buff: b }); }
+    });
+    return out;
+  }
+  function critChanceFor(s, weaponId) {
+    /* Critical dasar 10% ala ES; buff senjata event mengganti
+       angka dasarnya, Cakar Beruang menambah untuk melee. */
+    var e = weaponId && weaponEffectFor(s, weaponId);
+    var chance = (e && e.crit) ? e.crit : 10;
+    if (weaponId && isMeleeWeapon(weaponId)) {
+      equippedArmorBuffs(s).forEach(function (x) { chance += x.buff.meleeCrit || 0; });
+    }
+    return Math.min(95, chance);
+  }
+  function statusText(e) {
+    if (!e || !e.type) { return ""; }
+    var label = STATUS_LABEL[e.type] || e.type.toUpperCase();
+    if (e.type === "stun" || e.type === "freeze") { return label + " " + e.chance + "% " + (e.duration || 1) + " turn"; }
+    return label + " " + e.chance + "% " + e.duration + " turn" + (e.dotPct ? ", " + e.dotPct + "% damage/turn" : "");
+  }
+  function buffTextForItem(s, id) {
+    var parts = [];
+    var we = weaponEffectFor(s, id);
+    if (we) {
+      if (we.crit) { parts.push("Critical " + we.crit + "%"); }
+      if (we.type) { parts.push(statusText(we)); }
+      if (we.lonceng) { parts.push("Lonceng " + we.lonceng + "%: damage 2x + knockback"); }
+    }
+    var ab = armorBuffFor(s, id);
+    if (ab) {
+      if (ab.reflect) { parts.push("Diserang melee: pantulkan " + statusText(ab.reflect)); }
+      if (ab.meleeCrit) { parts.push("Critical melee +" + ab.meleeCrit + "%"); }
+      if (ab.meleeEffect) { parts.push("Melee " + statusText(ab.meleeEffect)); }
+      if (ab.kebal) { parts.push("Kebal " + ab.kebal.map(function (t) { return STATUS_LABEL[t]; }).join(" + ")); }
+      if (ab.defRendah) { parts.push("DEF +" + ab.defRendah + " saat HP <30%"); }
+      if (ab.defenseRegen) { parts.push("Regen Defense +" + ab.defenseRegen + "/giliran"); }
+      if (ab.resist) { parts.push(ab.resist.type === "block" ? "Tangkis " + ab.resist.chance + "%" : "Tahan " + STATUS_LABEL[ab.resist.type] + " " + ab.resist.chance + "%"); }
+    }
+    if (id === "cokelat_darah_rusa") { parts.push("Buff Hangat 3 jam"); }
+    if (id === "roti_manusia_jahe") { parts.push("Buff Kenyang 5 jam"); }
+    if (id === "sup_perjamuan_terakhir") { parts.push("Buff Pemulihan + Kenyang"); }
+    return parts.join(", ");
+  }
+  function hasStatus(list, type) {
+    return (list || []).some(function (x) { return x.type === type; });
+  }
+  function applyStatus(list, effect, baseDmg, isBoss, kebalList) {
+    if (!effect || !effect.type) { return null; }
+    if ((effect.type === "stun" || effect.type === "freeze") && isBoss) { return "kebal-boss"; }
+    if (kebalList && kebalList.indexOf(effect.type) >= 0) { return "kebal"; }
+    if (Math.random() * 100 >= (effect.chance || 0)) { return null; }
+    var dot = effect.dotPct ? Math.max(1, Math.round((baseDmg || 10) * effect.dotPct / 100)) : 0;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].type === effect.type) {
+        list[i].turns = Math.max(list[i].turns, effect.duration || 1);
+        list[i].dot = Math.max(list[i].dot, dot);
+        return effect.type;
+      }
+    }
+    list.push({ type: effect.type, turns: effect.duration || 1, dot: dot, blocksDefenseRegen: !!effect.blocksDefenseRegen });
+    return effect.type;
+  }
+  function statusLabelsHtml(list) {
+    if (!list || !list.length) { return ""; }
+    return '<div class="status-labels">' + list.map(function (x) {
+      return '<span class="status-label st-' + x.type + '">' + STATUS_LABEL[x.type] + " " + x.turns + "</span>";
+    }).join("") + "</div>";
+  }
   var QUESTS = [{"category":"main","description":"Wilayah tempatmu berlindung butuh diperkuat sebelum lebih banyak ancaman datang. Kumpulkan material dari scavenge, crafting, atau Shop untuk membangun benteng perlindungan.","id":"prolog_build_fortress","nextQuestId":"prolog_hunt_wildlife","objectives":[{"itemId":"wood_plank","target":10},{"itemId":"scrap_metal","target":15},{"itemId":"spare_parts","target":3},{"itemId":"canned_food_01","target":5},{"itemId":"energy_drink_01","target":3},{"itemId":"first_aid_kit_01","target":2}],"prereqQuestId":null,"rewards":{"exp":200,"rupiah":500},"title":"Membangun Benteng Perlindungan","type":"collect"},{"category":"main","description":"Benteng sudah lebih kuat, tapi hewan buas di sekitar wilayah makin sering menyerang. Buru dan kurangi populasi mereka lewat tombol Berburu di lokasi.","id":"prolog_hunt_wildlife","nextQuestId":"ch1_jakarta_sinyal","objectives":[{"enemyId":"serigala","name":"Serigala Liar","target":10,"enemyName":"Serigala Cikapundung"},{"enemyId":"anjing_liar","name":"Anjing Liar","target":5,"enemyName":"Anjing Liar"},{"enemyId":"beruang","name":"Beruang Madu","target":1,"enemyName":"Beruang"},{"enemyId":"ular","name":"Ular Berbisa","target":5,"enemyName":"Ular Berbisa"}],"prereqQuestId":"prolog_build_fortress","rewards":{"exp":300,"kredit":20,"rupiah":800},"title":"Basmi Hewan Liar","type":"hunt"},{"category":"main","description":"Di tengah malam, radio tuamu menangkap sinyal berulang dari Jakarta Ruins. Sebuah suara parau menyebut 'Proyek Fajar' sebelum terputus. Perbaiki pemancar dengan suku cadang agar bisa melacak sumber sinyal itu.","id":"ch1_jakarta_sinyal","nextQuestId":"ch2_jakarta_markas","objectives":[{"itemId":"scrap_metal","target":40},{"itemId":"spare_parts","target":8},{"itemId":"rope","target":10}],"prereqQuestId":"prolog_hunt_wildlife","rewards":{"exp":400,"rupiah":1000},"title":"Sinyal Terakhir Jakarta","type":"collect"},{"category":"main","description":"Sinyal itu dipancarkan dari sebuah menara yang kini dikuasai Bandit Jakarta. Mereka tidak akan melepasnya tanpa perlawanan. Rebut menara itu kembali.","id":"ch2_jakarta_markas","nextQuestId":"ch3_surabaya_informasi","objectives":[{"enemyId":"bandit_jakarta","name":"Bandit Jakarta","target":8,"enemyName":"Bandit Jakarta"},{"enemyId":"anjing_liar","name":"Anjing Liar","target":6,"enemyName":"Anjing Liar"}],"prereqQuestId":"ch1_jakarta_sinyal","rewards":{"exp":500,"kredit":10,"rupiah":1200},"title":"Markas Bandit Jakarta","type":"hunt"},{"category":"main","description":"Dari menara Jakarta kau dapat koordinat samar menuju Surabaya Stronghold. Jaringan pedagang di sana tahu soal Proyek Fajar, tapi informasi tidak gratis. Siapkan barang barter yang mereka minta.","id":"ch3_surabaya_informasi","nextQuestId":"ch4_bandung_arsip","objectives":[{"itemId":"canned_food_01","target":15},{"itemId":"water_bottle_01","target":12},{"itemId":"energy_drink_01","target":8}],"prereqQuestId":"ch2_jakarta_markas","rewards":{"exp":600,"rupiah":1500},"title":"Harga Sebuah Informasi","type":"collect"},{"category":"main","description":"Pedagang Surabaya membocorkan satu nama: arsip Proyek Fajar tersimpan di bunker riset Bandung Collective yang terbakar. Peneliti di sana butuh kulit ular untuk menyambung kabel data yang putus, dan ular-ular berbisa itu tidak jinak.","id":"ch4_bandung_arsip","nextQuestId":"ch5_bali_penjaga","objectives":[{"enemyId":"ular","name":"Ular Berbisa","target":8,"enemyName":"Ular Berbisa"}],"prereqQuestId":"ch3_surabaya_informasi","rewards":{"exp":700,"kredit":10,"rupiah":1800},"title":"Arsip yang Terbakar","type":"hunt"},{"category":"main","description":"Data dari Bandung menunjuk ke sebuah brankas di Bali Enclave. Para penjaga Enclave tidak percaya pada orang asing. Buktikan dirimu dengan membersihkan para penyusup yang mengancam wilayah mereka.","id":"ch5_bali_penjaga","nextQuestId":"ch6_kalimantan_jejak","objectives":[{"enemyId":"penyusup_enclave","name":"Penyusup Enclave","target":10,"enemyName":"Preman Pasar"}],"prereqQuestId":"ch4_bandung_arsip","rewards":{"exp":800,"rupiah":2000},"title":"Ujian Penjaga Enclave","type":"hunt"},{"category":"main","description":"Isi brankas itu sebuah peta tua: fasilitas utama Proyek Fajar tersembunyi di pedalaman Kalimantan Wilds. Siapkan perbekalan dan material untuk ekspedisi jauh ke dalam rimba.","id":"ch6_kalimantan_jejak","nextQuestId":"ch7_kalimantan_fasilitas","objectives":[{"itemId":"wood_plank","target":30},{"itemId":"herbs","target":15},{"itemId":"bandage_01","target":10}],"prereqQuestId":"ch5_bali_penjaga","rewards":{"exp":900,"kredit":15,"rupiah":2200},"title":"Jejak ke Jantung Rimba","type":"collect"},{"category":"main","description":"Fasilitas itu nyata, tapi dijaga kawanan binatang buas dan para pemburu suku yang menganggap tempat itu keramat. Tidak ada jalan damai menuju pintu utama.","id":"ch7_kalimantan_fasilitas","nextQuestId":"ch8_fajar_terbit","objectives":[{"enemyId":"pemburu_suku","name":"Pemburu Suku","target":6,"enemyName":"Pemburu Suku"},{"enemyId":"serigala","name":"Serigala Liar","target":8,"enemyName":"Serigala Cikapundung"},{"enemyId":"beruang","name":"Beruang Madu","target":2,"enemyName":"Beruang"}],"prereqQuestId":"ch6_kalimantan_jejak","rewards":{"exp":1100,"kredit":20,"rupiah":2600},"title":"Fasilitas Proyek Fajar","type":"hunt"},{"category":"main","description":"Kau berdiri di depan inti Proyek Fajar: sebuah reaktor purwarupa yang bisa menerangi lima wilayah sekaligus. Nyalakan kembali fajar itu. Kumpulkan komponen terakhir dan peralatan medis untuk tim yang akan menjaganya.","id":"ch8_fajar_terbit","nextQuestId":null,"objectives":[{"itemId":"spare_parts","target":10},{"itemId":"first_aid_kit_01","target":4},{"itemId":"bandage_01","target":20}],"prereqQuestId":"ch7_kalimantan_fasilitas","rewards":{"exp":1500,"kredit":30,"rupiah":3500},"title":"Fajar yang Terbit","type":"collect"},{"category":"side","description":"Seorang pedagang keliling kehabisan persediaan air bersih di tengah perjalanan. Bawakan dia air bersih sebagai balas budi.","id":"side_pedagang_kehausan","nextQuestId":null,"objectives":[{"itemId":"water_bottle_01","target":8}],"prereqQuestId":null,"rewards":{"exp":40,"rupiah":120},"title":"Pedagang Kehausan","type":"collect"},{"category":"side","description":"Preman pasar gelap semakin meresahkan pedagang kecil di Surabaya Stronghold. Bantu usir mereka.","id":"side_bersihkan_pasar","nextQuestId":null,"objectives":[{"enemyId":"preman_pasar","name":"Preman Pasar Gelap","target":6,"enemyName":"Preman Pasar"}],"prereqQuestId":null,"rewards":{"exp":60,"rupiah":150},"title":"Bersihkan Pasar Gelap","type":"hunt"},{"category":"side","description":"Kolektif Bandung sedang riset alat baru dan butuh suku cadang tambahan. Kumpulkan dari reruntuhan atau Penjaga Otomatis Rusak.","id":"side_suku_cadang_langka","nextQuestId":null,"objectives":[{"itemId":"spare_parts","target":15}],"prereqQuestId":"prolog_build_fortress","rewards":{"exp":50,"kredit":5,"rupiah":100},"title":"Suku Cadang Langka","type":"collect"},{"category":"side","description":"Sekelompok pengungsi bertahan di basement apartemen roboh Jakarta Ruins. Persediaan mereka menipis dan anak-anak mulai kelaparan.","id":"side_jakarta_pengungsi","nextQuestId":null,"objectives":[{"itemId":"canned_food_01","target":10},{"itemId":"water_bottle_01","target":10}],"prereqQuestId":"ch1_jakarta_sinyal","rewards":{"exp":80,"rupiah":200},"title":"Pengungsi Reruntuhan","type":"collect"},{"category":"side","description":"Tukang besi di pos terdepan butuh besi tua dan batu untuk menempa ulang pagar pertahanan yang jebol diserang bandit.","id":"side_jakarta_reruntuhan","nextQuestId":null,"objectives":[{"itemId":"scrap_metal","target":30},{"itemId":"stone","target":20}],"prereqQuestId":"ch1_jakarta_sinyal","rewards":{"exp":90,"rupiah":220},"title":"Besi Tua Reruntuhan","type":"collect"},{"category":"side","description":"Konvoi dagang Surabaya Stronghold butuh pengawalan melewati teritori preman pasar gelap. Pastikan tidak ada yang berani mendekat.","id":"side_surabaya_konvoi","nextQuestId":null,"objectives":[{"enemyId":"preman_pasar","name":"Preman Pasar Gelap","target":8,"enemyName":"Preman Pasar"}],"prereqQuestId":"ch3_surabaya_informasi","rewards":{"exp":100,"rupiah":250},"title":"Kawal Konvoi Dagang","type":"hunt"},{"category":"side","description":"Wabah demam melanda barak pengungsi Bandung Collective. Tabib mereka butuh herbal segar dan perban untuk merawat yang sakit.","id":"side_bandung_obat","nextQuestId":null,"objectives":[{"itemId":"herbs","target":12},{"itemId":"bandage_01","target":8}],"prereqQuestId":"ch4_bandung_arsip","rewards":{"exp":100,"kredit":5,"rupiah":250},"title":"Obat untuk Kolektif","type":"collect"},{"category":"side","description":"Bali Enclave akan menggelar upacara penghormatan bagi para penjaga yang gugur. Bantu siapkan sesaji berupa herbal dan makanan.","id":"side_bali_upacara","nextQuestId":null,"objectives":[{"itemId":"herbs","target":10},{"itemId":"canned_food_01","target":8}],"prereqQuestId":"ch5_bali_penjaga","rewards":{"exp":110,"rupiah":280},"title":"Persiapan Upacara","type":"collect"},{"category":"side","description":"Sekelompok penyusup terlihat menyelinap lewat pesisir selatan Enclave malam ini. Cegat mereka sebelum mencapai gerbang dalam.","id":"side_bali_penyusup","nextQuestId":null,"objectives":[{"enemyId":"penyusup_enclave","name":"Penyusup Enclave","target":6,"enemyName":"Preman Pasar"}],"prereqQuestId":"ch5_bali_penjaga","rewards":{"exp":120,"rupiah":300},"title":"Penyusup di Pesisir","type":"hunt"},{"category":"side","description":"Dukun suku di tepi Kalimantan Wilds meramu obat kuat dari bisa ular dan herbal rimba. Ia berani membayar mahal untuk bahan segar.","id":"side_kalimantan_ramuan","nextQuestId":null,"objectives":[{"itemId":"snake_venom","target":5},{"itemId":"herbs","target":12}],"prereqQuestId":"ch6_kalimantan_jejak","rewards":{"exp":130,"kredit":5,"rupiah":320},"title":"Ramuan Sang Dukun","type":"collect"},{"id":"contract_blue_tiger","category":"contract","title":"Ujian Sang Harimau","type":"hunt","description":"Blue Tiger hanya menerima pemburu sejati. Buktikan insting berburumu dengan menumbangkan binatang buas yang meneror jalur air mereka.","objectives":[{"enemyId":"serigala","name":"Serigala Liar","target":4,"enemyName":"Serigala Cikapundung"},{"enemyId":"babi_hutan","name":"Babi Hutan","target":4,"enemyName":"Babi Hutan"}],"rewards":{"exp":200,"rupiah":500},"prereqQuestId":null,"nextQuestId":null,"factionId":"blue_tiger"},{"id":"contract_mojang_beauty","category":"contract","title":"Jalan Keseimbangan","type":"collect","description":"Mojang Beauty percaya semua jalan bertahan hidup punya nilai. Tunjukkan keseimbanganmu: rawat yang sakit dan bagi air bersih untuk yang kehausan.","objectives":[{"itemId":"herbs","target":10},{"itemId":"water_bottle_01","target":6}],"rewards":{"exp":200,"rupiah":500},"prereqQuestId":null,"nextQuestId":null,"factionId":"mojang_beauty"},{"id":"contract_seafire","category":"contract","title":"Dibaptis Api","type":"hunt","description":"Seafire tidak butuh pengecut. Dunia lama harus dibakar habis, mulai dari para pengacau yang merayap di reruntuhan. Buktikan keberanianmu.","objectives":[{"enemyId":"ular","name":"Ular Berbisa","target":5,"enemyName":"Ular Berbisa"},{"enemyId":"anjing_liar","name":"Anjing Liar","target":4,"enemyName":"Anjing Liar"}],"rewards":{"exp":220,"rupiah":550},"prereqQuestId":null,"nextQuestId":null,"factionId":"seafire"},{"id":"contract_viking_bonex","category":"contract","title":"Hukum Rimba","type":"hunt","description":"Bagi Viking Bonex, hukum pasca-Collapse sederhana: yang kuat yang bertahan. Hancurkan para penindas pasar dan bandit jalanan dengan tanganmu sendiri.","objectives":[{"enemyId":"preman_pasar","name":"Preman Pasar Gelap","target":5,"enemyName":"Preman Pasar"},{"enemyId":"bandit_jakarta","name":"Bandit Jakarta","target":3,"enemyName":"Bandit Jakarta"}],"rewards":{"exp":250,"rupiah":600},"prereqQuestId":null,"nextQuestId":null,"factionId":"viking_bonex"},{"id":"contract_white_ghost","category":"contract","title":"Ujian Kemurnian","type":"hunt","description":"White Ghost menjaga kemurnian wilayahnya dari kontaminasi dunia yang hancur. Bersihkan para penyusup tanpa ampun, tanpa jejak, tanpa kompromi.","objectives":[{"enemyId":"penyusup_enclave","name":"Penyusup Enclave","target":6,"enemyName":"Preman Pasar"}],"rewards":{"exp":220,"kredit":5,"rupiah":550},"prereqQuestId":null,"nextQuestId":null,"factionId":"white_ghost"},{"category":"event","description":"Asap dari rimba timur sudah tiga hari tidak hilang. Siapkan perbekalan tim ekspedisi sebelum berangkat ke Kalimantan Wilds.","id":"karhutla_01_asap_rimba","nextQuestId":"karhutla_02_menara_pantau","objectives":[{"itemId":"water_bottle_01","target":8},{"itemId":"canned_food_01","target":4}],"prereqQuestId":"ch8_fajar_terbit","rewards":{"exp":200,"rupiah":400},"title":"Asap di Ujung Rimba","type":"collect"},{"category":"event","description":"Api bergerak melompat lewat semak kering. Bangun menara pantau agar arah api bisa dibaca sebelum mengepung.","id":"karhutla_02_menara_pantau","nextQuestId":"karhutla_03_jejak_panas","objectives":[{"itemId":"wood_plank","target":15},{"itemId":"rope","target":5}],"prereqQuestId":"karhutla_01_asap_rimba","rewards":{"exp":250,"rupiah":500},"title":"Menara Pantau Rimba","type":"collect"},{"category":"event","description":"Serigala yang kabur dari api memotong jalur ekspedisi. Bersihkan jalur itu agar tim bisa bergerak.","id":"karhutla_03_jejak_panas","nextQuestId":"karhutla_04_pos_pantau","objectives":[{"enemyId":"serigala","name":"Serigala Liar","target":3,"enemyName":"Serigala Cikapundung"}],"prereqQuestId":"karhutla_02_menara_pantau","rewards":{"exp":300,"rupiah":600},"title":"Jejak Panas","type":"hunt"},{"category":"event","description":"Pos pantau butuh rangka dan peralatan. Tanpa itu, titik api baru hanya bisa ditebak.","id":"karhutla_04_pos_pantau","nextQuestId":"karhutla_05_kabut_tidak_wajar","objectives":[{"itemId":"wood_plank","target":10},{"itemId":"scrap_metal","target":10}],"prereqQuestId":"karhutla_03_jejak_panas","rewards":{"exp":350,"rupiah":700},"title":"Pos Pantau Rimba","type":"collect"},{"category":"event","description":"Api ini muncul di tempat yang tidak seharusnya terbakar. Siapkan tim survei dan dengarkan apa yang mereka temukan.","id":"karhutla_05_kabut_tidak_wajar","nextQuestId":"karhutla_06_jalur_evakuasi","objectives":[{"itemId":"herbs","target":10},{"itemId":"bandage_01","target":5}],"prereqQuestId":"karhutla_04_pos_pantau","rewards":{"exp":300,"rupiah":600},"title":"Kabut yang Tidak Wajar","type":"collect"},{"category":"event","description":"Warga tiga dusun harus keluar sebelum malam. Buka jalur kedua lewat tepi rimba dengan tandu dan penanda.","id":"karhutla_06_jalur_evakuasi","nextQuestId":"karhutla_07_napas_terjebak","objectives":[{"itemId":"rope","target":12},{"itemId":"wood_plank","target":15}],"prereqQuestId":"karhutla_05_kabut_tidak_wajar","rewards":{"exp":400,"rupiah":800},"title":"Jalur Evakuasi","type":"collect"},{"category":"event","description":"Asap lebih berbahaya daripada api itu sendiri. Bawa air untuk kain penutup wajah dan perban untuk yang terluka saat berlari.","id":"karhutla_07_napas_terjebak","nextQuestId":"karhutla_08_dapur_pengungsian","objectives":[{"itemId":"water_bottle_01","target":10},{"itemId":"bandage_01","target":8}],"prereqQuestId":"karhutla_06_jalur_evakuasi","rewards":{"exp":400,"rupiah":800},"title":"Napas untuk yang Terjebak","type":"collect"},{"category":"event","description":"Pengungsi sudah berkumpul, dapur harus mengepul malam ini. Kumpulkan makanan dan air untuk dapur pengungsian.","id":"karhutla_08_dapur_pengungsian","nextQuestId":"karhutla_09_tabib_asap","objectives":[{"itemId":"canned_food_01","target":10},{"itemId":"water_bottle_01","target":6}],"prereqQuestId":"karhutla_07_napas_terjebak","rewards":{"exp":350,"rupiah":700},"title":"Dapur Pengungsian","type":"collect"},{"category":"event","description":"Luka bakar dan sesak asap butuh ramuan rimba. Kumpulkan herbal dan tapal untuk tabib.","id":"karhutla_09_tabib_asap","nextQuestId":"karhutla_10_anak_tertinggal","objectives":[{"itemId":"herbs","target":12},{"itemId":"herbal_poultice","target":4}],"prereqQuestId":"karhutla_08_dapur_pengungsian","rewards":{"exp":400,"rupiah":800},"title":"Tabib di Tengah Asap","type":"collect"},{"category":"event","description":"Seorang anak tertinggal di jalur pulang, dihalangi serigala yang panik. Buka jalan pulang untuknya.","id":"karhutla_10_anak_tertinggal","nextQuestId":"karhutla_11_hewan_panik","objectives":[{"enemyId":"serigala","name":"Serigala Liar","target":4,"enemyName":"Serigala Cikapundung"}],"prereqQuestId":"karhutla_09_tabib_asap","rewards":{"exp":450,"rupiah":900},"title":"Anak yang Tertinggal","type":"hunt"},{"category":"event","description":"Babi hutan dan beruang madu yang ketakutan masuk ke pemukiman. Halau mereka kembali ke rimba.","id":"karhutla_11_hewan_panik","nextQuestId":"karhutla_12_sekat_bakar","objectives":[{"enemyId":"babi_hutan","name":"Babi Hutan","target":3,"enemyName":"Babi Hutan"},{"enemyId":"beruang","name":"Beruang Madu","target":1,"enemyName":"Beruang"}],"prereqQuestId":"karhutla_10_anak_tertinggal","rewards":{"exp":500,"rupiah":1000},"title":"Hewan yang Panik","type":"hunt"},{"category":"event","description":"Air saja tidak cukup. Potong jalan api dengan sekat bakar dari kayu, supaya api kehabisan bahan bakar.","id":"karhutla_12_sekat_bakar","nextQuestId":"karhutla_13_rantai_air","objectives":[{"itemId":"wood_plank","target":20}],"prereqQuestId":"karhutla_11_hewan_panik","rewards":{"exp":550,"rupiah":1100},"title":"Sekat Bakar Pertama","type":"collect"},{"category":"event","description":"Air harus mengalir tanpa putus dari sumber ke garis api. Ini misi pemadaman terbesar dalam event ini.","id":"karhutla_13_rantai_air","nextQuestId":"karhutla_14_jaga_sumber_air","objectives":[{"itemId":"water_bottle_01","target":20}],"prereqQuestId":"karhutla_12_sekat_bakar","rewards":{"exp":700,"rupiah":1500,"kredit":5},"title":"Rantai Air","type":"collect"},{"category":"event","description":"Sumber air dikuasai pemburu suku yang menghalangi siapa pun membawa air. Rebut kembali sumber itu.","id":"karhutla_14_jaga_sumber_air","nextQuestId":"karhutla_15_angin_berbalik","objectives":[{"enemyId":"pemburu_suku","name":"Pemburu Suku","target":4,"enemyName":"Pemburu Suku"}],"prereqQuestId":"karhutla_13_rantai_air","rewards":{"exp":600,"rupiah":1200},"title":"Jaga Sumber Air","type":"hunt"},{"category":"event","description":"Angin berbalik dan tim harus mundur. Rawat tim yang kembali dengan air dan perban.","id":"karhutla_15_angin_berbalik","nextQuestId":"karhutla_16_hati_api","objectives":[{"itemId":"water_bottle_01","target":10},{"itemId":"bandage_01","target":10}],"prereqQuestId":"karhutla_14_jaga_sumber_air","rewards":{"exp":500,"rupiah":1000},"title":"Angin Berbalik","type":"collect"},{"category":"event","description":"Tinggal satu titik: jantung api di tengah rimba. Serang titik itu dengan air dan kayu untuk serangan terakhir.","id":"karhutla_16_hati_api","nextQuestId":"karhutla_17_abu_berbicara","objectives":[{"itemId":"water_bottle_01","target":20},{"itemId":"wood_plank","target":20}],"prereqQuestId":"karhutla_15_angin_berbalik","rewards":{"exp":800,"rupiah":1800,"kredit":5},"title":"Hati Api","type":"collect"},{"category":"event","description":"Api padam, tapi sisa peralatan di titik api pertama menunjukkan api ini sengaja dinyalakan. Kumpulkan sisanya.","id":"karhutla_17_abu_berbicara","nextQuestId":"karhutla_18_saksi_diam","objectives":[{"itemId":"scrap_metal","target":12},{"itemId":"spare_parts","target":5}],"prereqQuestId":"karhutla_16_hati_api","rewards":{"exp":600,"rupiah":1200},"title":"Abu yang Berbicara","type":"collect"},{"category":"event","description":"Seorang saksi melihat siapa yang membawa alat pembakar, tapi ia dibungkam oleh ketakutan. Singkirkan penjaganya.","id":"karhutla_18_saksi_diam","nextQuestId":"karhutla_19_kontrak_terbakar","objectives":[{"enemyId":"pemburu_suku","name":"Pemburu Suku","target":3,"enemyName":"Pemburu Suku"}],"prereqQuestId":"karhutla_17_abu_berbicara","rewards":{"exp":700,"rupiah":1400},"title":"Saksi yang Diam","type":"hunt"},{"category":"event","description":"Dalangnya terungkap: King Redbull, pembakar bayaran yang menyalakan rimba untuk pihak ketiga. Akhiri kontraknya.","id":"karhutla_19_kontrak_terbakar","nextQuestId":"karhutla_20_fajar_setelah_asap","objectives":[{"enemyId":"pemburu_suku","name":"Pemburu Suku","target":3,"enemyName":"Pemburu Suku"},{"enemyId":"king_redbull","name":"King Redbull","target":1,"enemyName":"Macan Kumbang"}],"prereqQuestId":"karhutla_18_saksi_diam","rewards":{"exp":1000,"rupiah":2500,"kredit":10},"title":"Kontrak yang Terbakar","type":"hunt"},{"category":"event","description":"Api padam dan dalang tumbang. Sekarang pulihkan rimba: air, herbal, dan makanan untuk penanaman kembali. Hadiah utama: Sub Skill Karhutla.","id":"karhutla_20_fajar_setelah_asap","nextQuestId":null,"objectives":[{"itemId":"water_bottle_01","target":10},{"itemId":"herbs","target":10},{"itemId":"canned_food_01","target":6}],"prereqQuestId":"karhutla_19_kontrak_terbakar","rewards":{"exp":900,"rupiah":2000,"kredit":15,"items":[{"itemId":"karhutla_fire_axe","qty":1}]},"title":"Fajar Setelah Asap","type":"collect"}];
   var QUEST_DIALOG = {"karhutla_01_asap_rimba":{"close":["Perbekalan sudah lengkap. Bagus. Sekarang kita tidak berangkat buta-buta. Kita berangkat dengan bekal."],"open":["Asap itu sudah tiga hari tidak hilang. Bukan asap dapur, bukan kabut pagi. Rimba di timur terbakar, dan angin membawanya ke arah pemukiman.","Aku butuh tim yang bisa jalan dulu sebelum api jalan lebih jauh. Siapkan air dan makanan kaleng. Kita berangkat selagi jalan masih bisa dilewati."],"portrait":"","speaker":"Kepala Pos Kalimantan"},"karhutla_02_menara_pantau":{"close":["Dari menara ini, titik api terlihat jelas. Sekarang kita tahu ke mana harus lari, dan ke mana harus melawan."],"open":["Api tidak bergerak lurus. Ia melompat lewat semak kering, lalu diam di tanah basah. Kalau kau tidak tahu polanya, kau akan dikepung dari belakang.","Bangun menara pantau dari kayu dan tali. Dari atas, kita bisa membaca arah api sebelum ia membaca kita."],"portrait":"assets/images/character/vn_bluetiger.png","speaker":"Pelacak Blue Tiger"},"karhutla_03_jejak_panas":{"close":["Jalur sudah bersih. Hewan-hewan itu sudah menjauh, dan kita bisa bergerak tanpa dikejar dari dua arah."],"open":["Serigala-serigala itu bukan menyerang karena lapar. Mereka kabur dari api, dan jalur kabur mereka memotong jalur kita.","Bersihkan jalur itu. Jangan biarkan hewan yang panik menjadi penghalang kedua setelah api."],"portrait":"assets/images/character/vn_bluetiger.png","speaker":"Pelacak Blue Tiger"},"karhutla_04_pos_pantau":{"close":["Pos sudah berdiri. Alat pantau sudah jalan. Mulai sekarang, setiap titik api baru akan ketahuan sebelum membesar."],"open":["Pos pantau tanpa bahan itu cuma tenda. Aku butuh kayu untuk rangka dan besi rongsokan untuk peralatan. Tanpa itu, kita cuma menebak-nebak.","Bawa materialnya. Nanti aku yang merakit, kau yang menjaga agar api tidak sampai ke sini dulu."],"portrait":"","speaker":"Teknisi Bandung Collective"},"karhutla_05_kabut_tidak_wajar":{"close":["Tim survei kembali dengan selamat, dan kabar yang mereka bawa menguatkan dugaanku. Api ini tidak sepenuhnya alami."],"open":["Rimba ini sudah kenal api. Api musim kemarau punya bau sendiri. Yang ini berbeda. Ia muncul di tempat yang tidak seharusnya terbakar.","Bawa herbal dan perban untuk tim survei. Dan dengarkan baik-baik: kalau kau menemukan sesuatu yang sengaja dibuat, jangan diam."],"portrait":"assets/images/enemies/dukun_bayangan.webp","speaker":"Dukun Suku"},"karhutla_06_jalur_evakuasi":{"close":["Jalur evakuasi sudah terbuka dan ditandai. Sekarang warga punya jalan keluar, bukan cuma doa."],"open":["Warga di tiga dusun harus keluar sebelum malam. Jalan utama sudah tertutup asap, jadi kita buka jalur kedua lewat tepi rimba.","Tali untuk tandu dan penanda, kayu untuk jembatan darurat. Kalau jalur ini gagal, mereka terjebak di antara api dan sungai."],"portrait":"","speaker":"Kepala Pos Kalimantan"},"karhutla_07_napas_terjebak":{"close":["Mereka yang terjebak sudah bisa bernapas lagi. Ada yang batuk, ada yang lemas, tapi tidak ada yang tertinggal."],"open":["Yang paling berbahaya dari kebakaran bukan apinya, tapi asapnya. Orang bisa pingsan sebelum sempat berlari.","Bawa air dan perban. Air untuk membasahi kain penutup wajah, perban untuk yang sudah terluka saat berlari."],"portrait":"","speaker":"Tabib Mojang Beauty"},"karhutla_08_dapur_pengungsian":{"close":["Dapur sudah mengepul. Malam ini, setidaknya perut mereka terisi. Besok kita pikirkan langkah berikutnya."],"open":["Pengungsi sudah berkumpul, tapi dapur belum berasap. Orang yang lapar tidak bisa berpikir jernih, apalagi berjalan jauh.","Kumpulkan makanan kaleng. Dapur harus jalan malam ini, sebelum dingin dan putus asa datang bersamaan."],"portrait":"","speaker":"Kepala Pos Kalimantan"},"karhutla_09_tabib_asap":{"close":["Ramuan sudah dibagikan. Yang sesak mulai bisa tidur, yang luka mulai berhenti mengeluh. Rimba masih memberi, meski sedang terbakar."],"open":["Luka bakar dan sesak asap tidak bisa diobati dengan keberanian saja. Rimba menyediakan obatnya, kalau kau tahu di mana mencarinya.","Bawa herbal segar dan perban. Aku akan meramu, kau yang memastikan ramuan itu sampai ke yang membutuhkan."],"portrait":"assets/images/enemies/dukun_bayangan.webp","speaker":"Dukun Suku"},"karhutla_10_anak_tertinggal":{"close":["Anak itu sudah kembali ke pengungsian. Ia diam saja, tapi ibunya menangis. Itu cukup sebagai kabar baik hari ini."],"open":["Ada anak yang tertinggal di jalur pulang. Serigala yang panik menghalangi jalan itu, dan anak itu tidak berani bergerak.","Usir serigala itu. Jangan kejar sampai ke dalam api, cukup buka jalan pulang untuknya."],"portrait":"assets/images/character/vn_bluetiger.png","speaker":"Pelacak Blue Tiger"},"karhutla_11_hewan_panik":{"close":["Pemukiman sudah tenang lagi. Hewan-hewan itu kembali ke rimba, dan kita tidak perlu menambah korban hari ini."],"open":["Babi hutan dan beruang madu sudah masuk ke pemukiman. Mereka bukan musuh, mereka korban yang ketakutan. Tapi ketakutan itu tetap bisa melukai.","Halau mereka keluar dari pemukiman, jangan biarkan mereka mengobrak-abrik dapur dan tenda pengungsi."],"portrait":"assets/images/character/vn_bluetiger.png","speaker":"Pelacak Blue Tiger"},"karhutla_12_sekat_bakar":{"close":["Sekat pertama sudah jadi. Api berhenti di garis itu, seperti orang yang kehabisan napas. Ini baru awal, tapi ini bukti cara ini bekerja."],"open":["Melawan api dengan air saja tidak cukup. Kita harus memotong jalannya. Tebang jalur kosong di depan api, supaya ia kehabisan bahan bakar.","Kayu hasil tebang itu jangan dibuang. Kita pakai untuk pos dan jembatan. Api yang kita potong, kita pakai untuk bertahan."],"portrait":"","speaker":"Teknisi Bandung Collective"},"karhutla_13_rantai_air":{"close":["Rantai air tidak putus. Garis api basah, dan untuk pertama kalinya sejak kebakaran ini mulai, api mundur."],"open":["Ini misi paling berat. Air harus mengalir tanpa putus dari sumber ke garis api. Satu orang berhenti, rantai putus, api maju lagi.","Kumpulkan air sebanyak-banyaknya. Jangan hitung botolnya, hitung napas warga yang bergantung pada rantai ini."],"portrait":"","speaker":"Kepala Pos Kalimantan"},"karhutla_14_jaga_sumber_air":{"close":["Sumber air kembali terbuka untuk semua. Tidak ada lagi yang bisa memeras air di tengah kebakaran."],"open":["Sumber air itu nyawa kita. Dan ada yang mencoba menguasainya selagi semua orang sibuk memadamkan api.","Pemburu suku yang berjaga di sana bukan penjaga. Mereka menghalangi siapa pun yang membawa air. Singkirkan mereka."],"portrait":"assets/images/character/vn_bluetiger.png","speaker":"Pelacak Blue Tiger"},"karhutla_15_angin_berbalik":{"close":["Tim sudah kembali dan dirawat. Mundur bukan kalah. Mundur adalah cara supaya kita masih bisa melawan besok."],"open":["Angin berbalik. Api yang tadi mundur sekarang datang dari arah yang tidak kita jaga. Tim harus mundur, dan yang mundur itu tetap bisa terluka.","Siapkan air dan perban untuk tim yang kembali. Jangan tanya kenapa mereka mundur. Tanya apa yang mereka butuhkan."],"portrait":"","speaker":"Tabib Mojang Beauty"},"karhutla_16_hati_api":{"close":["Jantung api padam. Asap masih ada, tapi tidak lagi mengejar. Rimba mulai bisa bernapas, dan kita juga."],"open":["Tinggal satu titik: jantung api di tengah rimba. Kalau titik ini padam, sisanya hanya bara yang bisa kita injak satu per satu.","Air dan kayu untuk serangan terakhir. Jangan setengah-setengah. Api yang dibiarkan setengah padam akan bangun lagi malam ini."],"portrait":"","speaker":"Kepala Pos Kalimantan"},"karhutla_17_abu_berbicara":{"close":["Sisa peralatan itu jelas: ada yang sengaja menyalakan api, dengan alat yang sengaja dibawa. Ini bukan kecelakaan."],"open":["Api sudah padam, tapi pertanyaan belum. Aku menemukan sisa peralatan di titik api pertama. Bukan peralatan pemadam, bukan peralatan petani.","Kumpulkan besi rongsokan dan suku cadang dari sisa itu. Abu bisa berbohong, tapi logam tidak."],"portrait":"","speaker":"Teknisi Bandung Collective"},"karhutla_18_saksi_diam":{"close":["Saksi itu akhirnya bicara. Namanya satu, dan nama itu akan kita kejar sampai ke ujung rimba."],"open":["Ada saksi yang melihat siapa yang membawa alat itu. Ia diam karena takut. Dan yang membuatnya takut masih berkeliaran.","Lindungi saksi itu. Singkirkan yang menghalanginya bicara. Kebenaran tidak akan datang sendiri kalau ketakutan masih dijaga."],"portrait":"assets/images/enemies/dukun_bayangan.webp","speaker":"Dukun Suku"},"karhutla_19_kontrak_terbakar":{"close":["King Redbull tumbang. Kontraknya terbakar bersama apinya. Siapa yang membayarnya, itu urusan berikutnya. Hari ini, rimba bebas darinya."],"open":["Jadi kau yang memadamkan api itu. Sayang sekali. Api itu pesanan, dan pesanan yang gagal harus dibayar dengan sesuatu.","Aku King Redbull. Aku yang menyalakan rimba ini untuk pihak yang membayar. Dan kau sudah merusak kontrakku."],"portrait":"assets/images/enemies/king_redbull.webp","speaker":"King Redbull"},"karhutla_20_fajar_setelah_asap":{"close":["Fajar setelah asap akhirnya datang. Rimba tidak kembali seperti dulu, tapi ia hidup lagi. Dan kau, penjaga rimba, akan selalu diingat di sini.","Sebagai tanda, kau menerima Sub Skill Karhutla. Kayumu dari Scavenge kini berlipat, dan rimba akan lebih mudah memberimu kayu."],"open":["Api padam, dalang tumbang, tapi rimba belum sembuh. Yang tersisa adalah abu, dan abu harus ditanami lagi.","Bawa air, herbal, dan makanan untuk pemulihan. Ini bukan lagi misi memadamkan, ini misi menghidupkan kembali."],"portrait":"","speaker":"Kepala Pos Kalimantan"},"prolog_build_fortress":{"speaker":"Kepala Benteng","portrait":"","open":["Wilayah ini belum bisa disebut tempat berlindung. Dindingnya bolong, gerbangnya miring, dan malam pertama selalu paling berbahaya.","Kumpulkan materialnya. Kayu, besi, dan perbekalan. Benteng tidak dibangun dengan harapan, tapi dengan bahan."],"close":["Benteng sudah berdiri. Malam ini, untuk pertama kalinya, kita bisa tidur tanpa menjaga pintu bergiliran. Terima kasih."]},"prolog_hunt_wildlife":{"speaker":"Pemburu Senior","portrait":"","open":["Benteng sudah kuat, tapi hewan di sekitarnya makin berani. Mereka mencium dapur kita dari jauh.","Buru dan kurangi populasi mereka. Jangan biarkan mereka menganggap benteng ini sebagai tempat makan."],"close":["Jalur sekitar benteng sudah tenang. Hewan-hewan itu belajar menjauh, dan kita belajar bertahan."]},"ch1_jakarta_sinyal":{"speaker":"Suara Parau","portrait":"","open":["... Proyek Fajar ... Jakarta ... menara ... suara ini ... kalau kau mendengar ini, cari menara itu ...","Sinyal itu terputus sebelum sempat menjelaskan. Tapi satu nama tertinggal di kepalamu: Proyek Fajar."],"close":["Sinyal itu bukan kebetulan. Seseorang di Jakarta masih mencoba menghubungi dunia luar. Dan sekarang, kau yang mendengarnya."]},"ch2_jakarta_markas":{"speaker":"Pemandu Jakarta","portrait":"","open":["Menara itu dikuasai bandit. Mereka memakai sinyalnya untuk memancing siapa pun yang masih percaya pada dunia lama.","Rebut menara itu. Bukan karena menaranya, tapi karena apa yang disembunyikannya."],"close":["Menara sudah kembali. Di dalamnya, ada koordinat samar menuju Surabaya. Jejak Proyek Fajar makin jelas."]},"ch3_surabaya_informasi":{"speaker":"Pedagang Surabaya","portrait":"","open":["Informasi di sini bukan barang gratis. Pedagang tahu soal Proyek Fajar, tapi pengetahuan itu dibayar dengan barang, bukan janji.","Bawa apa yang mereka minta. Di Surabaya, kejujuran diukur dari apa yang kau bawa di tas, bukan dari kata-katamu."],"close":["Informasi sudah di tangan. Bandung. Bunker riset yang terbakar. Di sanalah arsip itu disimpan, kalau masih ada yang tersisa."]},"ch4_bandung_arsip":{"speaker":"Peneliti Bandung","portrait":"","open":["Arsip Proyek Fajar ada di bunker ini, tapi bunker ini terbakar dan dijaga oleh mereka yang tidak ingin arsip itu dibaca.","Kami butuh orang yang berani masuk. Peneliti tidak bisa bertarung, tapi kami bisa membaca apa yang kau bawa keluar."],"close":["Arsip sudah selamat. Data dari Bandung menunjuk ke sebuah brankas di Bali. Jejak ini belum putus."]},"ch5_bali_penjaga":{"speaker":"Penjaga Enclave","portrait":"","open":["Enclave tidak percaya pada orang asing. Banyak yang datang dengan janji, sedikit yang pulang dengan izin.","Buktikan dirimu lewat ujian kami. Bukan dengan kata-kata, tapi dengan apa yang kau lakukan di hadapan penjaga."],"close":["Kau lulus ujian. Brankas itu ada di dalam, dan isinya bukan harta. Isinya peta menuju jantung rimba Kalimantan."]},"ch6_kalimantan_jejak":{"speaker":"Dukun Suku","portrait":"assets/images/enemies/dukun_bayangan.webp","open":["Peta tua itu menunjuk ke pedalaman. Fasilitas Proyek Fajar tersembunyi di sana, dijaga rimba dan mereka yang menganggapnya keramat.","Siapkan perbekalan untuk ekspedisi jauh. Rimba tidak mengampuni orang yang berangkat setengah-setengah."],"close":["Perbekalan sudah lengkap. Jalan ke jantung rimba sudah terbuka. Pergilah sebelum rimba berubah pikiran."]},"ch7_kalimantan_fasilitas":{"speaker":"Penjaga Fasilitas","portrait":"","open":["Fasilitas itu nyata, tapi tidak ada jalan damai menuju pintu utamanya. Binatang buas dan pemburu suku menganggap tempat itu keramat.","Kalau kau memaksa masuk, kau harus melewati mereka. Tidak ada negosiasi dengan penjaga yang sudah bersumpah."],"close":["Pintu utama sudah terbuka. Di dalamnya, inti Proyek Fajar menunggu. Kau sudah sejauh ini, jangan berhenti di ambang."]},"ch8_fajar_terbit":{"speaker":"Teknisi Bandung Collective","portrait":"","open":["Di depanmu ada reaktor purwarupa. Satu mesin yang bisa menerangi lima wilayah sekaligus, kalau kau berani menyalakannya.","Kumpulkan komponen terakhir dan peralatan medis untuk tim yang akan menjaganya. Fajar tidak terbit sendiri."],"close":["Fajar sudah terbit. Lima wilayah kini punya cahaya yang sama. Dan ceritamu, dari benteng pertama sampai ke sini, sudah lengkap. Untuk sekarang."]},"side_pedagang_kehausan":{"speaker":"Pedagang Keliling","portrait":"","open":["Airku habis di tengah perjalanan. Daganganku masih ada, tapi tenggorokanku sudah tidak bisa diajak bicara.","Bawakan aku air bersih. Sebagai balas budi, aku tidak akan melupakan siapa yang menolong pedagang di jalan."],"close":["Air itu menyelamatkan perjalananku. Dagangan bisa dicari lagi, nyawa tidak. Terima kasih, kawan."]},"side_bersihkan_pasar":{"speaker":"Pedagang Surabaya","portrait":"","open":["Preman pasar gelap makin meresahkan pedagang kecil. Mereka memalak, mengancam, dan membuat pasar jadi tempat takut.","Usir mereka. Pasar harus jadi tempat dagang, bukan tempat pemerasan."],"close":["Pasar sudah tenang lagi. Pedagang kecil bisa berdagang tanpa menoleh ke belakang setiap lima menit."]},"side_suku_cadang_langka":{"speaker":"Peneliti Bandung","portrait":"","open":["Kolektif sedang meriset alat baru, tapi suku cadang kami tidak cukup. Reruntuhan dan penjaga otomatis rusak menyimpan apa yang kami butuhkan.","Kumpulkan suku cadang itu. Riset tidak jalan tanpa bahan, dan bahan tidak datang sendiri."],"close":["Suku cadang sudah lengkap. Riset bisa lanjut, dan alat baru itu suatu hari mungkin menyelamatkan lebih banyak orang daripada senjata."]},"side_jakarta_pengungsi":{"speaker":"Kepala Pengungsi","portrait":"","open":["Kami bertahan di basement apartemen roboh. Persediaan menipis, dan anak-anak mulai kelaparan. Kami tidak minta banyak, hanya cukup untuk bertahan.","Bawakan persediaan untuk kami. Di reruntuhan ini, setiap kaleng makanan adalah satu hari lagi untuk hidup."],"close":["Persediaan sudah sampai. Anak-anak sudah makan malam ini. Kami tidak akan melupakan siapa yang datang saat tidak ada yang datang."]},"side_jakarta_reruntuhan":{"speaker":"Tukang Besi","portrait":"","open":["Pagar pertahanan pos terdepan jebol diserang bandit. Aku bisa menempa ulang, tapi aku kehabisan besi tua dan batu.","Bawakan material itu. Pagar yang kuat adalah perbedaan antara pos yang bertahan dan pos yang jadi cerita."],"close":["Pagar sudah ditempa ulang, lebih kuat dari sebelumnya. Pos ini aman lagi, untuk sekarang."]},"side_surabaya_konvoi":{"speaker":"Kepala Konvoi","portrait":"","open":["Konvoi dagang harus melewati teritori preman pasar gelap. Mereka tidak menyerang konvoi yang dikawal, tapi mereka menyerang konvoi yang sendirian.","Kawal kami sampai lewat. Pastikan tidak ada yang berani mendekat."],"close":["Konvoi sudah lewat dengan selamat. Dagangan sampai, pedagang selamat, dan preman itu belajar bahwa konvoi ini tidak sendirian."]},"side_bandung_obat":{"speaker":"Tabib Kolektif","portrait":"","open":["Wabah demam melanda barak pengungsi. Aku merawat yang sakit, tapi herbal dan perbanku habis lebih cepat daripada pasien datang.","Bawakan herbal segar dan perban. Setiap ramuan adalah satu orang yang tidak jadi demam semalaman."],"close":["Obat sudah cukup untuk semua barak. Demam mulai turun. Terima kasih sudah datang sebelum wabah ini jadi cerita duka."]},"side_bali_upacara":{"speaker":"Penjaga Enclave","portrait":"","open":["Enclave akan menggelar upacara untuk para penjaga yang gugur. Upacara tidak bisa digelar tanpa sesaji yang layak.","Bantu siapkan herbal dan makanan untuk sesaji. Menghormati yang gugur adalah cara kami mengingat kenapa kami masih menjaga."],"close":["Sesaji sudah lengkap. Upacara bisa digelar dengan layak. Para penjaga yang gugur tidak dilupakan."]},"side_bali_penyusup":{"speaker":"Penjaga Enclave","portrait":"","open":["Penyusup terlihat menyelinap lewat pesisir selatan malam ini. Kalau mereka mencapai gerbang dalam, Enclave tidak lagi aman.","Cegat mereka sebelum gerbang dalam. Jangan biarkan mereka melihat apa yang kami lindungi."],"close":["Pesisir sudah bersih. Gerbang dalam tetap tertutup, dan Enclave tetap menjadi tempat yang sulit ditembus."]},"side_kalimantan_ramuan":{"speaker":"Dukun Suku","portrait":"assets/images/enemies/dukun_bayangan.webp","open":["Aku meramu obat kuat dari bisa ular dan herbal rimba. Bahan segar itu mahal harganya, karena rimba tidak memberikannya dengan mudah.","Bawakan bisa dan herbal itu. Aku berani membayar mahal untuk bahan yang benar-benar segar."],"close":["Ramuan sudah jadi, dan khasiatnya seperti yang dijanjikan. Rimba memberi, dukun meramu, kau yang mengantar. Lingkaran itu lengkap."]},"contract_blue_tiger":{"speaker":"Ketua Blue Tiger","portrait":"assets/images/character/vn_bluetiger.png","open":["Blue Tiger hanya menerima pemburu sejati. Kami membaca medan dari jejak, dan jejakmu akan bicara lebih jujur daripada kata-katamu.","Buktikan insting berburumu. Tumbangkan binatang buas yang meneror jalur air kami."],"close":["Kau berburu seperti harimau: sabar, tepat, dan tanpa ragu. Blue Tiger menerimamu."]},"contract_mojang_beauty":{"speaker":"Perwakilan Mojang Beauty","portrait":"","open":["Mojang Beauty percaya semua jalan bertahan hidup punya nilai. Tidak ada satu jalan yang benar untuk semua orang.","Tunjukkan keseimbanganmu: rawat yang sakit, bagi air bersih, dan jangan memilih satu jalan sambil menghina jalan lain."],"close":["Keseimbanganmu sudah terbukti. Mojang Beauty menerimamu, apa pun jalan yang kau pilih sebelumnya."]},"contract_seafire":{"speaker":"Komandan Seafire","portrait":"assets/images/character/vn_seafire.png","open":["Seafire tidak butuh pengecut. Dunia lama harus dibakar habis, mulai dari para pengacau yang merayap di reruntuhan.","Buktikan keberanianmu. Api tidak menunggu orang yang ragu."],"close":["Kau sudah dibaptis api. Seafire menerimamu, dan apimu kini menyala bersama kami."]},"contract_viking_bonex":{"speaker":"Ketua Viking Bonex","portrait":"","open":["Bagi Viking Bonex, hukumnya sederhana: yang kuat yang bertahan. Yang lemah tidak ditolong dengan kata-kata, tapi dengan kekuatan.","Hancurkan para penindas pasar dan bandit jalanan dengan tanganmu. Tunjukkan bahwa kau kuat."],"close":["Kekuatanmu sudah terbukti. Viking Bonex menerimamu. Di sini, yang kuat tidak perlu menjelaskan dirinya."]},"contract_white_ghost":{"speaker":"Penjaga White Ghost","portrait":"assets/images/character/vn_whiteghost.png","open":["White Ghost menjaga kemurnian wilayahnya dari kontaminasi dunia yang hancur. Tidak ada kompromi, tidak ada jejak, tidak ada ampun.","Bersihkan para penyusup itu. Kemurnian dijaga dengan tindakan, bukan dengan doa."],"close":["Wilayah sudah bersih, tanpa jejak. White Ghost menerimamu. Kemurnian itu kini juga menjadi tanggung jawabmu."]}};
   var TILE_ICONS = {
@@ -3175,10 +3403,10 @@
   var combatReturn = "loot";
   function cheb(a, b) { return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)); }
   function hitChance(dist) { return Math.max(25, Math.min(97, 92 - dist * 4)); }
-  function rollCrit() { return Math.random() < 0.10; }
-  function weaponDmg(w) {
+  function rollCrit(chance) { return Math.random() * 100 < (typeof chance === "number" ? chance : 10); }
+  function weaponDmg(w, critChance) {
     var dmg = w.dmgMin + Math.floor(Math.random() * (w.dmgMax - w.dmgMin + 1));
-    var crit = rollCrit();
+    var crit = rollCrit(critChance);
     if (crit) { dmg = Math.round(dmg * 1.5); }
     return { dmg: dmg, crit: crit };
   }
@@ -3241,7 +3469,7 @@
     combatOpen = true;
     combatReturn = from || "loot";
     var e = pickEnemy();
-    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), defPool: armorDef(s), ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && s.equipment.weapon && ITEMS[s.equipment.weapon]) ? s.equipment.weapon : "fist", weapon2: (s.equipment && s.equipment.weapon2 && ITEMS[s.equipment.weapon2]) ? s.equipment.weapon2 : null, pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null };
+    combat = { enemy: e, px: 0, py: 6, ex: 6, ey: 0, ehp: e.hp, earmor: 0, parmor: armorDef(s), defPool: armorDef(s), pStatus: [], eStatus: [], defRendahAdded: false, ap: MAX_AP, maxAp: MAX_AP, weapon: (s.equipment && s.equipment.weapon && ITEMS[s.equipment.weapon]) ? s.equipment.weapon : "fist", weapon2: (s.equipment && s.equipment.weapon2 && ITEMS[s.equipment.weapon2]) ? s.equipment.weapon2 : null, pendingAction: null, acted: false, over: false, lock: false, enemyPending: false, flashCell: null, tiles: null };
     combat.tiles = genTiles();
     $("loot").classList.add("hidden");
     $("map").classList.add("hidden");
@@ -3356,7 +3584,7 @@
     var card = document.createElement("div");
     card.className = "eCard" + ((!combat.over && combat.pendingAction && combat.pendingAction !== "move") ? " targetable" : "");
     var iconHtml = e.img ? '<img src="' + e.img + '" alt="' + e.name + '">' : e.letter;
-    card.innerHTML = '<div class="eIcon">' + iconHtml + '</div><div class="eBody"><div class="eName">' + e.name + '</div><div class="eHpTrack"><div class="eHpFill" style="width:' + Math.max(0, combat.ehp / e.hp * 100) + '%"></div></div><div class="eHpVal">' + Math.max(0, combat.ehp) + '/' + e.hp + '</div><div class="eMeta"><span>DEF 0</span><span class="dmg">Serangan ' + e.dmgMin + '-' + e.dmgMax + '</span></div></div>';
+    card.innerHTML = '<div class="eIcon">' + iconHtml + '</div><div class="eBody"><div class="eName">' + e.name + '</div>' + statusLabelsHtml(combat.eStatus) + '<div class="eHpTrack"><div class="eHpFill" style="width:' + Math.max(0, combat.ehp / e.hp * 100) + '%"></div></div><div class="eHpVal">' + Math.max(0, combat.ehp) + '/' + e.hp + '</div><div class="eMeta"><span>DEF 0</span><span class="dmg">Serangan ' + e.dmgMin + '-' + e.dmgMax + '</span></div></div>';
     card.addEventListener("click", function () {
       if (!combat || combat.over || combat.lock) { return; }
       if (combat.pendingAction && combat.pendingAction !== "move") { playerAttack(); }
@@ -3410,6 +3638,8 @@
             var pct = isPlayer ? Math.max(0, s.hp) : Math.max(0, combat.ehp / combat.enemy.hp * 100);
             hp.innerHTML = '<i style="width:' + pct + '%"></i>';
             tok.appendChild(hp);
+            var stHtml = statusLabelsHtml(isPlayer ? combat.pStatus : combat.eStatus);
+            if (stHtml) { var stEl = document.createElement("div"); stEl.innerHTML = stHtml; tok.appendChild(stEl.firstChild); }
             cell.appendChild(tok);
           }
           cell.addEventListener("click", function () { onTileClick(cx, cy); });
@@ -3590,7 +3820,10 @@
       } catch (e) { missDone(); }
       return;
     }
-    var r = weaponDmg(w);
+    var r = weaponDmg(w, critChanceFor(s, combat.weapon));
+    var weff = weaponEffectFor(s, combat.weapon);
+    var lonceng = !!(weff && weff.lonceng && Math.random() * 100 < weff.lonceng);
+    if (lonceng) { r.dmg = r.dmg * 2; }
     var dmgMult = (1 + skillBonus(s, "senjata") / 100) * damageMultKondisi(s);
     if (!w.ammo) { dmgMult *= 1 + subPct(s, "pukulan_berat") / 100; }
     if (!combat.firstHitDone) { dmgMult *= 1 + subPct(s, "tangan_senyap") / 100; }
@@ -3604,9 +3837,28 @@
       combat.flashCell = { x: combat.ex, y: combat.ey };
       showFloat(combat.ex, combat.ey, (r.crit ? "CRITICAL " : "") + "-" + r.dmg, r.crit ? "crit" : "");
       AudioMan.sfx("hit");
+      var extra = "";
+      if (lonceng) {
+        extra += " Lonceng berbunyi, damage 2x dan musuh terdorong mundur!";
+        showFloat(combat.ex, combat.ey, "LONCENG!", "crit");
+        var kx = combat.ex + Math.sign(combat.ex - combat.px), ky = combat.ey + Math.sign(combat.ey - combat.py);
+        if (kx >= 0 && kx < COMBAT_COLS && ky >= 0 && ky < COMBAT_ROWS && !tileBlocked(kx, ky)) { combat.ex = kx; combat.ey = ky; }
+      }
+      if (combat.ehp > 0 && weff && weff.type) {
+        var applied = applyStatus(combat.eStatus, weff, r.dmg, !!combat.enemy.isBoss, null);
+        if (applied === "kebal-boss") { extra += " Boss kebal " + STATUS_LABEL[weff.type] + "."; showFloat(combat.ex, combat.ey, "KEBAL " + STATUS_LABEL[weff.type], "miss"); }
+        else if (applied) { extra += " " + combat.enemy.name + " kena " + STATUS_LABEL[applied] + "!"; showFloat(combat.ex, combat.ey, STATUS_LABEL[applied], "st-" + applied); }
+      }
+      if (combat.ehp > 0 && isMeleeWeapon(combat.weapon)) {
+        equippedArmorBuffs(s).forEach(function (x) {
+          if (!x.buff.meleeEffect) { return; }
+          var ap2 = applyStatus(combat.eStatus, x.buff.meleeEffect, r.dmg, !!combat.enemy.isBoss, null);
+          if (ap2 && ap2 !== "kebal-boss") { extra += " Cakar Beruang Kutub membuat musuh " + STATUS_LABEL[ap2] + "!"; }
+        });
+      }
       combat.lock = false;
       if (combat.ehp <= 0) { renderCombat(); endCombat(true); return; }
-      $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + ". HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
+      $("combatLog").textContent = "Kamu menyerang " + combat.enemy.name + " dengan " + w.name + ", damage " + r.dmg + (r.crit ? " — CRITICAL!" : "") + "." + extra + " HP musuh " + Math.max(0, combat.ehp) + ". AP tersisa " + combat.ap + ".";
       renderCombat();
     };
     try {
@@ -3659,8 +3911,43 @@
     combat.enemyPending = true;
     setTimeout(function () { if (combat) { combat.enemyPending = false; } enemyTurn(); }, delay);
   }
+  function tickStatuses(list) {
+    var totalDot = 0, notes = [], skip = false;
+    (list || []).slice().forEach(function (x) {
+      if (x.type === "stun" || x.type === "freeze") { skip = true; notes.push(STATUS_LABEL[x.type]); }
+      else if (x.dot > 0) { totalDot += x.dot; notes.push(STATUS_LABEL[x.type] + " -" + x.dot); }
+      x.turns -= 1;
+    });
+    for (var i = list.length - 1; i >= 0; i--) { if (list[i].turns <= 0) { list.splice(i, 1); } }
+    return { dot: totalDot, notes: notes, skip: skip };
+  }
+  function maybeLiontinDef(s) {
+    if (!combat || combat.defRendahAdded || !s || s.hp >= 30) { return ""; }
+    var add = 0;
+    equippedArmorBuffs(s).forEach(function (x) { add += x.buff.defRendah || 0; });
+    if (!add) { return ""; }
+    combat.defRendahAdded = true;
+    combat.parmor += add; combat.defPool += add;
+    return " Liontin Jantung Es: DEF +" + add + " karena HP di bawah 30%.";
+  }
   function enemyTurn() {
     if (!combat || combat.over || combat.lock) { return; }
+    var tickE = tickStatuses(combat.eStatus);
+    if (tickE.dot > 0) {
+      combat.ehp = Math.max(0, combat.ehp - tickE.dot);
+      showFloat(combat.ex, combat.ey, "-" + tickE.dot, "crit");
+      if (combat.ehp <= 0) {
+        $("combatLog").textContent = combat.enemy.name + " tumbang oleh " + tickE.notes.join(", ") + ".";
+        renderCombat(); endCombat(true); return;
+      }
+    }
+    if (tickE.skip) {
+      combat.ap = Math.min(MAX_AP, combat.ap + (combat.acted ? 1 : 2));
+      combat.acted = false;
+      $("combatLog").textContent = combat.enemy.name + " tidak bisa bergerak (" + tickE.notes.join(", ") + "), kehilangan giliran. Giliranmu lagi.";
+      setTurnTag(true); renderCombat();
+      return;
+    }
     combat.lock = true;
     var turnMark = combat;
     setTimeout(function () {
@@ -3689,6 +3976,30 @@
         combat.ap = Math.min(MAX_AP, combat.ap + gain);
         combat.acted = false;
         combat.lock = false;
+        var sp = loadSave();
+        var tickP = tickStatuses(combat.pStatus);
+        if (sp && tickP.dot > 0) {
+          var absorbedDot = Math.min(combat.defPool, tickP.dot);
+          combat.defPool -= absorbedDot;
+          sp.hp = clamp(sp.hp - (tickP.dot - absorbedDot));
+          saveGame(sp); refreshHud();
+          showFloat(combat.px, combat.py, "-" + tickP.dot, "crit");
+          if (sp.hp <= 0) { renderCombat(); endCombat(false); return; }
+        }
+        if (sp) {
+          var regen = 0;
+          equippedArmorBuffs(sp).forEach(function (x) { regen += x.buff.defenseRegen || 0; });
+          if (regen > 0 && !hasStatus(combat.pStatus, "poison")) {
+            combat.defPool = Math.min(combat.parmor, combat.defPool + regen);
+          }
+          maybeLiontinDef(sp);
+        }
+        if (tickP.skip) {
+          $("combatLog").textContent = "Kamu tidak bisa bergerak (" + tickP.notes.join(", ") + "), kehilangan giliran.";
+          setTurnTag(false); renderCombat();
+          scheduleEnemyTurn(500);
+          return;
+        }
         setTurnTag(true);
         renderCombat();
       }
@@ -3708,8 +4019,16 @@
         });
         return;
       }
-      var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax });
+      var r = weaponDmg({ dmgMin: combat.enemy.dmgMin, dmgMax: combat.enemy.dmgMax }, 10);
       var raw = r.dmg;
+      var sBlock = loadSave();
+      var blocked = false;
+      if (sBlock) {
+        equippedArmorBuffs(sBlock).forEach(function (x) {
+          if (x.buff.resist && x.buff.resist.type === "block" && Math.random() * 100 < x.buff.resist.chance) { blocked = true; }
+        });
+      }
+      if (blocked) { raw = Math.max(1, Math.round(raw / 2)); }
       var absorbed = Math.min(combat.defPool, raw);
       var dmg = raw - absorbed; /* DEF perisai ala Day R: habis dulu, baru HP */
       animateLunge("enemy", tx, ty, true, function () {
@@ -3723,11 +4042,31 @@
         combat.flashCell = { x: combat.px, y: combat.py };
         showFloat(combat.px, combat.py, dmg > 0 ? (r.crit ? "CRITICAL " : "") + "-" + dmg : "DEF -" + absorbed, r.crit ? "crit" : "");
         AudioMan.sfx("hit");
+        var extraText = blocked ? " Perisai menangkis, damage setengah." : "";
+        if (s) {
+          extraText += maybeLiontinDef(s);
+          var kebalList = [], resistMap = {};
+          equippedArmorBuffs(s).forEach(function (x) {
+            (x.buff.kebal || []).forEach(function (t) { kebalList.push(t); });
+            if (x.buff.resist && x.buff.resist.type !== "block") { resistMap[x.buff.resist.type] = Math.max(resistMap[x.buff.resist.type] || 0, x.buff.resist.chance); }
+          });
+          var eeff = ENEMY_EFFECTS[combat.enemy.name];
+          if (eeff && !(resistMap[eeff.type] && Math.random() * 100 < resistMap[eeff.type])) {
+            var apE = applyStatus(combat.pStatus, eeff, raw, false, kebalList);
+            if (apE === "kebal") { extraText += " Kamu kebal " + STATUS_LABEL[eeff.type] + "."; }
+            else if (apE) { extraText += " Kamu kena " + STATUS_LABEL[apE] + "!"; showFloat(combat.px, combat.py, STATUS_LABEL[apE], "st-" + apE); }
+          }
+          equippedArmorBuffs(s).forEach(function (x) {
+            if (!x.buff.reflect || combat.ehp <= 0) { return; }
+            var apR = applyStatus(combat.eStatus, x.buff.reflect, raw, !!combat.enemy.isBoss, null);
+            if (apR && apR !== "kebal-boss") { extraText += " " + ITEMS[x.id].name + " memantulkan " + STATUS_LABEL[apR] + " ke musuh!"; }
+          });
+        }
         renderCombat();
         if (s && s.hp <= 0) { endCombat(false); return; }
         var chestItem = (s && s.equipment && s.equipment.chest) ? ITEMS[s.equipment.chest] : null;
         if (!chestItem || !chestItem.counter) {
-          $("combatLog").textContent = combat.enemy.name + " menyerangmu, " + (absorbed > 0 ? "DEF menahan " + absorbed + " (sisa DEF " + combat.defPool + ")" + (dmg > 0 ? ", HP -" + dmg : "") : "HP -" + dmg) + (r.crit ? " — CRITICAL!" : "") + ". Giliranmu lagi.";
+          $("combatLog").textContent = combat.enemy.name + " menyerangmu, " + (absorbed > 0 ? "DEF menahan " + absorbed + " (sisa DEF " + combat.defPool + ")" + (dmg > 0 ? ", HP -" + dmg : "") : "HP -" + dmg) + (r.crit ? " — CRITICAL!" : "") + "." + extraText + " Giliranmu lagi.";
           finishTurn();
           return;
         }
@@ -3744,7 +4083,7 @@
             endCombat(true);
             return;
           }
-          $("combatLog").textContent = combat.enemy.name + " menyerangmu, " + (absorbed > 0 ? "DEF menahan " + absorbed + " (sisa DEF " + combat.defPool + ")" + (dmg > 0 ? ", HP -" + dmg : "") : "HP -" + dmg) + (r.crit ? " — CRITICAL!" : "") + "." + counterText + " Giliranmu lagi.";
+          $("combatLog").textContent = combat.enemy.name + " menyerangmu, " + (absorbed > 0 ? "DEF menahan " + absorbed + " (sisa DEF " + combat.defPool + ")" + (dmg > 0 ? ", HP -" + dmg : "") : "HP -" + dmg) + (r.crit ? " — CRITICAL!" : "") + "." + extraText + counterText + " Giliranmu lagi.";
           finishTurn();
         });
       });

@@ -1503,13 +1503,13 @@ private fun SosialPanel(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth(0.92f)
-                .widthIn(max = 560.dp)
-                .heightIn(max = maxHeight * 0.86f)
+                .fillMaxWidth(0.78f)
+                .widthIn(max = 460.dp)
+                .heightIn(max = maxHeight * 0.82f)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xE6181108))
                 .border(1.dp, Color(0x8CD8B96A), RoundedCornerShape(12.dp))
-                .padding(10.dp)
+                .padding(8.dp)
                 .verticalScroll(rememberScrollState())
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1700,7 +1700,7 @@ private fun SosialPanel(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PopupButton("Kirim", true, Modifier.weight(1f)) {
+                    PopupButton("Kirim", true, Modifier.width(96.dp)) {
                         val text = input
                         onMailSend(text) { hasil ->
                             if (hasil == "ok") {
@@ -1711,20 +1711,23 @@ private fun SosialPanel(
                             }
                         }
                     }
-                    PopupButton("Batal", true, Modifier.weight(1f)) { onAction("sosial:compose:cancel") }
+                    PopupButton("Batal", true, Modifier.width(80.dp)) { onAction("sosial:compose:cancel") }
                 }
             } else {
                 // Tab Mail / Teman
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     SosialTabButton(
                         label = if (sosial.unread > 0) "Mail (${sosial.unread})" else "Mail",
                         active = sosial.tab != "teman",
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.width(110.dp)
                     ) { onAction("sosial:tab:mail") }
                     SosialTabButton(
                         label = "Teman",
                         active = sosial.tab == "teman",
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.width(110.dp)
                     ) { onAction("sosial:tab:teman") }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1776,10 +1779,10 @@ private fun SosialPanel(
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    PopupButton("Kirim Mail", true, Modifier.weight(1f)) {
+                                    PopupButton("Kirim Mail", true, Modifier.width(96.dp)) {
                                         onAction("sosial:friend:mail:" + teman.uid)
                                     }
-                                    PopupButton("Hapus", true, Modifier.weight(1f)) {
+                                    PopupButton("Hapus", true, Modifier.width(64.dp)) {
                                         onAction("sosial:friend:remove:" + teman.uid)
                                     }
                                 }

@@ -1426,3 +1426,11 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 #loot .loot-left { position: relative; }
 #loot .loot-left.searching::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: linear-gradient(105deg, transparent 35%, rgba(255, 230, 170, 0.14) 50%, transparent 65%); background-size: 220% 100%; animation: lootSweep 1.6s ease-in-out infinite; }
 @keyframes lootSweep { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
+
+/* v0.3.7 label status battle + statistik kerajinan + bongkar */
+.status-labels{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;margin-top:1px}
+.status-label{font-size:7px;font-weight:700;letter-spacing:.4px;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.65);color:#fff;line-height:1.5}
+.st-burn{color:#ffb347}.st-poison{color:#9be15d}.st-bleeding{color:#ff6b6b}.st-stun{color:#ffe066}.st-freeze{color:#7fd4ff}
+.dmgFloat.st-burn{color:#ffb347}.dmgFloat.st-poison{color:#9be15d}.dmgFloat.st-bleeding{color:#ff6b6b}.dmgFloat.st-stun{color:#ffe066}.dmgFloat.st-freeze{color:#7fd4ff}
+.kerajinan-stat{color:#e8c26a;font-size:11px}
+.btn-bongkar{opacity:.85}

@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.3.6-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.3.7-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,17 +113,17 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.3.6 — Loot Tersimpan + HUD Seragam
+## Rilis Terbaru v0.3.7 — Efek Status, Critical, dan Buff Event
 
-Hasil Cari Barang kini tersimpan di lokasi sampai diambil: tas penuh,
-keluar layar, atau disergap musuh tidak lagi menghilangkan loot.
-Tombol Cari diblokir selama loot sebelumnya belum diambil, Berburu
-tetap boleh, dan Ambil Semua tidak bisa menggandakan barang. Waktu
-mencari dipercepat jadi 6 detik dengan animasi titik berdenyut dan
-sapuan cahaya. HUD Profil, Loot, Tas, dan Markas diseragamkan dengan
-beranda: chip HP, Energi, Radiasi, dan Bensin berplat dengan ikon.
-Keduabelas ikon item Event Natal dipotong ulang dari lembar aslinya
-dengan transparansi yang benar dan diterangkan agar terbaca di Tas.
+Battle kini punya efek status ala Extinct Survival: Burn, Racun,
+Bleed, Stun, dan Freeze (BEKU) dengan label sisa giliran di token,
+boss kebal stun/freeze, racun memblokir regen Defense, dan critical
+x1,5. Equipment Event Natal punya buff masing-masing, termasuk
+lonceng Pistol Lonceng Kematian dan pantulan freeze Zirah Raja
+Badai Salju, statistiknya tampil di Tas dan Profil. Menu Sosial
+dipadatkan, Kerajinan menampilkan statistik tiap resep, item event
+dobel dari gacha kembali jadi 15 Bola Salju, dan equipment bisa
+dibongkar jadi material.
 
 ## Roadmap
 
