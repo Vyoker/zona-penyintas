@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.3.7"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.3.8"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1835,8 +1835,17 @@
         var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
         if (isFirearm) { label = isEquipped ? "Terpasang" : "Pasang"; }
         var ikon = (isArmor && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
-        cell.innerHTML = '<img src="' + ikon + '" alt="' + it.name + '"><b>' + itemDisplayName(s, id) + '</b>' + rarityHtml(id) + '<span>x' + s.inventory[id] + " — " + (effectText(it, s, id) || it.type) + '</span>' + (isFirearm ? '<span>' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '<button type="button"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button>";
-        cell.querySelector("button").addEventListener("click", function () {
+        /* v0.3.8 zona tetap: ikon/nama/rarity/stat/meta/tombol
+           tingginya direservasi sama untuk semua jenis item,
+           tombol satu baris menempel di bawah kartu. */
+        cell.innerHTML = '<img class="bag-icon" src="' + ikon + '" alt="' + it.name + '">' +
+          '<b class="bag-name">' + itemDisplayName(s, id) + '</b>' +
+          '<div class="bag-rarity">' + rarityHtml(id) + '</div>' +
+          '<span class="bag-stat">x' + s.inventory[id] + " — " + (effectText(it, s, id) || it.type) + '</span>' +
+          '<div class="bag-meta">' + (isFirearm ? '<span class="bag-ammo">' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '</div>' +
+          '<div class="bag-actions"><button type="button" class="bag-btn-main"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button></div>";
+        var actions = cell.querySelector(".bag-actions");
+        actions.querySelector("button").addEventListener("click", function () {
           if (equipSlot) { toggleEquip(id, equipSlot); }
           else { useItem(id); }
         });
@@ -1845,17 +1854,29 @@
           btnBongkar.className = "btn-bongkar";
           btnBongkar.textContent = "Bongkar";
           btnBongkar.addEventListener("click", function () { bongkarEquipment(id); });
-          cell.appendChild(btnBongkar);
+          actions.appendChild(btnBongkar);
         }
         if (isWeapon) {
           var btn2 = document.createElement("button"); btn2.type = "button";
           var isCadangan = !!(s.equipment && s.equipment.weapon2 === id);
-          btn2.textContent = isCadangan ? "Cadangan Terpasang" : "Jadikan Cadangan";
+          btn2.className = "btn-cadangan" + (isCadangan ? " active" : "");
+          btn2.textContent = "Cadangan";
+          btn2.title = isCadangan ? "Cadangan Terpasang" : "Jadikan Cadangan";
           btn2.addEventListener("click", function () { toggleEquip(id, "weapon2"); });
-          cell.appendChild(btn2);
+          actions.appendChild(btn2);
         }
         grid.appendChild(cell);
       })(keys[i]);
+    }
+    /* Slot kosong sampai 10: grid selalu penuh 5x2 berbingkai sama. */
+    if (keys.length > 0) {
+      var terisi = Math.min(keys.length - start, perPage);
+      for (var e = terisi; e < perPage; e++) {
+        var kosong = document.createElement("div");
+        kosong.className = "bag-cell bag-slot-empty";
+        kosong.setAttribute("aria-hidden", "true");
+        grid.appendChild(kosong);
+      }
     }
     $("bagPageInfo").textContent = (bagPage + 1) + "/" + pages;
     $("bagPrev").disabled = bagPage <= 0;

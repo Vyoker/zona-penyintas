@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.3.7-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.3.8-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,17 +113,14 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.3.7 — Efek Status, Critical, dan Buff Event
+## Rilis Terbaru v0.3.8 — Kartu Tas Konsisten
 
-Battle kini punya efek status ala Extinct Survival: Burn, Racun,
-Bleed, Stun, dan Freeze (BEKU) dengan label sisa giliran di token,
-boss kebal stun/freeze, racun memblokir regen Defense, dan critical
-x1,5. Equipment Event Natal punya buff masing-masing, termasuk
-lonceng Pistol Lonceng Kematian dan pantulan freeze Zirah Raja
-Badai Salju, statistiknya tampil di Tas dan Profil. Menu Sosial
-dipadatkan, Kerajinan menampilkan statistik tiap resep, item event
-dobel dari gacha kembali jadi 15 Bola Salju, dan equipment bisa
-dibongkar jadi material.
+Kartu item di Tas kini konsisten untuk semua jenis item: zona
+ikon, nama, kelangkaan, statistik, dan durabilitas tingginya tetap
+dan sejajar, tombol Pasang/Pakai, Bongkar, dan Cadangan satu baris
+menempel di bawah kartu sehingga tidak ada lagi tombol terpotong.
+Slot kosong diisi sel berbingkai sama sehingga grid selalu penuh
+5x2.
 
 ## Roadmap
 
