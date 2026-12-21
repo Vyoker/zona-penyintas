@@ -1483,7 +1483,8 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .char-panel { width: auto; position: relative; padding: 5px; overflow: hidden; display: flex; flex-direction: column; }
 #bagSideProfile { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .side-slots { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 4px; }
-.side-col { display: grid; grid-template-rows: repeat(4, 1fr); gap: 4px; min-height: 0; }
+.side-col { display: grid; grid-template-rows: repeat(3, 1fr); gap: 4px; min-height: 0; }
+.side-slots-small { flex: none; display: grid; grid-template-columns: 44px 44px; gap: 4px; height: 36px; }
 .side-slot { position: relative; display: flex; align-items: center; justify-content: center; padding: 2px; min-height: 0; background: linear-gradient(160deg, rgba(214,192,150,.9), rgba(178,152,108,.9)); border: 1px solid var(--border-color); cursor: pointer; overflow: hidden; }
 .side-slot img { max-width: 92%; max-height: 92%; object-fit: contain; }
 .side-slot.empty span { font-size: 7.5px; color: #4a3a20; letter-spacing: .3px; }

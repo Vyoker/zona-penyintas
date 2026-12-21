@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.3"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.4"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -73,6 +73,9 @@
   function bagCapacity(s) {
     var v = ensureVehicle(s);
     var bonus = (v && v.poi === s.poi) ? VEHICLE_DEFS[v.id].kapasitas : 0;
+    /* v0.4.4 slot Tas ala Day R: Tas Penyintas terpasang +15 kg. */
+    var bp = s.equipment && s.equipment.backpack;
+    if (bp && ITEMS[bp] && ITEMS[bp].effect && ITEMS[bp].effect.capacity) { bonus += ITEMS[bp].effect.capacity; }
     return 30 + bonus;
   }
   function fmtKg(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
@@ -221,7 +224,7 @@
     bone_chestguard: { name: "Pelindung Dada Tulang", icon: "bone_chestguard.webp", type: "armor", slot: "chest", effect: {"defense": 12}, dur: 52, desc: "Rangkaian tulang yang diikat tali, melindungi dada dari cakaran dan tusukan." },
     wolf_fur_cloak: { name: "Jubah Bulu Serigala", icon: "wolf_fur_cloak.webp", type: "armor", slot: "chest", effect: {"defense": 14}, dur: 56, desc: "Jubah hangat dari bulu serigala. Melindungi dari dingin malam dan gigitan binatang." },
     scrap_greaves: { name: "Pelindung Kaki Seng", icon: "scrap_greaves.webp", type: "armor", slot: "legs", effect: {"defense": 10}, dur: 52, desc: "Lempengan seng yang dibentuk melindungi kaki. Berisik, tapi menyelamatkan nyawa." },
-    snakeskin_grips: { name: "Sarung Tangan Kulit Ular", icon: "snakeskin_grips.webp", type: "armor", slot: "accessory", effect: {"defense": 14}, dur: 60, desc: "Sarung tangan dari kulit samak bermotif ular. Cengkeraman mantap, perlindungan solid." },
+    snakeskin_grips: { name: "Sarung Tangan Kulit Ular", icon: "snakeskin_grips.webp", type: "armor", slot: "offhand", effect: {"defense": 14}, dur: 60, desc: "Sarung tangan dari kulit samak bermotif ular. Cengkeraman mantap, perlindungan solid." },
     reinforced_helmet: { name: "Helm Baja Tempa", icon: "reinforced_helmet.webp", type: "armor", slot: "head", effect: {"defense": 18}, dur: 82, desc: "Helm tempur dari logam tempa. Satu-satunya yang berdiri antara kepalamu dan pentungan bandit." },
     bear_fur_armor: { name: "Zirah Bulu Beruang", icon: "bear_fur_armor.webp", type: "armor", slot: "chest", effect: {"defense": 22}, dur: 90, desc: "Zirah tebal dari bulu beruang madu berlapis kulit samak. Hangat dan nyaris tak tertembus." },
     riot_shield: { name: "Perisai Anti Huru-Hara", icon: "riot_shield.webp", type: "armor", slot: "offhand", effect: {"defense": 35}, dur: 98, desc: "Perisai polisi yang dipulung dari reruntuhan. Dinding berjalan bagi pemiliknya." },
@@ -262,12 +265,14 @@
     pemburu_badai_salju: { name: "Pemburu Badai Salju", icon: "pemburu_badai_salju.webp", type: "weapon", effect: {"damage": 65}, dur: 120, desc: "Senapan angin berteropong yang diselimuti embun beku. Pelurunya meluncur senyap seperti salju pertama yang jatuh." },
     busur_anak_panah_beku: { name: "Busur Anak Panah Beku", icon: "busur_anak_panah_beku.webp", type: "weapon", effect: {"damage": 45}, dur: 100, desc: "Busur kayu gelap berukir keping salju. Anak panahnya terasa sedingin es yang belum mencair sejak dunia runtuh." },
     mantel_serigala_malam_natal: { name: "Mantel Serigala Malam Natal", icon: "mantel_serigala_malam_natal.webp", type: "armor", slot: "chest", effect: {"defense": 32}, dur: 105, desc: "Mantel bulu serigala bertrim merah lusuh. Dipakai berburu di malam Natal, hangatnya mengalahkan dingin dan cakaran." },
-    cakar_beruang_kutub: { name: "Cakar Beruang Kutub", icon: "cakar_beruang_kutub.webp", type: "armor", slot: "accessory", effect: {"defense": 16}, dur: 75, desc: "Sarung tangan bulu tebal bercakar tulang beruang. Cengkeramannya sekuat beruang yang mempertahankan anaknya." },
+    cakar_beruang_kutub: { name: "Cakar Beruang Kutub", icon: "cakar_beruang_kutub.webp", type: "armor", slot: "offhand", effect: {"defense": 16}, dur: 75, desc: "Sarung tangan bulu tebal bercakar tulang beruang. Cengkeramannya sekuat beruang yang mempertahankan anaknya." },
     kapak_pemecah_danau_beku: { name: "Kapak Pemecah Danau Beku", icon: "kapak_pemecah_danau_beku.webp", type: "weapon", effect: {"damage": 68}, dur: 130, desc: "Kapak bermata es bening yang konon sanggup membelah danau beku sekali ayun. Dinginnya merambat sampai ke tulang musuh." },
     pistol_lonceng_kematian: { name: "Pistol Lonceng Kematian", icon: "pistol_lonceng_kematian.webp", type: "weapon", effect: {"damage": 62}, dur: 120, desc: "Pistol berhias lonceng emas dan pita merah. Loncengnya berdenting sekali sebelum tembakan terakhir terdengar." },
     senapan_kembang_api: { name: "Senapan Kembang Api Tahun Baru", icon: "senapan_kembang_api.webp", type: "weapon", effect: {"damage": 110}, dur: 150, desc: "Senapan bercat merah hijau emas sisa perayaan tahun baru. Setiap tembakannya meriah seperti kembang api, dan sama mematikannya." },
     liontin_jantung_es: { name: "Liontin Jantung Es", icon: "liontin_jantung_es.webp", type: "armor", slot: "accessory", effect: {"defense": 18}, dur: 120, desc: "Liontin berbentuk jantung dari es yang tak pernah mencair. Berdenyut dingin di dada pemakainya." },
     zirah_raja_badai_salju: { name: "Zirah Raja Badai Salju", icon: "zirah_raja_badai_salju.webp", type: "armor", slot: "chest", effect: {"defense": 85}, snowAura: true, dur: 175, desc: "Zirah baja gelap bermantel bulu dan kristal es milik Raja Badai Salju, hadiah utama Event Gacha Bola Salju. DEF 85 dan aura salju berdenyut mengelilingimu di peta selama terpasang." },
+    /* v0.4.4 slot Tas ala Day R */
+    tas_penyintas: { name: "Tas Penyintas", icon: "tas_penyintas.webp", type: "armor", slot: "backpack", effect: {"capacity": 15}, dur: 90, desc: "Ransel kanvas tambalan berikat kulit dengan gulungan selimut di atasnya. Terpasang menambah kapasitas tas +15 kg." },
   };
   var LOOT_TABLES = {
     alun: [["canned_food_01", 20], ["water_bottle_01", 20], ["herbs", 25], ["wood_plank", 20], ["herbs", 15], ["stone", 15], ["ragged_hat", 8], ["torn_jacket", 6]],
@@ -431,7 +436,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0, pendingLoot: [], pendingLootPoi: null };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, backpack: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0, pendingLoot: [], pendingLootPoi: null };
   }
   function loadSave() {
     var s = null;
@@ -450,9 +455,17 @@
     }
     /* Migrasi v0.2.8: slot equipment ala ES (head/chest/legs/weapon/
        offhand/accessory) + slot kendaraan. Armor lama pindah ke slotnya. */
-    ["head", "chest", "legs", "offhand", "accessory", "vehicle"].forEach(function (slot) {
+    ["head", "chest", "legs", "offhand", "accessory", "backpack", "vehicle"].forEach(function (slot) {
       if (s.equipment[slot] === undefined) { s.equipment[slot] = null; }
     });
+    /* v0.4.4 slot Armor ala Day R: sarung tangan (Cakar Beruang
+       Kutub, Sarung Tangan Kulit Ular) pindah Aksesori -> Armor
+       (offhand). Bila Armor terisi perisai, item tetap di Tas,
+       tidak hilang dan tidak dobel. */
+    if (s.equipment.accessory === "cakar_beruang_kutub" || s.equipment.accessory === "snakeskin_grips") {
+      if (!s.equipment.offhand) { s.equipment.offhand = s.equipment.accessory; }
+      s.equipment.accessory = null;
+    }
     if (s.equipment.armor) {
       var oldArmor = ITEMS[s.equipment.armor];
       if (oldArmor && oldArmor.slot && !s.equipment[oldArmor.slot]) { s.equipment[oldArmor.slot] = s.equipment.armor; }
@@ -1787,6 +1800,7 @@
     if (e.energy) { parts.push("Energi +" + e.energy); }
     if (e.damage) { parts.push("Kerusakan " + e.damage); }
     if (e.defense) { parts.push("DEF +" + e.defense); }
+    if (e.capacity) { parts.push("Kapasitas Tas +" + e.capacity + " kg"); }
     if (id && typeof buffTextForItem === "function") {
       var bt = buffTextForItem(s || loadSave(), id);
       if (bt) { parts.push(bt); }
@@ -1845,7 +1859,7 @@
      habis = patah, lepas otomatis, tidak kembali ke Tas. */
   function reduceDurability(s) {
     var broke = [];
-    ["weapon", "weapon2", "head", "chest", "legs", "offhand", "accessory"].forEach(function (slot) {
+    ["weapon", "weapon2", "head", "chest", "legs", "offhand", "accessory", "backpack"].forEach(function (slot) {
       var id = s.equipment && s.equipment[slot];
       if (!id || !maxDur(id)) { return; }
       s.durability[id] = curDur(s, id) - 1;
@@ -1861,9 +1875,11 @@
   /* ===== v0.4.2 UI Tas ala Day R =====
      Grid hanya ikon + quantity, panel kanan profil simple,
      klik item membuka detail + aksi di panel kanan. */
+  /* v0.4.4 ikon item vs ikon POI: grid/detail Tas, loot, barter,
+     kerajinan, slot equip memakai ikon item. Avatar bulat hanya
+     marker MC di POI + potret besar panel profil. */
   function bagIconSrc(id) {
-    var it = ITEMS[id];
-    return (it.type === "armor" && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
+    return "images/items/" + ITEMS[id].icon;
   }
   function isEquippedId(s, id) {
     return Object.keys(s.equipment || {}).some(function (slot) { return s.equipment[slot] === id; });
@@ -1940,12 +1956,18 @@
     detail.classList.add("hidden");
     prof.classList.remove("hidden");
     $("sideLevelNum").textContent = s.level;
+    /* v0.4.4 slot ala Day R: kiri Helm/Baju/Armor, kanan
+       Tas/Senjata/Kendaraan, 2 slot kecil Kaki/Aksesori di
+       bawah potret. Cadangan keluar panel, fungsi tetap dari
+       detail item. */
     $("sideSlotsLeft").innerHTML =
-      sideSlotHtml(s, "weapon", "Senjata") + sideSlotHtml(s, "head", "Kepala") +
-      sideSlotHtml(s, "chest", "Badan") + sideSlotHtml(s, "legs", "Kaki");
+      sideSlotHtml(s, "head", "Helm") + sideSlotHtml(s, "chest", "Baju") +
+      sideSlotHtml(s, "offhand", "Armor");
     $("sideSlotsRight").innerHTML =
-      sideSlotHtml(s, "weapon2", "Cadangan") + sideSlotHtml(s, "offhand", "Tangan") +
-      sideSlotHtml(s, "accessory", "Aksesori") + sideSlotHtml(s, "vehicle", "Kendaraan");
+      sideSlotHtml(s, "backpack", "Tas") + sideSlotHtml(s, "weapon", "Senjata") +
+      sideSlotHtml(s, "vehicle", "Kendaraan");
+    $("sideSlotsSmall").innerHTML =
+      sideSlotHtml(s, "legs", "Kaki") + sideSlotHtml(s, "accessory", "Aksesori");
     document.querySelectorAll(".side-slot").forEach(function (btn) {
       btn.addEventListener("click", function () { showEquipPopup(btn.getAttribute("data-slot")); });
     });
@@ -2033,7 +2055,7 @@
   function showEquipPopup(slot) {
     var s = loadSave(); if (!s) { return; }
     var pop = $("equipPopup");
-    var labels = { weapon: "Senjata", weapon2: "Senjata Cadangan", head: "Kepala", chest: "Badan", legs: "Kaki", offhand: "Tangan", accessory: "Aksesori", vehicle: "Kendaraan" };
+    var labels = { weapon: "Senjata", weapon2: "Senjata Cadangan", head: "Helm", chest: "Baju", legs: "Kaki", offhand: "Armor", accessory: "Aksesori", backpack: "Tas", vehicle: "Kendaraan" };
     var html = "";
     if (slot === "vehicle") {
       var veh = ensureVehicle(s);
@@ -2928,7 +2950,7 @@
   /* Tempa equipment ala ES: +20% stat/level, maks +10, gagal reset +0.
      Level disimpan per itemId di save.upgrades. */
   var TEMPA_CHANCES = [100, 92, 83, 75, 67, 58, 50, 42, 33, 25];
-  var TEMPA_SLOTS = [["weapon","SENJATA"],["head","KEPALA"],["chest","BADAN"],["legs","KAKI"],["offhand","TANGAN"],["accessory","AKSESORIS"]];
+  var TEMPA_SLOTS = [["weapon","SENJATA"],["head","HELM"],["chest","BAJU"],["offhand","ARMOR"],["legs","KAKI"],["accessory","AKSESORI"]];
   function upgradeLevel(s, id) { return (s && s.upgrades && s.upgrades[id]) || 0; }
   function upgradedStat(base, lvl) { return Math.round(base * (1 + 0.20 * (lvl || 0))); }
   function itemDisplayName(s, id) { var lvl = upgradeLevel(s, id); return ITEMS[id].name + (lvl > 0 ? " +" + lvl : ""); }
@@ -3036,7 +3058,8 @@
     ammo_9mm: { hasil: 5, bahan: {"scrap_metal": 2, "spare_parts": 1} },
     ammo_556: { hasil: 5, bahan: {"scrap_metal": 2, "spare_parts": 1} },
     ammo_762: { hasil: 5, bahan: {"scrap_metal": 2, "spare_parts": 1} },
-    ammo_12gauge: { hasil: 3, bahan: {"scrap_metal": 1, "wood_plank": 1, "spare_parts": 1} }
+    ammo_12gauge: { hasil: 3, bahan: {"scrap_metal": 1, "wood_plank": 1, "spare_parts": 1} },
+    tas_penyintas: { hasil: 1, bahan: {"treated_leather": 3, "rope": 3, "wolf_fur": 2} }
   };
   var KERAJINAN_KAT = [["semua","Semua"],["senjata","Senjata"],["armor","Armor"],["konsumsi","Konsumsi"],["material","Material"],["api","Senjata Api"],["amunisi","Amunisi"]];
   var kerajinanKat = "semua";
@@ -3059,7 +3082,7 @@
     { id: "first_aid_kit_01", harga: 500 },
     { id: "energy_drink_01", harga: 500 }
   ];
-  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", zirah_radiasi: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common", cokelat_darah_rusa: "common", roti_manusia_jahe: "common", sup_perjamuan_terakhir: "common", pemburu_badai_salju: "rare", busur_anak_panah_beku: "rare", mantel_serigala_malam_natal: "rare", cakar_beruang_kutub: "rare", kapak_pemecah_danau_beku: "epic", pistol_lonceng_kematian: "epic", senapan_kembang_api: "epic", liontin_jantung_es: "epic", zirah_raja_badai_salju: "mythic" };
+  var KELANGKAAN = { ammo_12gauge: "common", ammo_556: "common", ammo_762: "common", ammo_9mm: "common", bandage_01: "common", bear_fur: "rare", bear_fur_armor: "rare", bluetiger_claw_dagger: "rare", bluetiger_fang_charm: "legendary", bluetiger_king_crown: "legendary", bluetiger_scale_armor: "epic", bluetiger_vortex_spear: "epic", bone: "common", bone_chestguard: "uncommon", bone_dagger: "uncommon", canned_food_01: "common", dog_fang: "common", energy_drink_01: "rare", factory_pistol: "rare", factory_rifle: "rare", factory_shotgun: "rare", factory_sniper: "rare", fang_necklace: "common", field_ration: "uncommon", first_aid_kit_01: "rare", herbal_poultice: "uncommon", herbs: "common", homemade_pistol: "uncommon", homemade_rifle: "uncommon", homemade_shotgun: "uncommon", homemade_sniper: "uncommon", hunter_stew: "rare", karhutla_fire_axe: "epic", leather_vest: "uncommon", machete_01: "common", mojang_balance_robe: "epic", mojang_gem_pendant: "legendary", mojang_harmony_blade: "epic", mojang_light_blade: "rare", mojang_woven_greaves: "legendary", pass_mythic_armor: "mythic", zirah_radiasi: "mythic", pass_mythic_blade: "mythic", ragged_hat: "common", refined_metal: "uncommon", reinforced_helmet: "rare", reinforced_machete: "rare", riot_shield: "rare", ripped_pants: "common", rope: "common", rusty_knife_01: "common", scrap_greaves: "uncommon", scrap_helmet: "uncommon", scrap_metal: "common", scrap_sword: "uncommon", seafire_ember_machete: "rare", seafire_ember_pendant: "legendary", seafire_eternal_helm: "legendary", seafire_flame_sword: "epic", seafire_magma_armor: "epic", snake_skin: "uncommon", snake_venom: "rare", snakeskin_grips: "rare", spare_parts: "uncommon", stone: "common", stone_axe: "common", sturdy_bandage: "uncommon", tin_shield: "common", torn_jacket: "common", treated_leather: "uncommon", venom_antidote: "rare", venom_dagger: "rare", vikingbonex_giant_axe: "epic", vikingbonex_giant_belt: "legendary", vikingbonex_power_bracer: "legendary", vikingbonex_steel_armor: "epic", vikingbonex_war_axe: "rare", water_bottle_01: "common", whiteghost_phantom_dagger: "epic", whiteghost_pure_dagger: "rare", whiteghost_purity_necklace: "legendary", whiteghost_sacred_mask: "legendary", whiteghost_sacred_robe: "epic", wolf_fang: "uncommon", wolf_fang_blade: "uncommon", wolf_fur: "uncommon", wolf_fur_cloak: "uncommon", wood_plank: "common", cokelat_darah_rusa: "common", roti_manusia_jahe: "common", sup_perjamuan_terakhir: "common", pemburu_badai_salju: "rare", busur_anak_panah_beku: "rare", mantel_serigala_malam_natal: "rare", cakar_beruang_kutub: "rare", kapak_pemecah_danau_beku: "epic", pistol_lonceng_kematian: "epic", senapan_kembang_api: "epic", liontin_jantung_es: "epic", zirah_raja_badai_salju: "mythic", tas_penyintas: "rare" };
   var HARGA_JUAL_KELANGKAAN = { common: 50, uncommon: 150, rare: 400, epic: 1000, legendary: 2500, mythic: 6000 };
   var NAMA_KELANGKAAN = { common: "Biasa", uncommon: "Tidak Biasa", rare: "Langka", epic: "Epik", legendary: "Legendaris", mythic: "Mitos" };
   function hargaJual(id) {
@@ -3361,8 +3384,8 @@
     return { name: itemDisplayName(sv, key), dmgMin: Math.max(1, dmg - 5), dmgMax: dmg + 10, range: api ? (JANGKAUAN_API[key] || 3) : 1, apCost: api ? (key.indexOf("pistol") >= 0 ? 1 : 2) : (key === "machete_01" ? 2 : (dmg >= 25 ? 2 : 1)), ammo: api ? AMUNISI[key] : null };
   }
   var EQUIP_SLOTS = [
-    ["weapon", "SENJATA"], ["head", "KEPALA"], ["chest", "BADAN"], ["legs", "KAKI"],
-    ["offhand", "TANGAN"], ["accessory", "AKSESORIS"], ["vehicle", "KENDARAAN"]
+    ["head", "HELM"], ["chest", "BAJU"], ["offhand", "ARMOR"], ["backpack", "TAS"],
+    ["weapon", "SENJATA"], ["vehicle", "KENDARAAN"], ["legs", "KAKI"], ["accessory", "AKSESORI"]
   ];
   function armorDef(s) {
     if (!s || !s.equipment) { return 0; }
@@ -4243,7 +4266,7 @@
   function endCombat(win) {
     var s = loadSave(); if (!s || !combat) { return; }
     if (!win && s.equipment) {
-      ["weapon", "weapon2", "head", "chest", "legs", "offhand", "accessory"].forEach(function (slot) {
+      ["weapon", "weapon2", "head", "chest", "legs", "offhand", "accessory", "backpack"].forEach(function (slot) {
         var id = s.equipment[slot];
         if (id && maxDur(id)) {
           var target = Math.max(1, Math.round(maxDur(id) * 0.25));

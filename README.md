@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.3-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.4.4-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,11 +113,14 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.3 — Ikon Mantel dan Sub-Skill
+## Rilis Terbaru v0.4.4 — Slot Equipment ala Day R
 
-Ikon Mantel Serigala Malam Natal kini tampil benar di Tas,
-marker peta, dan panel profil. Tombol Pilih Sub-Skill di
-Keahlian & Kondisi diperbaiki, pilihan emblem bisa dibuka.
+Panel profil Tas memakai slot ala Day R: Helm, Baju, Armor,
+Tas, Senjata, Kendaraan, plus slot kecil Kaki dan Aksesori.
+Item baru Tas Penyintas bisa dirakit di Kerajinan dan
+menambah kapasitas tas +15 kg saat terpasang. Sarung tangan
+pindah ke slot Armor. Ikon item dan ikon POI dibedakan,
+ikon sepeda kini transparan.
 
 ## Roadmap
 
