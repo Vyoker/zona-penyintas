@@ -50,7 +50,6 @@
     <div class="menu-actions">
       <button id="btnContinue" type="button" disabled>Lanjutkan</button>
       <button id="btnNew" type="button">Permainan Baru</button>
-      <button id="btnProfile" type="button">Profil</button>
       <button id="btnAuth" type="button">Otorisasi</button>
     </div>
     <div class="menu-settings">
@@ -64,54 +63,6 @@
   </section>
 
 
-  <!-- PROFIL - layar penuh ala referensi (karakter + slot equipment) -->
-  <section id="profile" class="screen hidden">
-    <div class="hud">
-      <div class="hud-left"><b>Profil Penyintas</b><span id="profLoc">Alun-Alun Bandung</span></div>
-      <div class="hud-stats">
-        <div class="stat stat-hp" title="HP"><img class="hud-icon" src="images/icons/hp.webp" alt="HP"><div class="bar"><div data-hud="hp-bar"></div></div><b data-hud="hp-val">0</b></div>
-        <div class="stat stat-energy" title="Energi"><img class="hud-icon" src="images/icons/energi.webp" alt="Energi"><div class="bar"><div data-hud="energy-bar"></div></div><b data-hud="energy-val">0</b></div>
-        <div class="stat stat-rad" title="Radiasi"><img class="hud-icon" src="images/icons/radiasi.webp" alt="Radiasi"><div class="bar"><div data-hud="rad-bar"></div></div><b data-hud="rad-val">0</b></div>
-      </div>
-      <div class="hud-right"><span id="profClock" class="hud-extra">Hari 1 — 08:00</span><span class="hud-fuel" title="Bensin"><img class="hud-icon" src="images/icons/bensin.webp" alt="Bensin"><b data-hud="fuel-val">0L</b></span><button id="btnProfBack" type="button">Kembali</button></div>
-    </div>
-    <div class="prof-body">
-      <div class="prof-stats">
-        <h3>Statistik</h3>
-        <div id="profStats"></div>
-        <h3 class="prof-skill-head">Keahlian &amp; Kondisi</h3>
-        <div id="profSkills"></div>
-      </div>
-      <div class="prof-char">
-        <div class="prof-char-img">
-          <img src="images/character/paperdoll.webp" alt="Penyintas">
-          <div class="prof-level-badge"><b id="profLevelNum">1</b><span>LVL</span></div>
-        </div>
-        <b id="profName">Penyintas</b>
-        <div class="bar prof-xpbar"><div id="profXpFill"></div></div>
-        <span id="profXpText">Pengalaman: 0/100</span>
-      </div>
-      <div class="prof-equip">
-        <h3>Perlengkapan</h3>
-        <div class="equip-slot" id="slotWeapon"></div>
-        <div class="equip-slot" id="slotWeapon2"></div>
-        <div class="equip-slot" id="slotHead"></div>
-        <div class="equip-slot" id="slotChest"></div>
-        <div class="equip-slot" id="slotLegs"></div>
-        <div class="equip-slot" id="slotOffhand"></div>
-        <div class="equip-slot" id="slotAccessory"></div>
-        <div class="equip-slot" id="slotVehicle"></div>
-      </div>
-    </div>
-    <div class="bottomnav">
-      <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
-      <button type="button" data-nav="bag"><img class="ui-icon" src="images/icons/tas.webp" alt=""><span>Tas</span></button>
-      <div class="nav-rad rad-white" title="Radiasi"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><b class="nav-rad-val">0</b></div>
-      <button type="button" data-nav="profile" class="active"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Profil</span></button>
-      <button type="button" data-nav="camp"><img class="ui-icon" src="images/icons/camp.webp" alt=""><span>Markas</span></button>
-      <button type="button" data-nav="menu"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Menu</span></button>
-    </div>
-  </section>
 
   <!-- PETA - HUD melayang ikon + angka ala referensi -->
   <section id="map" class="screen hidden">
@@ -198,7 +149,6 @@
       <button type="button" data-nav="map" class="active"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
       <button type="button" data-nav="bag"><img class="ui-icon" src="images/icons/tas.webp" alt=""><span>Tas</span></button>
       <div class="nav-rad rad-white" title="Radiasi"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><b class="nav-rad-val">0</b></div>
-      <button type="button" data-nav="profile"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Profil</span></button>
       <button type="button" data-nav="camp"><img class="ui-icon" src="images/icons/camp.webp" alt=""><span>Markas</span></button>
       <button type="button" data-nav="menu"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Menu</span></button>
     </div>
@@ -243,7 +193,6 @@
       <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
       <button type="button" data-nav="bag"><img class="ui-icon" src="images/icons/tas.webp" alt=""><span>Tas</span></button>
       <div class="nav-rad rad-white" title="Radiasi"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><b class="nav-rad-val">0</b></div>
-      <button type="button" data-nav="profile"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Profil</span></button>
       <button type="button" data-nav="camp"><img class="ui-icon" src="images/icons/camp.webp" alt=""><span>Markas</span></button>
       <button type="button" data-nav="menu"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Menu</span></button>
     </div>
@@ -266,25 +215,37 @@
         <button type="button" data-cat="food">Perbekalan</button>
         <button type="button" data-cat="med">Obat</button>
         <button type="button" data-cat="gear">Perlengkapan</button>
-        <button type="button" data-cat="mat">Bahan</button>
+        <button type="button" data-cat="tool">Alat</button>
+        <button type="button" data-cat="weapon">Senjata</button>
+        <button type="button" data-cat="mat">Komponen</button>
+        <button type="button" data-cat="misi">Misi</button>
+        <button type="button" data-cat="other">Lain-lain</button>
       </div>
       <div class="bag-main">
         <div class="bag-grid" id="bagGrid"></div>
         <div class="bag-page"><button id="bagPrev" type="button">&lt;</button><span id="bagPageInfo">1/1</span><button id="bagNext" type="button">&gt;</button></div>
       </div>
-      <aside class="char-panel">
-        <div class="char-frame big"><img src="images/character/paperdoll.webp" alt="Penyintas"></div>
-        <div id="charLevel">Lv 1</div>
-        <div class="bar"><div id="charXpFill"></div></div>
-        <span id="charXpText">Pengalaman: 0/100</span>
-        <div id="charStats"></div>
+      <aside class="char-panel" id="bagSide">
+        <div id="bagSideProfile">
+          <div class="side-slots">
+            <div class="side-col" id="sideSlotsLeft"></div>
+            <div class="char-frame big"><img src="images/character/paperdoll.webp" alt="Penyintas"><div class="side-level"><b id="sideLevelNum">1</b><span>LVL</span></div></div>
+            <div class="side-col" id="sideSlotsRight"></div>
+          </div>
+          <div id="charLevel">Lv 1</div>
+          <div class="bar"><div id="charXpFill"></div></div>
+          <span id="charXpText">Pengalaman: 0/100</span>
+          <div id="charStats"></div>
+          <button type="button" id="btnSkills" class="side-skills-btn">Keahlian &amp; Kondisi</button>
+        </div>
+        <div id="bagSideDetail" class="hidden"></div>
+        <div id="equipPopup" class="equip-popup hidden"></div>
       </aside>
     </div>
     <div class="bottomnav">
       <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
       <button type="button" data-nav="bag" class="active"><img class="ui-icon" src="images/icons/tas.webp" alt=""><span>Tas</span></button>
       <div class="nav-rad rad-white" title="Radiasi"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><b class="nav-rad-val">0</b></div>
-      <button type="button" data-nav="profile"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Profil</span></button>
       <button type="button" data-nav="camp"><img class="ui-icon" src="images/icons/camp.webp" alt=""><span>Markas</span></button>
       <button type="button" data-nav="menu"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Menu</span></button>
     </div>
@@ -330,7 +291,6 @@
       <button type="button" data-nav="map"><img class="ui-icon" src="images/icons/peta.webp" alt=""><span>Peta</span></button>
       <button type="button" data-nav="bag"><img class="ui-icon" src="images/icons/tas.webp" alt=""><span>Tas</span></button>
       <div class="nav-rad rad-white" title="Radiasi"><img class="ui-icon" src="images/icons/radiasi.webp" alt=""><b class="nav-rad-val">0</b></div>
-      <button type="button" data-nav="profile"><img class="ui-icon" src="images/icons/profil.webp" alt=""><span>Profil</span></button>
       <button type="button" data-nav="camp" class="active"><img class="ui-icon" src="images/icons/camp.webp" alt=""><span>Markas</span></button>
       <button type="button" data-nav="menu"><img class="ui-icon" src="images/icons/menu.webp" alt=""><span>Menu</span></button>
     </div>

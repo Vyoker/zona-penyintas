@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.1-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.4.2-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,11 +113,12 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.1 — Iklan Hadiah Tontonan
+## Rilis Terbaru v0.4.2 — UI Tas Baru
 
-Hadiah Tontonan event sekarang memakai iklan rewarded AdMob
-native: tonton sampai selesai untuk +150 Bola Salju, jeda
-1 jam dengan timer waktu server.
+Tas dirombak ala Day R: grid 7x4 hanya ikon dan jumlah,
+kategori lengkap di kiri, panel kanan profil simple dengan
+slot perlengkapan, klik item membuka detail dan aksinya.
+Panel Profil terpisah dihapus, profil menyatu di Tas.
 
 ## Roadmap
 

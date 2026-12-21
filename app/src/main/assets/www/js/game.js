@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.1"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.2"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -403,14 +403,21 @@
   var bagCat = "all";
   var bagPage = 0;
   var bagReturn = "map";
-  /* Kategori tas berbasis tipe item (bukan daftar id), supaya 87 item
-     ES langsung masuk kategori yang benar. */
+  var bagSelected = null;
+  /* Kategori Tas ala Day R (v0.4.2) dipetakan dari tipe item ZP:
+     Perlengkapan = armor, Alat = kit/amunisi, Komponen = material
+     lain, Misi = item event, Lain-lain = sisanya. */
+  var ALAT_IDS = ["kit_keranjang_depan", "kit_keranjang_belakang", "tarptent_ekspedisi", "ammo_9mm", "ammo_556", "ammo_762", "ammo_12gauge"];
   var CATS = {
     all: function () { return true; },
     food: function (id) { var it = ITEMS[id]; return it && it.type === "consumable" && (it.effect.hunger || it.effect.thirst || it.effect.energy); },
     med: function (id) { var it = ITEMS[id]; return it && ((it.type === "consumable" && it.effect.health) || id === "herbs"); },
-    gear: function (id) { var it = ITEMS[id]; return it && (it.type === "weapon" || it.type === "armor"); },
-    mat: function (id) { var it = ITEMS[id]; return it && it.type === "material"; }
+    gear: function (id) { var it = ITEMS[id]; return it && it.type === "armor"; },
+    tool: function (id) { return ALAT_IDS.indexOf(id) >= 0; },
+    weapon: function (id) { var it = ITEMS[id]; return it && it.type === "weapon"; },
+    mat: function (id) { var it = ITEMS[id]; return it && it.type === "material" && ALAT_IDS.indexOf(id) < 0; },
+    misi: function (id) { return typeof EVENT_ITEM_IDS !== "undefined" && EVENT_ITEM_IDS.indexOf(id) >= 0; },
+    other: function (id) { return !CATS.food(id) && !CATS.med(id) && !CATS.gear(id) && !CATS.tool(id) && !CATS.weapon(id) && !CATS.mat(id) && !CATS.misi(id); }
   };
 
   function $(id) { return document.getElementById(id); }
@@ -573,7 +580,7 @@
         AudioMan.sfx("levelup");
         log(def.name + " naik ke " + SUB_TIER[s2.subskills[id] - 1] + " " + SUB_PCT[s2.subskills[id]] + "%.");
         refreshHud();
-        if (!$("profile").classList.contains("hidden")) { renderProfile(); }
+        if (!$("bag").classList.contains("hidden")) { renderBag(); }
         setTimeout(maybeShowSubChoice, 400);
       });
     });
@@ -629,7 +636,7 @@
     $("bagWeight").textContent = "Tas: " + fmtKg(bagWeight(s)) + "/" + bagCapacity(s) + " kg";
     if (typeof updateRideButton === "function") { updateRideButton(s); }
     var av = avatarFor(s.equipment ? s.equipment.chest : null);
-    document.querySelectorAll("#pAvatar img, .prof-char-img img, .char-frame img").forEach(function (im) { if (!im.src.endsWith(av)) { im.src = av; } });
+    document.querySelectorAll("#pAvatar img, .char-frame img").forEach(function (im) { if (!im.src.endsWith(av)) { im.src = av; } });
     if (typeof publishOverlayState === "function") { publishOverlayState(); }
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
@@ -759,7 +766,7 @@
   }
   /* ===== Kelangkaan item (v0.3.1, tampilan saja) =====
      Helper function declaration (hoisted) karena dipakai renderBag/
-     renderProfile/renderLootGrid yang letaknya sebelum KELANGKAAN
+     renderBag/renderLootGrid yang letaknya sebelum KELANGKAAN
      didefinisikan; KELANGKAAN/NAMA_KELANGKAAN dicek aman saat runtime.
      Khusus zirah_radiasi: label tetap "Mitos", warna hijau radiasi. */
   var WARNA_KELANGKAAN = { common: "#F5F5F5", uncommon: "#4CAF50", rare: "#42A5F5", epic: "#AB47BC", legendary: "#FFC107", mythic: "#E53935" };
@@ -1793,7 +1800,6 @@
     $("loot").classList.add("hidden");
     $("menu").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("profile").classList.add("hidden");
     $("bag").classList.remove("hidden");
     bagPage = 0;
     renderBag();
@@ -1833,7 +1839,7 @@
     s.durability[id] = maxDur(id);
     saveGame(s); AudioMan.sfx("click"); refreshHud();
     log(ITEMS[id].name + " diperbaiki, durabilitas penuh.");
-    renderProfile();
+    renderBag();
   }
   /* Semua equipment terpasang -1 tiap menyerang (aturan ES);
      habis = patah, lepas otomatis, tidak kembali ke Tas. */
@@ -1852,74 +1858,54 @@
     });
     return broke;
   }
+  /* ===== v0.4.2 UI Tas ala Day R =====
+     Grid hanya ikon + quantity, panel kanan profil simple,
+     klik item membuka detail + aksi di panel kanan. */
+  function bagIconSrc(id) {
+    var it = ITEMS[id];
+    return (it.type === "armor" && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
+  }
+  function isEquippedId(s, id) {
+    return Object.keys(s.equipment || {}).some(function (slot) { return s.equipment[slot] === id; });
+  }
   function renderBag() {
     var s = loadSave(); if (!s) { return; }
     var keys = Object.keys(s.inventory).filter(function (id) { return ITEMS[id] && CATS[bagCat](id); });
-    var perPage = 10;
+    var perPage = 28;
     var pages = Math.max(1, Math.ceil(keys.length / perPage));
     if (bagPage >= pages) { bagPage = pages - 1; }
+    if (bagSelected && !s.inventory[bagSelected]) { bagSelected = null; }
     var grid = $("bagGrid");
     grid.innerHTML = "";
-    if (keys.length === 0) {
-      grid.innerHTML = '<div class="loot-cell empty">Tas kosong di kategori ini. Masuk lokasi dan cari barang dulu.</div>';
-    }
     var start = bagPage * perPage;
-    for (var i = start; i < Math.min(keys.length, start + perPage); i++) {
+    for (var i = 0; i < perPage; i++) {
       (function (id) {
-        var it = ITEMS[id];
-        var canUse = it.type === "consumable";
-        var isWeapon = it.type === "weapon";
-        var isFirearm = isWeapon && FIREARMS[id];
-        var isArmor = it.type === "armor";
-        var equipSlot = isWeapon ? "weapon" : (isArmor ? it.slot : null);
-        var isEquipped = !!(equipSlot && s.equipment && s.equipment[equipSlot] === id);
         var cell = document.createElement("div");
-        cell.className = "bag-cell " + rarityClass(id);
-        var label = canUse ? "Pakai" : ((isWeapon || isArmor) ? (isEquipped ? "Terpasang" : "Pasang") : "Simpan");
-        if (isFirearm) { label = isEquipped ? "Terpasang" : "Pasang"; }
-        var ikon = (isArmor && it.slot === "chest") ? avatarFor(id) : "images/items/" + it.icon;
-        /* v0.3.8 zona tetap: ikon/nama/rarity/stat/meta/tombol
-           tingginya direservasi sama untuk semua jenis item,
-           tombol satu baris menempel di bawah kartu. */
-        cell.innerHTML = '<img class="bag-icon" src="' + ikon + '" alt="' + it.name + '">' +
-          '<b class="bag-name">' + itemDisplayName(s, id) + '</b>' +
-          '<div class="bag-rarity">' + rarityHtml(id) + '</div>' +
-          '<span class="bag-stat">x' + s.inventory[id] + " — " + (effectText(it, s, id) || it.type) + '</span>' +
-          '<div class="bag-meta">' + (isFirearm ? '<span class="bag-ammo">' + ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0) + '</span>' : "") + durHtml(s, id) + '</div>' +
-          '<div class="bag-actions"><button type="button" class="bag-btn-main"' + ((canUse || isWeapon || isArmor) ? "" : " disabled") + '>' + label + "</button></div>";
-        var actions = cell.querySelector(".bag-actions");
-        actions.querySelector("button").addEventListener("click", function () {
-          if (equipSlot) { toggleEquip(id, equipSlot); }
-          else { useItem(id); }
+        if (!id) {
+          cell.className = "bag-cell bag-slot-empty";
+          cell.setAttribute("aria-hidden", "true");
+          grid.appendChild(cell);
+          return;
+        }
+        var it = ITEMS[id];
+        var equipped = isEquippedId(s, id);
+        cell.className = "bag-cell " + rarityClass(id) + (bagSelected === id ? " selected" : "");
+        cell.title = it.name;
+        var dur = "";
+        if (maxDur(id)) {
+          var pct = Math.round(curDur(s, id) / maxDur(id) * 100);
+          dur = '<span class="bag-dur' + (pct < 25 ? " low" : "") + '"><i style="width:' + pct + '%"></i></span>';
+        }
+        cell.innerHTML = '<img class="bag-icon" src="' + bagIconSrc(id) + '" alt="' + it.name + '">' +
+          (equipped ? '<span class="bag-equipped" title="Terpasang">E</span>' : "") +
+          '<b class="bag-qty">' + s.inventory[id] + "</b>" + dur;
+        cell.addEventListener("click", function () {
+          bagSelected = id;
+          AudioMan.sfx("click");
+          renderBag();
         });
-        if (isWeapon || isArmor) {
-          var btnBongkar = document.createElement("button"); btnBongkar.type = "button";
-          btnBongkar.className = "btn-bongkar";
-          btnBongkar.textContent = "Bongkar";
-          btnBongkar.addEventListener("click", function () { bongkarEquipment(id); });
-          actions.appendChild(btnBongkar);
-        }
-        if (isWeapon) {
-          var btn2 = document.createElement("button"); btn2.type = "button";
-          var isCadangan = !!(s.equipment && s.equipment.weapon2 === id);
-          btn2.className = "btn-cadangan" + (isCadangan ? " active" : "");
-          btn2.textContent = "Cadangan";
-          btn2.title = isCadangan ? "Cadangan Terpasang" : "Jadikan Cadangan";
-          btn2.addEventListener("click", function () { toggleEquip(id, "weapon2"); });
-          actions.appendChild(btn2);
-        }
         grid.appendChild(cell);
-      })(keys[i]);
-    }
-    /* Slot kosong sampai 10: grid selalu penuh 5x2 berbingkai sama. */
-    if (keys.length > 0) {
-      var terisi = Math.min(keys.length - start, perPage);
-      for (var e = terisi; e < perPage; e++) {
-        var kosong = document.createElement("div");
-        kosong.className = "bag-cell bag-slot-empty";
-        kosong.setAttribute("aria-hidden", "true");
-        grid.appendChild(kosong);
-      }
+      })(keys[start + i]);
     }
     $("bagPageInfo").textContent = (bagPage + 1) + "/" + pages;
     $("bagPrev").disabled = bagPage <= 0;
@@ -1928,6 +1914,199 @@
     for (var j = 0; j < btns.length; j++) {
       btns[j].classList.toggle("active", btns[j].getAttribute("data-cat") === bagCat);
     }
+    renderBagSide(s);
+  }
+  function sideSlotHtml(s, slot, label) {
+    var id = s.equipment && s.equipment[slot];
+    if (slot === "vehicle") {
+      var veh = ensureVehicle(s);
+      if (!veh) { return '<button type="button" class="side-slot empty" data-slot="vehicle" title="' + label + ' kosong"><span>' + label + "</span></button>"; }
+      return '<button type="button" class="side-slot" data-slot="vehicle" title="' + VEHICLE_DEFS[veh.id].name + '"><img src="' + VEHICLE_DEFS[veh.id].img + '" alt="' + VEHICLE_DEFS[veh.id].name + '"></button>';
+    }
+    if (!id || !ITEMS[id]) {
+      return '<button type="button" class="side-slot empty" data-slot="' + slot + '" title="' + label + ' kosong"><span>' + label + "</span></button>";
+    }
+    return '<button type="button" class="side-slot ' + rarityClass(id) + '" data-slot="' + slot + '" title="' + ITEMS[id].name + '"><img src="' + bagIconSrc(id) + '" alt="' + ITEMS[id].name + '"></button>';
+  }
+  function renderBagSide(s) {
+    s = s || loadSave(); if (!s) { return; }
+    var detail = $("bagSideDetail"), prof = $("bagSideProfile");
+    if (bagSelected && s.inventory[bagSelected] && ITEMS[bagSelected]) {
+      prof.classList.add("hidden");
+      detail.classList.remove("hidden");
+      renderBagDetail(s, bagSelected);
+      return;
+    }
+    detail.classList.add("hidden");
+    prof.classList.remove("hidden");
+    $("sideLevelNum").textContent = s.level;
+    $("sideSlotsLeft").innerHTML =
+      sideSlotHtml(s, "weapon", "Senjata") + sideSlotHtml(s, "head", "Kepala") +
+      sideSlotHtml(s, "chest", "Badan") + sideSlotHtml(s, "legs", "Kaki");
+    $("sideSlotsRight").innerHTML =
+      sideSlotHtml(s, "weapon2", "Cadangan") + sideSlotHtml(s, "offhand", "Tangan") +
+      sideSlotHtml(s, "accessory", "Aksesori") + sideSlotHtml(s, "vehicle", "Kendaraan");
+    document.querySelectorAll(".side-slot").forEach(function (btn) {
+      btn.addEventListener("click", function () { showEquipPopup(btn.getAttribute("data-slot")); });
+    });
+  }
+  function itemTypeLabel(it) {
+    return { weapon: "Senjata", armor: "Perlengkapan", consumable: "Konsumsi", material: "Komponen" }[it.type] || it.type;
+  }
+  function renderBagDetail(s, id) {
+    var it = ITEMS[id];
+    var equipped = isEquippedId(s, id);
+    var equipSlot = it.type === "weapon" ? "weapon" : (it.type === "armor" ? it.slot : null);
+    var isMain = !!(equipSlot && s.equipment && s.equipment[equipSlot] === id);
+    var isCadangan = !!(s.equipment && s.equipment.weapon2 === id);
+    var rows = [
+      ["Jumlah", "x" + s.inventory[id]],
+      ["Berat", fmtKg(itemWeight(id)) + " kg" + (s.inventory[id] > 1 ? " (total " + fmtKg(itemWeight(id) * s.inventory[id]) + " kg)" : "")],
+      ["Jenis", itemTypeLabel(it)]
+    ];
+    var stat = effectText(it, s, id);
+    if (stat) { rows.push(["Statistik", stat]); }
+    if (it.type === "weapon" && FIREARMS[id]) {
+      rows.push(["Amunisi", ITEMS[AMUNISI[id]].name + " x" + (s.inventory[AMUNISI[id]] || 0)]);
+    }
+    var lvl = upgradeLevel(s, id);
+    if (lvl > 0) { rows.push(["Tempa", "+" + lvl]); }
+    if (maxDur(id)) { rows.push(["Durabilitas", curDur(s, id) + "/" + maxDur(id)]); }
+    if (equipped) { rows.push(["Status", isCadangan && !isMain ? "Cadangan terpasang" : "Terpasang"]); }
+    var harga = (typeof hargaJual === "function") ? hargaJual(id) : 0;
+    if (harga) { rows.push(["Harga jual", "Rp" + harga.toLocaleString("id-ID") + " / barang"]); }
+    var html = '<div class="detail-head"><b>' + itemDisplayName(s, id) + '</b>' +
+      '<button type="button" id="detailClose" class="detail-close" title="Kembali ke profil">X</button></div>' +
+      '<div class="detail-icon ' + rarityClass(id) + '"><img src="' + bagIconSrc(id) + '" alt="' + it.name + '"></div>' +
+      '<div class="detail-rarity">' + rarityHtml(id) + "</div>" +
+      '<p class="detail-desc">' + it.desc + "</p>" +
+      rows.map(function (r) { return '<div class="detail-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") +
+      (maxDur(id) ? '<div class="detail-dur">' + durHtml(s, id) + "</div>" : "") +
+      '<div class="detail-actions"></div>';
+    var box = $("bagSideDetail");
+    box.innerHTML = html;
+    $("detailClose").addEventListener("click", function () { bagSelected = null; renderBag(); });
+    var actions = box.querySelector(".detail-actions");
+    function addBtn(label, fn, disabled) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = label;
+      if (disabled) { b.disabled = true; }
+      b.addEventListener("click", fn);
+      actions.appendChild(b);
+      return b;
+    }
+    if (it.type === "consumable") {
+      addBtn("Gunakan", function () { useItem(id); });
+    }
+    if (equipSlot) {
+      addBtn(isMain ? "Lepas" : "Pasang", function () { toggleEquip(id, equipSlot); });
+    }
+    if (it.type === "weapon") {
+      addBtn(isCadangan ? "Lepas Cadangan" : "Jadikan Cadangan", function () { toggleEquip(id, "weapon2"); });
+    }
+    if (it.type === "weapon" || it.type === "armor") {
+      addBtn("Bongkar", function () { bongkarEquipment(id); });
+      var rc = repairCost(s, id);
+      if (rc) {
+        addBtn("Perbaiki Rp" + rc.rupiah + " + Besi x" + rc.scrap, function () { repairItem(id); });
+      }
+    }
+    if (harga) {
+      var tidakBisaJual = (equipped && s.inventory[id] <= 1) || lvl > 0;
+      addBtn(tidakBisaJual ? "Tidak Bisa Dijual" : "Jual 1 (Rp" + harga.toLocaleString("id-ID") + ")", function () { jualItemTas(id); }, tidakBisaJual);
+    }
+  }
+  function jualItemTas(id) {
+    var s = loadSave(); if (!s || !s.inventory[id]) { return; }
+    if ((isEquippedId(s, id) && s.inventory[id] <= 1) || upgradeLevel(s, id) > 0) {
+      log(ITEMS[id].name + " tidak bisa dijual (terpasang atau sudah ditempa).");
+      return;
+    }
+    var harga = hargaJual(id);
+    s.inventory[id] -= 1;
+    if (s.inventory[id] <= 0) { delete s.inventory[id]; }
+    s.rupiah += harga;
+    saveGame(s); AudioMan.sfx("click"); refreshHud();
+    log("Menjual 1x " + ITEMS[id].name + " seharga Rp" + harga.toLocaleString("id-ID") + ".");
+    renderBag();
+  }
+  function showEquipPopup(slot) {
+    var s = loadSave(); if (!s) { return; }
+    var pop = $("equipPopup");
+    var labels = { weapon: "Senjata", weapon2: "Senjata Cadangan", head: "Kepala", chest: "Badan", legs: "Kaki", offhand: "Tangan", accessory: "Aksesori", vehicle: "Kendaraan" };
+    var html = "";
+    if (slot === "vehicle") {
+      var veh = ensureVehicle(s);
+      html = veh
+        ? "<b>" + VEHICLE_DEFS[veh.id].name + "</b><span>Kondisi " + Math.round(veh.kondisi) + " — parkir di " + poiById(veh.poi).name + "</span>"
+        : "<b>Kendaraan</b><span>Kosong. Rakit sepeda di Markas.</span>";
+    } else {
+      var id = s.equipment && s.equipment[slot];
+      if (!id || !ITEMS[id]) {
+        html = "<b>" + labels[slot] + "</b><span>Kosong. Pasang dari grid Tas.</span>";
+      } else {
+        var it = ITEMS[id];
+        html = "<b>" + itemDisplayName(s, id) + " " + rarityHtml(id) + "</b>" +
+          (effectText(it, s, id) ? "<span>" + effectText(it, s, id) + "</span>" : "") +
+          (maxDur(id) ? "<span>Durabilitas " + curDur(s, id) + "/" + maxDur(id) + "</span>" : "") +
+          '<div class="equip-pop-actions"></div>';
+      }
+    }
+    pop.innerHTML = '<button type="button" class="detail-close" id="equipPopClose">X</button>' + html;
+    pop.classList.remove("hidden");
+    $("equipPopClose").addEventListener("click", function () { pop.classList.add("hidden"); });
+    var act = pop.querySelector(".equip-pop-actions");
+    if (act && slot !== "vehicle") {
+      var id2 = s.equipment[slot];
+      var rc = repairCost(s, id2);
+      if (rc) {
+        var rb = document.createElement("button"); rb.type = "button";
+        rb.textContent = "Perbaiki Rp" + rc.rupiah + " + Besi x" + rc.scrap;
+        rb.addEventListener("click", function () { pop.classList.add("hidden"); repairItem(id2); });
+        act.appendChild(rb);
+      }
+      var lb = document.createElement("button"); lb.type = "button";
+      lb.textContent = "Lepas";
+      lb.addEventListener("click", function () { pop.classList.add("hidden"); toggleEquip(id2, slot); });
+      act.appendChild(lb);
+    }
+  }
+  /* Keahlian & kondisi: dulu di panel Profil terpisah, kini modal
+     dari panel samping Tas (v0.4.2). */
+  function showSkills() {
+    var s = loadSave(); if (!s) { return; }
+    ensureSkills(s);
+    var html = SKILL_DEFS.map(function (d) {
+      var sk = s.skills[d.id];
+      var pct = sk.level >= 10 ? 100 : Math.round(sk.xp / skillXpNeed(sk.level) * 100);
+      return '<div class="skill-row"><span>' + d.name + '</span><b>Lv ' + sk.level + ' (+' + (sk.level * 5) + '%)</b>' +
+        '<div class="skill-bar"><i style="width:' + pct + '%"></i></div></div>';
+    }).join("");
+    var owned = SUBSKILL_DEFS.filter(function (d) { return s.subskills[d.id] > 0; });
+    if (owned.length) {
+      html += '<div class="sub-grid">' + owned.map(function (d) {
+        var stage = s.subskills[d.id];
+        return '<div class="sub-cell tier-' + SUB_TIER[stage - 1].toLowerCase() + '" title="' + d.name + ' — ' + d.desc + '">' +
+          '<img src="' + d.img + '" alt="' + d.name + '"><span>' + d.name + '</span><b>' + SUB_TIER[stage - 1] + ' ' + SUB_PCT[stage] + '%</b></div>';
+      }).join("") + "</div>";
+    } else {
+      html += '<p class="skill-kosong">Belum ada sub-skill emblem. Naik level untuk memilih.</p>';
+    }
+    var kond = kondisiList(s);
+    if (kond.length) {
+      html += kond.map(function (k) {
+        return '<div class="kondisi-row' + (k.debuff ? " debuff" : "") + '"><b>' + k.name + '</b><span>' + k.desc + ' (' + k.sisa + ')</span></div>';
+      }).join("");
+    }
+    html += '<div class="detail-row"><span>Faksi</span><b>' + factionName(s) + '</b></div>' +
+      '<div class="detail-row"><span>Lokasi</span><b>' + s.location + '</b></div>' +
+      '<div class="detail-row"><span>Penyintas sejak</span><b>' + s.created + "</b></div>";
+    if (s.pendingSub > 0) {
+      html += '<button type="button" id="btnPilihSub" class="settings-btn">Pilih Sub-Skill (' + s.pendingSub + ")</button>";
+    }
+    openModal("Keahlian & Kondisi", html);
+    var btnSub = $("btnPilihSub");
+    if (btnSub) { btnSub.addEventListener("click", maybeShowSubChoice); }
   }
   /* Slot senjata ala ES (p.equipment.weapon): hanya senjata yang
      terpasang yang masuk battle. Ketuk lagi untuk melepas. */
@@ -2029,114 +2208,6 @@
     log("Memakai " + it.name + ".");
     if (!$("bag").classList.contains("hidden")) { renderBag(); }
   }
-  function openProfile() {
-    var s = loadSave();
-    if (!s) {
-      openModal("Profil", "<p>Belum ada penyintas. Buat Permainan Baru dulu, lalu profilmu muncul di sini.</p>");
-      return;
-    }
-    $("menu").classList.add("hidden");
-    $("loading").classList.add("hidden");
-    $("map").classList.add("hidden");
-    $("loot").classList.add("hidden");
-    $("bag").classList.add("hidden");
-    $("camp").classList.add("hidden");
-    $("profile").classList.remove("hidden");
-    renderProfile();
-    refreshHud();
-  }
-  function renderProfile() {
-    var s = loadSave(); if (!s) { return; }
-    $("profLoc").textContent = s.location;
-    $("profClock").textContent = fmtClock(s);
-    $("profName").textContent = s.name;
-    $("profLevelNum").textContent = s.level;
-    var rows = [
-      ["Nama", s.name], ["HP", s.hp + "/100"], ["Lapar", s.hunger], ["Haus", s.thirst], ["Energi", s.energy],
-      ["Radiasi", s.radiation], ["Rupiah", "Rp" + s.rupiah], ["Kredit", s.kredit || 0],
-      ["Tas", invCount(s) + " barang"], ["Lokasi", s.location], ["Faksi", factionName(s)],
-      ["Penyintas sejak", s.created]
-    ];
-    $("profStats").innerHTML = rows.map(function (r) {
-      return '<div class="prof-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>";
-    }).join("");
-    ensureSkills(s);
-    var skHtml = SKILL_DEFS.map(function (d) {
-      var sk = s.skills[d.id];
-      var pct = sk.level >= 10 ? 100 : Math.round(sk.xp / skillXpNeed(sk.level) * 100);
-      return '<div class="skill-row"><span>' + d.name + '</span><b>Lv ' + sk.level + ' (+' + (sk.level * 5) + '%)</b>' +
-        '<div class="skill-bar"><i style="width:' + pct + '%"></i></div></div>';
-    }).join("");
-    var owned = SUBSKILL_DEFS.filter(function (d) { return s.subskills[d.id] > 0; });
-    if (owned.length) {
-      skHtml += '<div class="sub-grid">' + owned.map(function (d) {
-        var stage = s.subskills[d.id];
-        return '<div class="sub-cell tier-' + SUB_TIER[stage - 1].toLowerCase() + '" title="' + d.name + ' — ' + d.desc + '">' +
-          '<img src="' + d.img + '" alt="' + d.name + '"><span>' + d.name + '</span><b>' + SUB_TIER[stage - 1] + ' ' + SUB_PCT[stage] + '%</b></div>';
-      }).join("") + "</div>";
-    } else {
-      skHtml += '<p class="skill-kosong">Belum ada sub-skill emblem. Naik level untuk memilih.</p>';
-    }
-    var kond = kondisiList(s);
-    if (kond.length) {
-      skHtml += kond.map(function (k) {
-        return '<div class="kondisi-row' + (k.debuff ? " debuff" : "") + '"><b>' + k.name + '</b><span>' + k.desc + ' (' + k.sisa + ')</span></div>';
-      }).join("");
-    }
-    if (s.pendingSub > 0) {
-      skHtml += '<button type="button" id="btnPilihSub" class="settings-btn">Pilih Sub-Skill (' + s.pendingSub + ')</button>';
-    }
-    $("profSkills").innerHTML = skHtml;
-    var btnSub = $("btnPilihSub");
-    if (btnSub) { btnSub.addEventListener("click", maybeShowSubChoice); }
-    function slot(el, label, itemId, emptyText) {
-      var box = $(el);
-      if (itemId && ITEMS[itemId]) {
-        box.className = "equip-slot " + rarityClass(itemId);
-        var rc = repairCost(s, itemId);
-        box.innerHTML = '<img src="' + (ITEMS[itemId].slot === "chest" ? avatarFor(itemId) : "images/items/" + ITEMS[itemId].icon) + '" alt="' + ITEMS[itemId].name + '"><div><div class="slot-label">' + label + '</div><div class="slot-name">' + itemDisplayName(s, itemId) + " " + rarityHtml(itemId) + "</div>" + (effectText(ITEMS[itemId], s, itemId) ? '<div class="slot-sub">' + effectText(ITEMS[itemId], s, itemId) + "</div>" : "") + durHtml(s, itemId) +
-          (rc ? '<button type="button" class="btn-repair" data-repair="' + itemId + '">Perbaiki Rp' + rc.rupiah + " + Besi x" + rc.scrap + "</button>" : "") + "</div>";
-        var rb = box.querySelector("[data-repair]");
-        if (rb) { rb.addEventListener("click", function () { repairItem(itemId); }); }
-      } else {
-        box.className = "equip-slot empty";
-        box.innerHTML = '<div><div class="slot-label">' + label + '</div><div class="slot-name">' + emptyText + "</div></div>";
-      }
-    }
-    slot("slotWeapon", "SENJATA", s.equipment && s.equipment.weapon, "Tinju");
-    slot("slotHead", "KEPALA", s.equipment && s.equipment.head, "Kosong");
-    slot("slotChest", "BADAN", s.equipment && s.equipment.chest, "Kosong");
-    slot("slotLegs", "KAKI", s.equipment && s.equipment.legs, "Kosong");
-    slot("slotOffhand", "TANGAN", s.equipment && s.equipment.offhand, "Kosong");
-    slot("slotAccessory", "AKSESORIS", s.equipment && s.equipment.accessory, "Kosong");
-    slot("slotVehicle", "KENDARAAN", null, "Kosong");
-    var vehSlot = ensureVehicle(s);
-    if (vehSlot) {
-      var vDef = VEHICLE_DEFS[vehSlot.id];
-      var vBox = $("slotVehicle");
-      vBox.className = "equip-slot";
-      vBox.innerHTML = '<img src="' + vDef.img + '" alt="' + vDef.name + '"><div><div class="slot-label">KENDARAAN</div><div class="slot-name">' + vDef.name + '</div><div class="slot-sub">Kondisi ' + Math.round(vehSlot.kondisi) + ' — parkir di ' + poiById(vehSlot.poi).name + '</div></div>';
-    }
-    if ($("slotWeapon2")) { slot("slotWeapon2", "SENJATA CADANGAN", s.equipment && s.equipment.weapon2, "Kosong"); }
-    /* Bar EXP beranimasi: lebar bergerak + angka menghitung naik. */
-    var fill = $("profXpFill"), text = $("profXpText");
-    var pct = Math.min(100, Math.round(s.xp / s.xpToNext * 100));
-    fill.parentNode.classList.remove("glow");
-    fill.style.width = "0%";
-    var start = null, dur = 900;
-    function step(ts) {
-      if (!start) { start = ts; }
-      var t = Math.min(1, (ts - start) / dur);
-      var shown = Math.round(s.xp * t);
-      text.textContent = "Pengalaman: " + shown + "/" + s.xpToNext;
-      if (t < 1) { requestAnimationFrame(step); }
-      else if (pct >= 90) { fill.parentNode.classList.add("glow"); }
-    }
-    requestAnimationFrame(function () {
-      fill.style.width = pct + "%";
-      requestAnimationFrame(step);
-    });
-  }
   function showAuth() {
     openModal("Otorisasi",
       "<p>Masukkan kode save 16 karakter untuk memuat dari cloud.</p>" +
@@ -2179,7 +2250,6 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("profile").classList.add("hidden");
     $("menu").classList.remove("hidden");
     refreshContinue();
   }
@@ -2193,7 +2263,6 @@
     $("map").classList.add("hidden");
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
-    $("profile").classList.add("hidden");
     $("camp").classList.remove("hidden");
     renderCamp();
     refreshHud();
@@ -2283,7 +2352,6 @@
     $("loot").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("profile").classList.add("hidden");
     $("map").classList.remove("hidden");
     selectedPoi = null;
     hideTravel();
@@ -2388,7 +2456,6 @@
     $("map").classList.add("hidden");
     $("bag").classList.add("hidden");
     $("camp").classList.add("hidden");
-    $("profile").classList.add("hidden");
     $("loot").classList.remove("hidden");
     $("lootTitle").textContent = p.name;
     $("lootTitleSide").textContent = p.name;
@@ -2480,10 +2547,10 @@
     { sel: "#poiLayer .poi", judul: "Peta Bandung", teks: "Ini peta Bandung. Ketuk titik lokasi untuk melihat jaraknya, lalu Jalan Kaki untuk berangkat. Jalan menguras lapar, haus, dan energi. Cubit dua jari untuk memperbesar peta. Ayo ketuk satu lokasi.", klik: true },
     { zone: [0.18, 0.66, 0.64, 0.22], judul: "Masuk Lokasi", teks: "Setelah sampai, ketuk Masuk Lokasi. Di dalam ada tombol Cari untuk menggeledah barang dan Berburu untuk melawan musuh. Hati-hati, selesai Cari pun bisa disergap musuh." },
     { zone: [0.17, 0.885, 0.16, 0.11], aksi: "nav:bag", judul: "Tas", teks: "Semua barangmu ada di Tas. Ketuk tombol Tas di navigasi bawah untuk membukanya.", klik: true },
-    { sel: "#bag .bottomnav", judul: "Isi Tas", teks: "Di Tas kamu bisa memakai makanan dan obat, memasang senjata dan zirah, dan menjadikan senjata kedua sebagai cadangan. Senjata yang terpasang itulah yang dipakai bertarung." },
-    { sel: '#bag [data-nav="profile"]', judul: "Profil", teks: "Ketuk Profil untuk melihat perlengkapan yang terpasang dan statistikmu.", klik: true },
-    { sel: "#profile .bottomnav", judul: "Perlengkapan", teks: "Senjata dan zirah tampil di Profil, lengkap dengan durabilitasnya. DEF zirah adalah perisai: serangan musuh menghabiskan DEF dulu, baru HP berkurang. Equipment yang durabilitasnya habis akan patah, perbaiki di sini sebelum terlambat." },
-    { sel: '#profile [data-nav="camp"]', judul: "Markas", teks: "Ketuk Markas, tempat amanmu untuk beristirahat dan mengurus perlengkapan.", klik: true },
+    { sel: "#bag .bag-grid", judul: "Isi Tas", teks: "Grid Tas hanya ikon dan jumlahnya. Ketuk ikon item untuk melihat deskripsi dan aksinya di panel kanan: gunakan, pasang, bongkar, atau jual. Senjata yang terpasang itulah yang dipakai bertarung." },
+    { sel: "#bag .char-panel", judul: "Profil di Tas", teks: "Panel kanan Tas adalah profilmu: potret, slot perlengkapan terpasang, level, dan pengalaman. Ketuk slot equip untuk spesifikasi singkatnya." },
+    { sel: "#bag .char-panel", judul: "Perlengkapan", teks: "DEF zirah adalah perisai: serangan musuh menghabiskan DEF dulu, baru HP berkurang. Equipment yang durabilitasnya habis akan patah, perbaiki dari detail item di panel kanan sebelum terlambat." },
+    { sel: '#bag [data-nav="camp"]', judul: "Markas", teks: "Ketuk Markas, tempat amanmu untuk beristirahat dan mengurus perlengkapan.", klik: true },
     { sel: "#camp .camp-left", judul: "Fasilitas Markas", teks: "Di Markas ada Istirahat untuk memulihkan energi, Simpanan, Tempa untuk memperkuat perlengkapan sampai +10, Kerajinan untuk merakit senjata api dan amunisi, Toko untuk jual beli pakai Rupiah, dan Mall untuk senjata pabrikan pakai kredit." },
     { sel: '#camp [data-nav="map"]', judul: "Kembali ke Peta", teks: "Ketuk Peta untuk kembali menjelajah Bandung.", klik: true },
     { zone: [0.005, 0.52, 0.085, 0.13], aksi: "misi", judul: "Misi Cerita", teks: "Tombol Misi berisi cerita dan tugasmu. Selesaikan untuk dapat EXP, Rupiah, dan hadiah. Ketuk untuk melihatnya.", klik: true, setelah: function () { var m = $("misi"); if (m) { m.classList.add("hidden"); } } },
@@ -4975,7 +5042,6 @@
     $("prologNext").addEventListener("click", function () { prologAdvance(true); });
     $("prologSkip").addEventListener("click", function () { prologStep = PROLOG_TEKS.length - 2; prologAdvance(true); });
     $("prologNameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { finishProlog(); } });
-    $("btnProfile").addEventListener("click", openProfile);
     $("floatRadiasi").addEventListener("click", openRadiasiPopup);
     $("radiasiClose").addEventListener("click", closeRadiasiPopup);
     $("radiasiBuy").addEventListener("click", buyZirahRadiasi);
@@ -5098,7 +5164,7 @@
         if (target === "map") { if (!lootTimer) { openMap(); } }
         else if (target === "bag") { openBag(); }
         else if (target === "camp") { openCamp(); }
-        else if (target === "profile") { openProfile(); }
+        else if (target === "profile") { openBag(); }
         else if (target === "menu") { openSettings(); }
       });
     }
@@ -5118,7 +5184,6 @@
     $("btnOpenMall").addEventListener("click", function () { $("mallMsg").textContent = ""; $("mall").classList.remove("hidden"); renderMall(); });
     $("mallClose").addEventListener("click", function () { $("mall").classList.add("hidden"); });
     $("kerajinanClose").addEventListener("click", function () { $("kerajinan").classList.add("hidden"); });
-    if ($("btnProfBack")) { $("btnProfBack").addEventListener("click", function () { $("profile").classList.add("hidden"); openMap(); }); }
     $("btnCampBack").addEventListener("click", function () {
       $("camp").classList.add("hidden");
       openMap();
@@ -5127,10 +5192,11 @@
     for (var c = 0; c < cats.length; c++) {
       cats[c].addEventListener("click", function () {
         bagCat = this.getAttribute("data-cat");
-        bagPage = 0;
+        bagPage = 0; bagSelected = null;
         renderBag();
       });
     }
+    if ($("btnSkills")) { $("btnSkills").addEventListener("click", showSkills); }
     $("bagPrev").addEventListener("click", function () { if (bagPage > 0) { bagPage -= 1; renderBag(); } });
     $("bagNext").addEventListener("click", function () { bagPage += 1; renderBag(); });
     $("btnLootBack").addEventListener("click", function () {

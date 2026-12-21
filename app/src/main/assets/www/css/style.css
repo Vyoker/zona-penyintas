@@ -1459,3 +1459,62 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .bag-cell.bag-slot-empty { opacity: 0.45; }
 
 .faksi-kontrak{font-size:12px;color:#c9b48a;margin:4px 0}.faksi-kontrak.ok{color:#8fce6a}.faksi-kontrak.jalan{color:#e8a34a}.faksi-kontrak.beku{color:#e07a5f;font-weight:bold}
+
+/* ===== v0.4.2 UI Tas ala Day R =====
+   Kategori kiri 92px, grid 7x4 ikon+quantity, panel kanan
+   profil/detail 232px. Landscape 360dp: HUD 36 + nav bawah,
+   badan ~254px, baris grid ~53px, kategori 9 x ~27px. */
+.bag-body { display: grid; grid-template-columns: 92px minmax(0,1fr) 232px; gap: 5px; padding: 5px; }
+.bag-cats { width: auto; gap: 3px; }
+.bag-cats button { flex: 1; min-height: 0; padding: 2px 6px; font-size: 10.5px; }
+.bag-main { gap: 3px; }
+.bag-grid { grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(4, 1fr); gap: 3px; overflow: hidden; }
+.bag-cell { position: relative; display: flex; align-items: center; justify-content: center; padding: 2px; height: 100%; min-height: 0; overflow: hidden; cursor: pointer; background: linear-gradient(160deg, rgba(214,192,150,.92), rgba(178,152,108,.92)); }
+.bag-cell .bag-icon { width: auto; height: auto; max-width: 82%; max-height: 86%; object-fit: contain; }
+.bag-cell .bag-qty { position: absolute; right: 3px; bottom: 1px; font-size: 11px; font-weight: bold; color: #241a0c; text-shadow: 0 1px 0 rgba(255,244,214,.8); }
+.bag-cell .bag-equipped { position: absolute; left: 2px; top: 2px; font-size: 8px; font-weight: bold; color: #14100a; background: #e8c26a; border: 1px solid #6b4d16; padding: 0 3px; line-height: 1.4; }
+.bag-cell .bag-dur { position: absolute; left: 3px; right: 16px; bottom: 3px; height: 3px; background: rgba(20,16,10,.55); }
+.bag-cell .bag-dur i { display: block; height: 100%; background: #7fae4c; }
+.bag-cell .bag-dur.low i { background: #d1543f; }
+.bag-cell.selected { outline: 2px solid #ffb054; outline-offset: -2px; box-shadow: inset 0 0 0 1px #6b4d16, 0 0 8px rgba(255,176,84,.55); }
+.bag-cell.bag-slot-empty { opacity: .5; cursor: default; }
+.bag-page { height: 24px; }
+.bag-page button { padding: 1px 16px; font-size: 13px; }
+.char-panel { width: auto; position: relative; padding: 5px; overflow: hidden; display: flex; flex-direction: column; }
+#bagSideProfile { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.side-slots { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 4px; }
+.side-col { display: grid; grid-template-rows: repeat(4, 1fr); gap: 4px; min-height: 0; }
+.side-slot { position: relative; display: flex; align-items: center; justify-content: center; padding: 2px; min-height: 0; background: linear-gradient(160deg, rgba(214,192,150,.9), rgba(178,152,108,.9)); border: 1px solid var(--border-color); cursor: pointer; overflow: hidden; }
+.side-slot img { max-width: 92%; max-height: 92%; object-fit: contain; }
+.side-slot.empty span { font-size: 7.5px; color: #4a3a20; letter-spacing: .3px; }
+.char-panel .char-frame { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.char-panel .char-frame img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.side-level { position: absolute; left: 2px; bottom: 2px; background: linear-gradient(180deg,#5a4626,#332610); border: 1px solid var(--gold); padding: 1px 5px; text-align: center; line-height: 1; }
+.side-level b { display: block; font-size: 14px; color: #fff; }
+.side-level span { font-size: 7px; letter-spacing: 1.5px; color: var(--gold); }
+#charLevel { font-size: 12px; font-weight: bold; color: var(--gold); line-height: 1.1; }
+.char-panel .bar { width: 92%; height: 9px; flex: none; }
+#charXpText { font-size: 9.5px; color: var(--text-dim); line-height: 1.1; }
+#charStats { font-size: 9px; line-height: 1.35; color: var(--text-primary); }
+.side-skills-btn { flex: none; padding: 3px 10px; font-size: 10px; font-weight: bold; }
+#bagSideDetail { flex: 1; min-height: 0; overflow-y: auto; text-align: left; padding: 2px 3px; }
+.detail-head { display: flex; align-items: flex-start; gap: 4px; }
+.detail-head b { flex: 1; font-size: 13px; color: var(--gold); line-height: 1.15; }
+.detail-close { flex: none; width: 24px; height: 24px; padding: 0; font-weight: bold; }
+.detail-icon { width: 54px; height: 54px; margin: 4px auto 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, rgba(214,192,150,.92), rgba(178,152,108,.92)); border: 1px solid var(--border-color); }
+.detail-icon img { max-width: 90%; max-height: 90%; object-fit: contain; }
+.detail-rarity { text-align: center; font-size: 10px; margin-top: 2px; }
+.detail-desc { font-size: 10.5px; line-height: 1.35; color: var(--text-primary); margin: 4px 0; }
+.detail-row { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; padding: 2px 0; border-bottom: 1px dashed rgba(232,194,106,.25); }
+.detail-row span { color: var(--text-dim); }
+.detail-row b { color: var(--gold); text-align: right; }
+.detail-dur { margin-top: 3px; font-size: 10px; }
+.detail-actions { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.detail-actions button { padding: 5px 6px; font-size: 11px; font-weight: bold; }
+.detail-actions button:disabled { opacity: .45; }
+.equip-popup { position: absolute; left: 8px; right: 8px; top: 34%; z-index: 5; background: linear-gradient(160deg,#e6d3a8,#c9ae7c); color: #241a0c; border: 2px solid #6b4d16; padding: 8px 10px; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
+.equip-popup b { display: block; font-size: 12.5px; padding-right: 26px; }
+.equip-popup span { display: block; font-size: 11px; margin-top: 2px; }
+.equip-popup .detail-close { position: absolute; right: 4px; top: 4px; }
+.equip-pop-actions { display: flex; gap: 4px; margin-top: 6px; }
+.equip-pop-actions button { flex: 1; padding: 4px 2px; font-size: 10px; font-weight: bold; }

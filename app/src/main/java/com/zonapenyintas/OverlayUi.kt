@@ -808,7 +808,6 @@ fun MapOverlay(
                     )
                 }
             }
-            NavItem("profil", "Profil", false, Modifier.weight(1f)) { onAction("nav:profile") }
             NavItem("camp", "Markas", false, Modifier.weight(1f)) { onAction("nav:camp") }
             NavItem("menu", "Menu", false, Modifier.weight(1f)) { onAction("nav:menu") }
         }
