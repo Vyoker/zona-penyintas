@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.2"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.3"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -641,7 +641,7 @@
   }
   /* Marker karakter di peta: mockup karakter ber-armor bila ada file
      mockup-nya; kalau tidak ada, pakai karakter default (paperdoll). */
-  var AVATAR_ARMOR = ["torn_jacket","leather_vest","bluetiger_scale_armor","mojang_balance_robe","seafire_magma_armor","vikingbonex_steel_armor","whiteghost_sacred_robe","elite_armor","zirah_radiasi","bone_chestguard","wolf_fur_cloak","bear_fur_armor","zirah_raja_badai_salju"];
+  var AVATAR_ARMOR = ["torn_jacket","leather_vest","bluetiger_scale_armor","mojang_balance_robe","seafire_magma_armor","vikingbonex_steel_armor","whiteghost_sacred_robe","elite_armor","zirah_radiasi","bone_chestguard","wolf_fur_cloak","bear_fur_armor","zirah_raja_badai_salju","mantel_serigala_malam_natal"];
   function avatarFor(chestId) {
     return "images/character/avatar-" + (AVATAR_ARMOR.indexOf(chestId) >= 0 ? chestId : "torn_jacket") + ".webp";
   }
@@ -2106,7 +2106,7 @@
     }
     openModal("Keahlian & Kondisi", html);
     var btnSub = $("btnPilihSub");
-    if (btnSub) { btnSub.addEventListener("click", maybeShowSubChoice); }
+    if (btnSub) { btnSub.addEventListener("click", function () { $("modal").classList.add("hidden"); maybeShowSubChoice(); }); }
   }
   /* Slot senjata ala ES (p.equipment.weapon): hanya senjata yang
      terpasang yang masuk battle. Ketuk lagi untuk melepas. */
@@ -3424,7 +3424,7 @@
     "Babi Hutan": { type: "stun", chance: 10, duration: 1 },
     "Pemburu Suku": { type: "poison", chance: 15, duration: 2, dotPct: 8, blocksDefenseRegen: true }
   };
-  var EVENT_ITEM_IDS = ["cokelat_darah_rusa","roti_manusia_jahe","sup_perjamuan_terakhir","pemburu_badai_salju","busur_anak_panah_beku","mantel_serigala_malam_natal","cakar_beruang_kutub","kapak_pemecah_danau_beku","pistol_lonceng_kematian","senapan_kembang_api","liontin_jantung_es","zirah_raja_badai_salju"];
+  var EVENT_ITEM_IDS = ["cokelat_darah_rusa","roti_manusia_jahe","sup_perjamuan_terakhir","pemburu_badai_salju","busur_anak_panah_beku","mantel_serigala_malam_natal","cakar_beruang_kutub","kapak_pemecah_danau_beku","pistol_lonceng_kematian","senapan_kembang_api","liontin_jantung_es","zirah_raja_badai_salju","mantel_serigala_malam_natal"];
   function tempaBonusPeluang(s, id, naik) {
     return naik ? upgradeLevel(s, id) * 2 : 0;
   }

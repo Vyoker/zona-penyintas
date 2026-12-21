@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.2-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.4.3-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,12 +113,11 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.2 — UI Tas Baru
+## Rilis Terbaru v0.4.3 — Ikon Mantel dan Sub-Skill
 
-Tas dirombak ala Day R: grid 7x4 hanya ikon dan jumlah,
-kategori lengkap di kiri, panel kanan profil simple dengan
-slot perlengkapan, klik item membuka detail dan aksinya.
-Panel Profil terpisah dihapus, profil menyatu di Tas.
+Ikon Mantel Serigala Malam Natal kini tampil benar di Tas,
+marker peta, dan panel profil. Tombol Pilih Sub-Skill di
+Keahlian & Kondisi diperbaiki, pilihan emblem bisa dibuka.
 
 ## Roadmap
 
