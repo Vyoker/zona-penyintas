@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.6"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.7"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -4459,6 +4459,7 @@
     var rb = $("floatRadiasiBadge"), pb = $("floatPassBadge");
     var state = {
       visible: !!(mapVisible && s && !overlayPanelOpen()),
+      globe: !!($("mapWrap") && $("mapWrap").classList.contains("globe")),
       level: s ? s.level : 1,
       hp: s ? s.hp : 0, hunger: s ? s.hunger : 0,
       thirst: s ? s.thirst : 0, energy: s ? s.energy : 0,

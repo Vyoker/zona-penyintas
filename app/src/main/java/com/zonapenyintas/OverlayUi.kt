@@ -63,6 +63,7 @@ import kotlin.math.sin
 /** State overlay peta yang dikirim JavaScript (publishOverlayState). */
 data class OverlayState(
     val visible: Boolean = false,
+    val globe: Boolean = false,
     val level: Int = 1,
     val hp: Int = 0,
     val hunger: Int = 0,
@@ -91,6 +92,7 @@ data class OverlayState(
             val o = JSONObject(json)
             return OverlayState(
                 visible = o.optBoolean("visible"),
+                globe = o.optBoolean("globe"),
                 level = o.optInt("level", 1),
                 hp = o.optInt("hp"),
                 hunger = o.optInt("hunger"),
@@ -691,8 +693,8 @@ fun MapOverlay(
             StatChip("bensin", "${state.fuel}L")
             StatChip("jam", state.clock)
         }
-        // 7 tombol pinggir kiri, tersebar merata
-        Column(
+        // 7 tombol pinggir kiri, tersebar merata (sembunyi di peta global)
+        if (!state.globe) Column(
             verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -726,7 +728,7 @@ fun MapOverlay(
             ) {
                 AssetIcon("peta-dunia", 38)
             }
-            if (state.online.isNotEmpty()) {
+            if (!state.globe && state.online.isNotEmpty()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -751,13 +753,13 @@ fun MapOverlay(
                     )
                 }
             }
-            FloatButton(
+            if (!state.globe) FloatButton(
                 "profil",
                 "Sosial",
                 if (state.sosial.unread > 0) "${state.sosial.unread}" else "",
                 Modifier.height(38.dp)
             ) { onAction("sosial:open") }
-            if (state.event.active) {
+            if (!state.globe && state.event.active) {
                 FloatButton(
                     "event",
                     "Event",
@@ -992,9 +994,9 @@ fun MapOverlay(
             }
         }
 
-        // Mini chat + panel chat native
+        // Mini chat + panel chat native (sembunyi di peta global)
         var chatOpen by remember { mutableStateOf(false) }
-        if (!chatOpen) {
+        if (!state.globe && !chatOpen) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -1060,7 +1062,7 @@ fun MapOverlay(
                     }
                 }
             }
-        } else {
+        } else if (!state.globe) {
             ChatPanel(
                 state = state,
                 onClose = {

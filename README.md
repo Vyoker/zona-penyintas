@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.6-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.4.7-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,13 +113,12 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.6 — Kartu Wilayah Rapi
+## Rilis Terbaru v0.4.7 — Peta Global Bersih
 
-Kartu pindah wilayah di bola dunia dikecilkan supaya tidak
-menutupi HUD, tombol Tutup diperbesar, label titik wilayah
-dirapikan, dan titik Kalimantan tampil sebagai wilayah
-terkunci yang menyusul. Wilayah Jakarta dari v0.4.5 tetap
-terbuka dengan 10 lokasi dan boss Tiran Jakarta.
+Mode peta global sekarang bersih: tombol pinggir kiri dan
+kanan serta mini chat disembunyikan, tersisa ikon bola
+dunia untuk kembali ke peta kota. Tombol Tutup kartu
+wilayah dikecilkan supaya tidak menimpa teks kartu.
 
 ## Roadmap
 
