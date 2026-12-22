@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.5"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.6"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -5313,7 +5313,8 @@
       bandung: { name: "Bandung", terkunci: false },
       jakarta: { name: "Jakarta", terkunci: false },
       surabaya: { name: "Surabaya", terkunci: true },
-      bali: { name: "Bali", terkunci: true }
+      bali: { name: "Bali", terkunci: true },
+      kalimantan: { name: "Kalimantan", terkunci: true }
     };
     var SYARAT_WILAYAH = { energy: 80, hunger: 70, thirst: 70 };
     var BIAYA_WILAYAH = { energy: 70, hunger: 50, thirst: 55, menit: 600, km: 150 };
@@ -5409,7 +5410,7 @@
     $("btnGlobe").addEventListener("click", function () {
       setPetaLuas(!$("mapWrap").classList.contains("globe"));
     });
-    ["bandung", "jakarta", "surabaya", "bali"].forEach(function (id) {
+    ["bandung", "jakarta", "surabaya", "bali", "kalimantan"].forEach(function (id) {
       var el = $(id + "Point");
       if (el) { el.addEventListener("click", function () { bukaKartuWilayah(id); }); }
     });
