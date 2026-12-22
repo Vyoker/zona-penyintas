@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.4"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.5"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -163,6 +163,29 @@
     { id: "hutan", name: "Hutan Lembang", x: 48, y: 22, desc: "Hutan pinus di utara Bandung. Kayu dan tanaman obat melimpah, tapi binatang liar juga berkeliaran.", rad: 0 },
     { id: "terminal", name: "Terminal Cicaheum", x: 87, y: 54, desc: "Terminal bus timur Bandung. Bus-bus mangkrak jadi tempat berlindung para penyintas yang lewat.", rad: 1 }
   ];
+  /* v0.4.5 wilayah kedua: Jakarta, 10 POI skala Bandung. ID awalan
+     jk_ agar presence/barter/loot pending/parkir sepeda tidak
+     bentrok antarwilayah. */
+  var POIS_JAKARTA = [
+    { id: "jk_pos", name: "Pos Terdepan", x: 17, y: 79, desc: "Pos penyintas di gerbang selatan Jakarta. Titik tiba dari Bandung, dijaga karung pasir dan menara kayu. Relatif aman untuk menarik napas.", rad: 1 },
+    { id: "jk_monas", name: "Reruntuhan Monas", x: 50, y: 47, desc: "Tugu Monas retak menjulang di plaza kosong. Api emasnya masih berkilau, tapi radiasi di sekitarnya tidak main-main.", rad: 3 },
+    { id: "jk_stasiun", name: "Stasiun Jakarta Kota", x: 36, y: 27, desc: "Stasiun kolonial yang berhenti beroperasi. Gerbong karatan dan rel mati menyimpan besi dan suku cadang.", rad: 3 },
+    { id: "jk_mall", name: "Mall Runtuh", x: 19, y: 46, desc: "Pusat perbelanjaan yang runtuh separuh. Eskalator mati, etalase pecah, tapi makanan kaleng masih tersembunyi di dalamnya.", rad: 2 },
+    { id: "jk_rs", name: "Rumah Sakit Runtuh", x: 67, y: 56, desc: "Rumah sakit putih berpalang merah pudar. Ambulans karatan di halaman, perban dan obat masih bisa ditemukan.", rad: 2 },
+    { id: "jk_pelabuhan", name: "Pelabuhan Sunda Kelapa", x: 80, y: 16, desc: "Pelabuhan tua di pesisir utara. Kapal karatan, kontainer, dan derek patah menyimpan suku cadang terbaik.", rad: 3 },
+    { id: "jk_mrt", name: "Terowongan MRT Tergenang", x: 44, y: 81, desc: "Pintu masuk MRT yang tenggelam air keruh. Kereta separuh terendam, tangga turun ke gelap yang beradiasi.", rad: 4 },
+    { id: "jk_pasar_gelap", name: "Pasar Gelap Jakarta", x: 82, y: 66, desc: "Pasar tenda para pedagang gelap. Barang langka berpindah tangan di sini, dengan harga yang tidak pernah murah.", rad: 2 },
+    { id: "jk_menara", name: "Menara Sinyal Proyek Fajar", x: 64, y: 24, desc: "Menara radio berkarat sumber sinyal misterius Proyek Fajar. Antenanya masih berdengung pelan.", rad: 4 },
+    { id: "jk_markas", name: "Markas Bandit Jakarta", x: 86, y: 42, desc: "Benteng besi rombengan para bandit, dikuasai Tiran Jakarta. Loot terbaik Jakarta ada di sini, begitu juga bahaya terbesarnya.", rad: 5 }
+  ];
+  var WILAYAH = {
+    bandung: { name: "Bandung", bg: "images/map-bg.webp", pois: POIS, entry: "alun" },
+    jakarta: { name: "Jakarta", bg: "images/map-jakarta.webp", pois: POIS_JAKARTA, entry: "jk_pos" }
+  };
+  function wilayahSave(s) { return (s && WILAYAH[s.wilayah]) ? s.wilayah : "bandung"; }
+  function wilayahDariPoi(id) { return (typeof id === "string" && id.indexOf("jk_") === 0) ? "jakarta" : "bandung"; }
+  function poisAktif() { var s = loadSave(); return WILAYAH[wilayahSave(s)].pois; }
+
   function escHtml(t) {
     return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -284,7 +307,17 @@
     apotek: [["herbs", 20], ["first_aid_kit_01", 10], ["herbs", 15], ["herbs", 15], ["herbs", 10], ["herbs", 20], ["water_bottle_01", 10]],
     bunker: [["spare_parts", 5], ["bone", 10], ["scrap_helmet", 10], ["leather_vest", 8], ["scrap_metal", 8], ["first_aid_kit_01", 10], ["scrap_metal", 20], ["spare_parts", 15]],
     hutan: [["wood_plank", 25], ["herbs", 20], ["bone", 15], ["wolf_fur", 10], ["bear_fur", 5], ["stone", 15], ["canned_food_01", 10]],
-    terminal: [["canned_food_01", 20], ["water_bottle_01", 20], ["scrap_metal", 20], ["rope", 15], ["canned_food_01", 10], ["energy_drink_01", 10], ["torn_jacket", 5]]
+    terminal: [["canned_food_01", 20], ["water_bottle_01", 20], ["scrap_metal", 20], ["rope", 15], ["canned_food_01", 10], ["energy_drink_01", 10], ["torn_jacket", 5]],
+    jk_pos: [["canned_food_01", 20], ["water_bottle_01", 20], ["bandage_01", 15], ["rope", 15], ["wood_plank", 15], ["herbs", 15]],
+    jk_monas: [["scrap_metal", 25], ["stone", 20], ["spare_parts", 15], ["energy_drink_01", 15], ["fang_necklace", 8], ["scrap_helmet", 10], ["bone", 10]],
+    jk_stasiun: [["scrap_metal", 30], ["spare_parts", 20], ["wood_plank", 20], ["rope", 15], ["bone", 10], ["stone", 15]],
+    jk_mall: [["canned_food_01", 30], ["water_bottle_01", 20], ["energy_drink_01", 15], ["torn_jacket", 10], ["ripped_pants", 10], ["ragged_hat", 10], ["leather_vest", 6]],
+    jk_rs: [["bandage_01", 30], ["sturdy_bandage", 15], ["first_aid_kit_01", 15], ["herbs", 20], ["water_bottle_01", 15]],
+    jk_pelabuhan: [["spare_parts", 30], ["scrap_metal", 25], ["rope", 20], ["wood_plank", 15], ["canned_food_01", 15], ["treated_leather", 10]],
+    jk_mrt: [["scrap_metal", 25], ["spare_parts", 20], ["water_bottle_01", 15], ["bone", 15], ["stone", 15], ["rope", 15]],
+    jk_pasar_gelap: [["canned_food_01", 25], ["water_bottle_01", 15], ["energy_drink_01", 15], ["treated_leather", 12], ["leather_vest", 8], ["rope", 15], ["first_aid_kit_01", 10]],
+    jk_menara: [["spare_parts", 30], ["scrap_metal", 25], ["energy_drink_01", 15], ["first_aid_kit_01", 12], ["scrap_helmet", 10]],
+    jk_markas: [["leather_vest", 12], ["scrap_helmet", 12], ["first_aid_kit_01", 15], ["canned_food_01", 20], ["spare_parts", 20], ["treated_leather", 12], ["energy_drink_01", 15]]
   };
   var tips = [
     "Air bersih lebih berharga dari peluru saat haus menyerang.",
@@ -428,7 +461,8 @@
   function $(id) { return document.getElementById(id); }
   function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
   function poiById(id) {
-    for (var i = 0; i < POIS.length; i++) { if (POIS[i].id === id) { return POIS[i]; } }
+    var semua = POIS.concat(POIS_JAKARTA);
+    for (var i = 0; i < semua.length; i++) { if (semua[i].id === id) { return semua[i]; } }
     return POIS[0];
   }
   function distKm(a, b) {
@@ -436,7 +470,7 @@
     return Math.max(0.5, Math.round(Math.sqrt(dx * dx + dy * dy) * 0.07 * 10) / 10);
   }
   function defaultSave() {
-    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, backpack: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0, pendingLoot: [], pendingLootPoi: null };
+    return { name: "Penyintas", level: 1, xp: 0, xpToNext: 100, location: "Alun-Alun Bandung", poi: "alun", wilayah: "bandung", created: new Date().toLocaleDateString("id-ID"), hp: 100, hunger: 100, thirst: 100, energy: 100, rupiah: 500, kredit: 0, day: 1, hour: 8, minute: 0, radiation: 0, fuel: 0, inventory: {}, equipment: { weapon: null, weapon2: null, head: null, chest: null, legs: null, offhand: null, accessory: null, backpack: null, vehicle: null }, campStorage: {}, daily: { day: 0, lastClaim: null }, faction: { id: null, rep: 0, missionsDay: 0, missions: [] }, saveCode: null, redeemedCodes: [], upgrades: {}, pass: { level: 1, exp: 0, premium: false, claimedFree: [], claimedBerbayar: [] } , tutorial: false, friends: [], mailEscrow: {}, mailDone: [], mailRead: [], snowballs: 0, gachaPity: { rare: 0, epic: 0 }, eventWatchAt: 0, eventWatchAtServer: 0, gachaHistory: [], eventSig: "", eventValid: null, eventTimeAnchor: null, eventLastServer: 0, pendingLoot: [], pendingLootPoi: null };
   }
   function loadSave() {
     var s = null;
@@ -491,6 +525,10 @@
     /* v0.3.5: data durabilitas rusak (save lama/edit) jangan sampai
        membuat serangan error diam-diam dan battle terkunci. */
     if (!s.durability || typeof s.durability !== "object" || Array.isArray(s.durability)) { s.durability = {}; }
+    /* v0.4.5 wilayah: save lama tanpa field = Bandung; wilayah selalu
+       diselaraskan dengan POI aktif (jk_ = Jakarta) agar tidak nyasar. */
+    if (!WILAYAH[s.wilayah]) { s.wilayah = "bandung"; }
+    s.wilayah = wilayahDariPoi(s.poi);
     ensureSkills(s);
     return s;
   }
@@ -678,7 +716,8 @@
     var s = loadSave(); if (!s) { return; }
     var layer = $("poiLayer"); layer.innerHTML = "";
     var cur = poiById(s.poi);
-    for (var i = 0; i < POIS.length; i++) {
+    var daftarPoi = WILAYAH[wilayahSave(s)].pois;
+    for (var i = 0; i < daftarPoi.length; i++) {
       (function (p) {
         var b = document.createElement("button");
         b.type = "button";
@@ -688,7 +727,7 @@
         b.innerHTML = '<img class="poi-img" src="images/poi/' + p.id + '.webp" alt=""><span class="poi-label">' + p.name + "<small>" + label + "</small></span>";
         b.addEventListener("click", function () { selectPoi(p); });
         layer.appendChild(b);
-      })(POIS[i]);
+      })(daftarPoi[i]);
     }
   }
 
@@ -752,6 +791,7 @@
       if (!pl || !pl.name || !pl.lastSeen || now - pl.lastSeen > 90000) { return; }
       online++;
       if (uid === presenceUid) { return; }
+      if (wilayahDariPoi(pl.poi) !== wilayahSave(loadSave())) { return; }
       var poi = poiById(pl.poi); if (!poi) { return; }
       perPoi[pl.poi] = (perPoi[pl.poi] || 0) + 1;
       var off = presenceOffset(uid, perPoi[pl.poi]);
@@ -2382,6 +2422,8 @@
     $("travelMeta").textContent = "";
     $("btnWalk").disabled = true;
     $("btnEnter").disabled = true;
+    applyWilayahMap();
+    renderRoads();
     renderPois();
     placePlayer();
     updateFloatBadges(); renderMiniChat();
@@ -2772,7 +2814,7 @@
     if (Math.random() * 100 < subPct(s, "pembongkar")) {
       add(["scrap_metal", "wood_plank", "rope", "stone"][Math.floor(Math.random() * 4)], 1);
     }
-    if ((p.id === "stasiun" || p.id === "pasar") && Math.random() < 0.4) {
+    if ((p.id === "stasiun" || p.id === "pasar" || p.id === "jk_stasiun" || p.id === "jk_pelabuhan") && Math.random() < 0.4) {
       lootFuelGain = 1 + Math.floor(Math.random() * 2);
     }
     if (p.id === "spbu" && Math.random() < 0.6) {
@@ -2935,9 +2977,30 @@
     { name: "Bandit Jakarta", hp: 150, dmgMin: 10, dmgMax: 15, xp: 35, img: "images/enemies/bandit_jakarta.webp", letter: "J", desc: "Bandit bersenjata dari jalanan Jakarta. Gerakannya licik." },
     { name: "Pemburu Suku", hp: 120, dmgMin: 9, dmgMax: 14, xp: 30, img: "images/enemies/pemburu_suku.webp", letter: "S", desc: "Pemburu suku rimba yang mengintai dari bayangan." },
     { name: "Beruang", isBoss: true, hp: 240, dmgMin: 12, dmgMax: 18, xp: 45, img: "images/enemies/beruang.webp", letter: "N", desc: "Beruang besar dari hutan. Cakarnya bisa merobek baja." },
-    { name: "Macan Kumbang", isBoss: true, hp: 195, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." }
+    { name: "Macan Kumbang", isBoss: true, hp: 195, dmgMin: 11, dmgMax: 16, xp: 40, img: "images/enemies/macan_kumbang.webp", letter: "M", desc: "Macan kumbang yang bergerak tanpa suara. Serangannya mematikan." },
+    { name: "Eksekutor Reruntuhan", hp: 170, dmgMin: 12, dmgMax: 17, xp: 42, img: "images/enemies/eksekutor_reruntuhan.webp", letter: "E", desc: "Algojo reruntuhan Jakarta. Ia tidak bernegosiasi, ia mengeksekusi." },
+    { name: "Tiran Jakarta", isBoss: true, hp: 320, dmgMin: 14, dmgMax: 20, xp: 80, img: "images/enemies/tiran_jakarta.webp", letter: "T", desc: "Penguasa Markas Bandit Jakarta. Semua jalan gelap di kota ini membayar upeti padanya." }
   ];
-  function pickEnemy() { return ENEMIES[Math.floor(Math.random() * ENEMIES.length)]; }
+  /* v0.4.5 musuh per wilayah: Jakarta lebih kuat, boss Tiran hanya
+     di Markas Bandit, boss Bandung jarang di mana pun di Bandung. */
+  function pickEnemy() {
+    var s = loadSave();
+    var wilayah = wilayahSave(s);
+    var pool;
+    if (wilayah === "jakarta") {
+      pool = [["Anjing Liar", 18], ["Preman Pasar", 20], ["Bandit Jakarta", 26], ["Pemburu Suku", 12], ["Ular Berbisa", 10], ["Eksekutor Reruntuhan", 14]];
+      if (s && s.poi === "jk_markas") { pool.push(["Tiran Jakarta", 30]); }
+      else { pool.push(["Macan Kumbang", 3]); }
+    } else {
+      pool = [["Gagak Bandung", 20], ["Serigala Cikapundung", 18], ["Tawon Besi", 16], ["Anjing Liar", 16], ["Babi Hutan", 12], ["Ular Berbisa", 12], ["Preman Pasar", 10], ["Pemburu Suku", 8], ["Beruang", 3], ["Macan Kumbang", 3]];
+    }
+    var total = 0, i;
+    for (i = 0; i < pool.length; i++) { total += pool[i][1]; }
+    var r = Math.random() * total, nama = pool[0][0];
+    for (i = 0; i < pool.length; i++) { r -= pool[i][1]; if (r <= 0) { nama = pool[i][0]; break; } }
+    for (i = 0; i < ENEMIES.length; i++) { if (ENEMIES[i].name === nama) { return ENEMIES[i]; } }
+    return ENEMIES[0];
+  }
   /* Senjata api ES belum bisa dipakai di battle (butuh sistem amunisi);
      senjatanya tetap tersimpan di tas sebagai koleksi. */
   var FIREARMS = { homemade_pistol: 1, homemade_shotgun: 1, homemade_rifle: 1, homemade_sniper: 1, factory_pistol: 1, factory_shotgun: 1, factory_rifle: 1, factory_sniper: 1 };
@@ -5045,11 +5108,24 @@
     ["asia","apotek"],["asia","spbu"],["spbu","stasiun"],["sate","bunker"],
     ["sate","hutan"],["bunker","terminal"],["pasar","terminal"],["apotek","pasar"],
     ["hutan","stasiun"]];
+  var ROADS_JAKARTA = [["jk_pos","jk_mall"],["jk_pos","jk_mrt"],["jk_mall","jk_stasiun"],
+    ["jk_mall","jk_monas"],["jk_stasiun","jk_monas"],["jk_stasiun","jk_menara"],
+    ["jk_menara","jk_pelabuhan"],["jk_menara","jk_monas"],["jk_monas","jk_rs"],
+    ["jk_monas","jk_mrt"],["jk_rs","jk_pasar_gelap"],["jk_rs","jk_markas"],
+    ["jk_pasar_gelap","jk_markas"],["jk_pelabuhan","jk_markas"],["jk_mrt","jk_pasar_gelap"]];
+  function applyWilayahMap() {
+    var s = loadSave(); if (!s) { return; }
+    var w = WILAYAH[wilayahSave(s)];
+    var bg = $("mapBg"); if (bg && !bg.src.endsWith(w.bg)) { bg.src = w.bg; }
+    var svg = $("mapSvg"); if (svg) { svg.setAttribute("aria-label", "Peta " + w.name); }
+  }
   function renderRoads() {
     var layer = $("roadLayer"); if (!layer) { return; }
+    var s = loadSave();
+    var jalan = (wilayahSave(s) === "jakarta") ? ROADS_JAKARTA : ROADS;
     var byId = {};
-    POIS.forEach(function (p) { byId[p.id] = p; });
-    layer.innerHTML = ROADS.map(function (pair) {
+    poisAktif().forEach(function (p) { byId[p.id] = p; });
+    layer.innerHTML = jalan.map(function (pair) {
       var a = byId[pair[0]], b = byId[pair[1]];
       if (!a || !b) { return ""; }
       return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="rgba(20,14,8,0.6)" stroke-width="0.9" opacity="0.7"/>' +
@@ -5231,12 +5307,93 @@
     $("btnHunt").addEventListener("click", startHunt);
     $("btnCancelLoot").addEventListener("click", cancelLoot);
     $("btnTakeAll").addEventListener("click", takeAll);
+    /* v0.4.5 pindah wilayah lewat bola dunia: klik titik wilayah,
+       kartu perjalanan antarwilayah dengan syarat kondisi tinggi. */
+    var WILAYAH_TITIK = {
+      bandung: { name: "Bandung", terkunci: false },
+      jakarta: { name: "Jakarta", terkunci: false },
+      surabaya: { name: "Surabaya", terkunci: true },
+      bali: { name: "Bali", terkunci: true }
+    };
+    var SYARAT_WILAYAH = { energy: 80, hunger: 70, thirst: 70 };
+    var BIAYA_WILAYAH = { energy: 70, hunger: 50, thirst: 55, menit: 600, km: 150 };
+    var wilayahTujuan = null;
+    function renderWilayahPoints() {
+      var s = loadSave(); if (!s) { return; }
+      var kini = wilayahSave(s);
+      Object.keys(WILAYAH_TITIK).forEach(function (id) {
+        var el = $(id + "Point"); if (!el) { return; }
+        var kecil = el.querySelector("small"); if (!kecil) { return; }
+        kecil.textContent = WILAYAH_TITIK[id].terkunci ? "Belum terbuka" : (id === kini ? "Kamu di sini" : "Pindah ke sini");
+      });
+    }
     function setPetaLuas(aktif) {
       var w = $("mapWrap");
       w.classList.toggle("globe", aktif);
       $("indonesiaLayer").classList.toggle("hidden", !aktif);
       $("btnGlobe").title = aktif ? "Peta Kota" : "Peta Luas";
-      log(aktif ? "Peta luas kepulauan Indonesia. Bandung adalah satu-satunya zona aktif." : "Tampilan peta kota Bandung.");
+      if (!aktif) { $("wilayahCard").classList.add("hidden"); wilayahTujuan = null; }
+      else { renderWilayahPoints(); }
+      var s = loadSave();
+      log(aktif ? "Peta luas kepulauan Indonesia. Ketuk titik wilayah untuk pindah." : "Tampilan peta kota " + WILAYAH[wilayahSave(s)].name + ".");
+    }
+    function bukaKartuWilayah(id) {
+      var s = loadSave(); if (!s) { return; }
+      var kini = wilayahSave(s);
+      wilayahTujuan = id;
+      var info = WILAYAH_TITIK[id];
+      $("wilayahTitle").textContent = info.name;
+      var btn = $("wilayahGo"), req = $("wilayahReq"), meta = $("wilayahMeta");
+      if (info.terkunci) {
+        $("wilayahDesc").textContent = "Wilayah " + info.name + " belum terbuka. Sinyal dari sana masih samar, tunggu pembaruan berikutnya.";
+        meta.textContent = ""; req.innerHTML = "";
+        btn.textContent = "Belum Terbuka"; btn.disabled = true;
+      } else if (id === kini) {
+        $("wilayahDesc").textContent = "Kamu sedang berada di wilayah " + info.name + ".";
+        meta.textContent = ""; req.innerHTML = "";
+        btn.textContent = "Lihat Peta " + info.name; btn.disabled = false;
+      } else {
+        $("wilayahDesc").textContent = "Perjalanan jauh antarwilayah " + BIAYA_WILAYAH.km + " km, " + (BIAYA_WILAYAH.menit / 60) + " jam jalan. Badan harus dalam kondisi tinggi sebelum berangkat. Sepeda ditinggal parkir di wilayah asal.";
+        meta.textContent = "Biaya tiba: Energi -" + BIAYA_WILAYAH.energy + ", Lapar -" + BIAYA_WILAYAH.hunger + ", Haus -" + BIAYA_WILAYAH.thirst + ".";
+        var baris = [
+          ["Energi", s.energy, SYARAT_WILAYAH.energy],
+          ["Lapar", s.hunger, SYARAT_WILAYAH.hunger],
+          ["Haus", s.thirst, SYARAT_WILAYAH.thirst]
+        ];
+        var cukup = true;
+        req.innerHTML = baris.map(function (b) {
+          var ok = b[1] >= b[2]; if (!ok) { cukup = false; }
+          return '<span class="wilayah-req ' + (ok ? "ok" : "kurang") + '">' + b[0] + " " + b[1] + "/" + b[2] + "</span>";
+        }).join("");
+        btn.textContent = cukup ? "Berangkat ke " + info.name : "Kondisi Belum Cukup";
+        btn.disabled = !cukup;
+      }
+      $("wilayahCard").classList.remove("hidden");
+    }
+    function pindahWilayah() {
+      var s = loadSave(); if (!s || !wilayahTujuan) { return; }
+      var kini = wilayahSave(s), tujuan = wilayahTujuan;
+      if (WILAYAH_TITIK[tujuan].terkunci) { return; }
+      if (tujuan === kini) { setPetaLuas(false); return; }
+      if (s.energy < SYARAT_WILAYAH.energy || s.hunger < SYARAT_WILAYAH.hunger || s.thirst < SYARAT_WILAYAH.thirst) {
+        log("Kondisi belum cukup untuk perjalanan antarwilayah. Makan, minum, dan istirahat dulu.");
+        bukaKartuWilayah(tujuan);
+        return;
+      }
+      s.energy = clamp(s.energy - BIAYA_WILAYAH.energy);
+      s.hunger = clamp(s.hunger - BIAYA_WILAYAH.hunger);
+      s.thirst = clamp(s.thirst - BIAYA_WILAYAH.thirst);
+      addMinutes(s, BIAYA_WILAYAH.menit);
+      s.wilayah = tujuan;
+      s.poi = WILAYAH[tujuan].entry;
+      s.location = poiById(s.poi).name;
+      selectedPoi = null;
+      saveGame(s);
+      wilayahTujuan = null;
+      setPetaLuas(false);
+      openMap();
+      log("Tiba di " + WILAYAH[tujuan].name + " setelah " + BIAYA_WILAYAH.km + " km. Kamu berada di " + s.location + ". Lapar " + s.hunger + ", Haus " + s.thirst + ", Energi " + s.energy + ".");
+      presencePublish();
     }
     $("floatMisi").addEventListener("click", openMisi);
     $("miniChat").addEventListener("click", openChat);
@@ -5252,7 +5409,12 @@
     $("btnGlobe").addEventListener("click", function () {
       setPetaLuas(!$("mapWrap").classList.contains("globe"));
     });
-    $("bandungPoint").addEventListener("click", function () { setPetaLuas(false); });
+    ["bandung", "jakarta", "surabaya", "bali"].forEach(function (id) {
+      var el = $(id + "Point");
+      if (el) { el.addEventListener("click", function () { bukaKartuWilayah(id); }); }
+    });
+    $("wilayahGo").addEventListener("click", pindahWilayah);
+    $("wilayahClose").addEventListener("click", function () { $("wilayahCard").classList.add("hidden"); wilayahTujuan = null; });
     var btns = document.querySelectorAll(".tog");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function () {

@@ -1519,3 +1519,24 @@ body.native-overlay #playerCard, body.native-overlay #tradePanel { display: none
 .equip-popup .detail-close { position: absolute; right: 4px; top: 4px; }
 .equip-pop-actions { display: flex; gap: 4px; margin-top: 6px; }
 .equip-pop-actions button { flex: 1; padding: 4px 2px; font-size: 10px; font-weight: bold; }
+
+/* v0.4.5 titik wilayah di bola dunia + kartu pindah wilayah */
+.wilayah-point{position:absolute;transform:translate(-50%,-50%);background:none;border:none;cursor:pointer;padding:0;z-index:6}
+#jakartaPoint{left:19%;top:68%}
+#jakartaPoint .bandung-label{top:auto;bottom:24px}
+#surabayaPoint{left:31%;top:71%}
+#baliPoint{left:37%;top:74%}
+.wilayah-point.terkunci .bandung-dot{background:#8a8378;border-color:#4a443c;box-shadow:none;animation:none;width:11px;height:11px}
+.wilayah-point.terkunci .bandung-label{color:#b8b0a0;border-color:#5a5348;font-size:11px;padding:2px 9px}
+#wilayahCard{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:8;width:min(520px,92%);background:linear-gradient(160deg,#3d2d18,#241a0c);border:2px solid #14100a;box-shadow:inset 0 0 0 1px rgba(232,194,106,.35),0 6px 18px rgba(0,0,0,.6);color:#f0e2c8;padding:12px 14px;text-align:center}
+#wilayahCard.hidden{display:none}
+#wilayahCard b{color:#ffd98a;font-size:18px;letter-spacing:1px}
+#wilayahCard p{margin:14px 0 6px;font-size:13px;line-height:1.45;padding:0 30px}
+#wilayahMeta{font-size:12.5px;color:#e8c26a;margin:4px 0}
+#wilayahReq{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.wilayah-req{padding:4px 12px;border-radius:999px;border:1px solid #8a6b3f;font-size:13px;font-weight:bold;background:rgba(10,8,6,.6)}
+.wilayah-req.ok{color:#a8d97a;border-color:#5a7c2e}
+.wilayah-req.kurang{color:#ff8a7a;border-color:#a03a2a}
+#wilayahGo{width:100%;padding:10px;font-weight:bold;font-size:15px}
+#wilayahGo:disabled{opacity:.45}
+#wilayahClose{position:absolute;right:8px;top:8px;padding:3px 10px;font-size:12px}

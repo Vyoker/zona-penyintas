@@ -81,7 +81,7 @@
         <span class="stat-chip clock"><img class="ui-icon" src="images/icons/jam.webp" alt=""><b id="hudClock">Hari 1 — 08:00</b></span>
       </div>
       <div id="mapWorld">
-        <img class="map-bg" src="images/map-bg.webp" alt="">
+        <img class="map-bg" id="mapBg" src="images/map-bg.webp" alt="">
         <svg id="mapSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Peta Bandung">
           <g id="roadLayer"></g>
           <circle id="globeCircle" cx="50" cy="50" r="46" fill="none" stroke="#ff8c2e" stroke-width="0.6" style="display:none"/>
@@ -92,10 +92,30 @@
       </div>
       <div id="indonesiaLayer" class="hidden">
         <img class="indonesia-bg" src="images/indonesia-bg.webp" alt="Kepulauan Indonesia">
-        <button id="bandungPoint" type="button" title="Bandung — Zona Aktif">
+        <button id="bandungPoint" class="wilayah-point" type="button" title="Bandung">
           <span class="bandung-ring"></span><span class="bandung-dot"></span>
-          <span class="bandung-label">Bandung<small>Zona Aktif</small></span>
+          <span class="bandung-label">Bandung<small>Kamu di sini</small></span>
         </button>
+        <button id="jakartaPoint" class="wilayah-point" type="button" title="Jakarta">
+          <span class="bandung-ring"></span><span class="bandung-dot"></span>
+          <span class="bandung-label">Jakarta<small>Pindah ke sini</small></span>
+        </button>
+        <button id="surabayaPoint" class="wilayah-point terkunci" type="button" title="Surabaya">
+          <span class="bandung-dot"></span>
+          <span class="bandung-label">Surabaya<small>Belum terbuka</small></span>
+        </button>
+        <button id="baliPoint" class="wilayah-point terkunci" type="button" title="Bali">
+          <span class="bandung-dot"></span>
+          <span class="bandung-label">Bali<small>Belum terbuka</small></span>
+        </button>
+        <div id="wilayahCard" class="hidden">
+          <button type="button" id="wilayahClose">Tutup</button>
+          <b id="wilayahTitle">Wilayah</b>
+          <p id="wilayahDesc"></p>
+          <div id="wilayahMeta"></div>
+          <div id="wilayahReq"></div>
+          <button type="button" id="wilayahGo">Berangkat</button>
+        </div>
       </div>
       <div id="playerCard" class="hidden"><button type="button" id="playerCardClose">Tutup</button><div id="playerCardBody"></div><button type="button" id="playerCardTrade" class="hidden">Barter</button></div>
       <div id="tradePanel" class="trade-panel hidden"><div class="chat-head"><b id="tradeTitle">Barter</b><span id="tradeTimer"></span><button type="button" id="tradeClose">Tutup</button></div><div id="tradeBody" class="trade-body"></div><div id="tradeActions" class="trade-actions"></div></div>

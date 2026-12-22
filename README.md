@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.4-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.4.5-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,14 +113,15 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.4 — Slot Equipment ala Day R
+## Rilis Terbaru v0.4.5 — Wilayah Jakarta
 
-Panel profil Tas memakai slot ala Day R: Helm, Baju, Armor,
-Tas, Senjata, Kendaraan, plus slot kecil Kaki dan Aksesori.
-Item baru Tas Penyintas bisa dirakit di Kerajinan dan
-menambah kapasitas tas +15 kg saat terpasang. Sarung tangan
-pindah ke slot Armor. Ikon item dan ikon POI dibedakan,
-ikon sepeda kini transparan.
+Wilayah kedua terbuka: Jakarta dengan 10 lokasi baru, dari
+Pos Terdepan sampai Markas Bandit Jakarta yang dikuasai
+boss Tiran Jakarta. Pindah wilayah lewat tombol bola dunia,
+ketuk titik Jakarta. Perjalanan 150 km menuntut kondisi
+tinggi: Energi minimal 80, Lapar dan Haus minimal 70.
+Musuh Jakarta lebih kuat dan lootnya lebih bagus, radiasinya
+pun lebih tinggi. Surabaya dan Bali menyusul.
 
 ## Roadmap
 
