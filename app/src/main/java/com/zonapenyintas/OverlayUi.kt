@@ -85,7 +85,8 @@ data class OverlayState(
     val player: PlayerCard = PlayerCard(),
     val trade: TradePanel = TradePanel(),
     val sosial: SosialState = SosialState(),
-    val event: EventState = EventState()
+    val event: EventState = EventState(),
+    val promoOpen: Boolean = false
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -232,6 +233,7 @@ data class OverlayState(
                         )
                     )
                 },
+                promoOpen = o.optJSONObject("promo")?.optBoolean("open") ?: false,
                 event = run {
                     val ev = o.optJSONObject("event") ?: JSONObject()
                     val chestArr = ev.optJSONArray("chests")
@@ -693,7 +695,7 @@ fun MapOverlay(
             StatChip("bensin", "${state.fuel}L")
             StatChip("jam", state.clock)
         }
-        // 7 tombol pinggir kiri, tersebar merata (sembunyi di peta global)
+        // 6 tombol pinggir kiri, tersebar merata (sembunyi di peta global). v0.4.8 Radiasi pindah ke tombol Promo kanan
         if (!state.globe) Column(
             verticalArrangement = Arrangement.spacedBy(3.dp),
             modifier = Modifier
@@ -701,7 +703,6 @@ fun MapOverlay(
                 .fillMaxHeight()
                 .padding(start = 6.dp, top = 46.dp, bottom = 78.dp)
         ) {
-            FloatButton("radiasi", "Radiasi", state.radiasiBadge, Modifier.weight(1f)) { onAction("radiasi") }
             FloatButton("menu", "Pas Zona", state.passBadge, Modifier.weight(1f)) { onAction("pass") }
             FloatButton("profil", "Faksi", "", Modifier.weight(1f)) { onAction("faksi") }
             FloatButton("kredit", "Kredit", "", Modifier.weight(1f)) { onAction("kredit") }
@@ -759,13 +760,14 @@ fun MapOverlay(
                 if (state.sosial.unread > 0) "${state.sosial.unread}" else "",
                 Modifier.height(38.dp)
             ) { onAction("sosial:open") }
-            if (!state.globe && state.event.active) {
+            if (!state.globe) {
+                // v0.4.8 satu tombol Promo: popup Zirah Radiasi + Event Natal
                 FloatButton(
                     "event",
-                    "Event",
-                    if (state.event.snowballs > 0) "${state.event.snowballs}" else "",
+                    "Promo",
+                    if (state.event.active && state.event.snowballs > 0) "${state.event.snowballs}" else "",
                     Modifier.height(38.dp)
-                ) { onAction("event:open") }
+                ) { onAction("promo:open") }
             }
         }
         // Navigasi bawah + radiasi tengah
@@ -868,55 +870,10 @@ fun MapOverlay(
             }
         }
 
-        // Popup Zirah Radiasi native (v0.2.64)
-        if (state.radiasi.open) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 76.dp, top = 46.dp)
-                    .width(330.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xE010180A))
-                    .border(1.dp, Color(0x8C8CC85A), RoundedCornerShape(12.dp))
-                    .padding(9.dp)
-            ) {
-                val poster = rememberAssetBitmap("www/images/zirah-radiasi-poster.webp")
-                if (poster != null) {
-                    Image(
-                        bitmap = poster,
-                        contentDescription = "Zirah Radiasi",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.width(92.dp).height(124.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xD9080C04))
-                    )
-                }
-                Spacer(modifier = Modifier.width(9.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Zirah Radiasi",
-                            color = Color(0xFFB7E28A),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.weight(1f)
-                        )
-                        PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("radiasi:close") }
-                    }
-                    Text(
-                        text = state.radiasi.desc,
-                        color = Color(0xFFEEF5DD),
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    PopupButton(state.radiasi.buy, !state.radiasi.owned) { onAction("radiasi:buy") }
-                }
-            }
+        // Popup Promo gabungan native (v0.4.8): Zirah Radiasi + Event Natal
+        if (state.promoOpen) {
+            PromoPanel(state = state, onAction = onAction)
         }
-
 
         // Kartu pemain native (v0.2.69)
         if (state.player.open) {
@@ -1955,6 +1912,175 @@ private fun PopupButton(
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace
             )
+        }
+    }
+}
+
+/** Popup Promo gabungan (v0.4.8): dua kartu sekaligus tanpa tab.
+ *  Kiri promo item Zirah Radiasi, kanan Event Gacha Bola Salju.
+ *  Tombol Peti membuka panel Event lengkap, Tonton memakai aksi
+ *  Hadiah Tontonan yang sama. Logika beli/gacha tetap di JS. */
+@Composable
+private fun PromoPanel(
+    state: OverlayState,
+    onAction: (String) -> Unit
+) {
+    val event = state.event
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.88f)
+                .widthIn(max = 680.dp)
+                .heightIn(max = maxHeight * 0.92f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xF2181108))
+                .border(1.dp, Color(0xBFD8B96A), RoundedCornerShape(12.dp))
+                .padding(10.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "PROMO",
+                    color = Gold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f)
+                )
+                PopupButton("Tutup", true, Modifier.width(64.dp)) { onAction("promo:close") }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Kartu promo item: Zirah Radiasi
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xE610180A))
+                        .border(1.dp, Color(0x8C8CC85A), RoundedCornerShape(10.dp))
+                        .padding(8.dp)
+                ) {
+                    Row {
+                        val poster = rememberAssetBitmap("www/images/zirah-radiasi-poster.webp")
+                        if (poster != null) {
+                            Image(
+                                bitmap = poster,
+                                contentDescription = "Zirah Radiasi",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.width(70.dp).height(94.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xD9080C04))
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Zirah Radiasi",
+                                color = Color(0xFFB7E28A),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = state.radiasi.desc,
+                                color = Color(0xFFEEF5DD),
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    PopupButton(state.radiasi.buy, !state.radiasi.owned, Modifier.fillMaxWidth()) { onAction("radiasi:buy") }
+                }
+                // Kartu Event Natal
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xE60A141E))
+                        .border(1.dp, Color(0x8C7FD4FF), RoundedCornerShape(10.dp))
+                        .padding(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Event Gacha Bola Salju",
+                            color = Color(0xFFBFE6FF),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.weight(1f)
+                        )
+                        val bola = rememberAssetBitmap("www/images/items/bola_salju.webp")
+                        if (bola != null) {
+                            Image(bitmap = bola, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+                        Text(
+                            text = "${event.snowballs}",
+                            color = Color(0xFFBFE6FF),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Text(
+                        text = if (event.active) {
+                            "Kumpulkan Bola Salju dari Cari Barang dan berburu. Event berakhir 5 Januari 2027."
+                        } else {
+                            "Event Gacha Bola Salju sudah selesai. Bola Saljumu tetap tersimpan."
+                        },
+                        color = Color(0xFFD6ECFF),
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    if (event.active) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PopupButton("Peti Salju - 30 Bola", true, Modifier.weight(1f)) { onAction("promo:peti") }
+                            PopupButton(
+                                when {
+                                    event.watchBusy -> "Memuat..."
+                                    event.watchLeft != 0 -> "Menunggu"
+                                    else -> "Tonton +150"
+                                },
+                                !event.watchBusy && event.watchLeft == 0,
+                                Modifier.weight(1f)
+                            ) { onAction("event:watch") }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val ikonEvent = listOf(
+                            "zirah_raja_badai_salju" to "Zirah Raja",
+                            "mantel_serigala_malam_natal" to "Mantel",
+                            "kapak_pemecah_danau_beku" to "Kapak",
+                            "pistol_lonceng_kematian" to "Pistol",
+                            "senapan_kembang_api" to "Senapan"
+                        )
+                        ikonEvent.forEach { (id, label) ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                val bmp = rememberAssetBitmap("www/images/items/$id.webp")
+                                if (bmp != null) {
+                                    Image(bitmap = bmp, contentDescription = label, modifier = Modifier.size(32.dp))
+                                }
+                                Text(
+                                    text = label,
+                                    color = Color(0xFFCFEAFF),
+                                    fontSize = 7.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

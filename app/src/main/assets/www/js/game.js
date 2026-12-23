@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.7"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.8"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1266,6 +1266,7 @@
      bukaan; penghitung s.gachaPity tersimpan di save. */
   var EVENT_END = Date.UTC(2027, 0, 5, 16, 59, 59); /* 5 Jan 2027 23.59 WIB */
   var eventOpen = false, eventChest = "salju", eventMsg = "", eventResult = null;
+  var promoOpen = false; /* v0.4.8 popup Promo gabungan Zirah + Event */
   var gachaBusy = false, gachaLastOpenElapsed = -100000, gachaTxCounter = 0;
   /* --- Waktu server anti jam HP dimajukan ---
      Patokan dari Firebase (.info/serverTimeOffset) lewat Kotlin:
@@ -2618,7 +2619,7 @@
     { sel: "#camp .camp-left", judul: "Fasilitas Markas", teks: "Di Markas ada Istirahat untuk memulihkan energi, Simpanan, Tempa untuk memperkuat perlengkapan sampai +10, Kerajinan untuk merakit senjata api dan amunisi, Toko untuk jual beli pakai Rupiah, dan Mall untuk senjata pabrikan pakai kredit." },
     { sel: '#camp [data-nav="map"]', judul: "Kembali ke Peta", teks: "Ketuk Peta untuk kembali menjelajah Bandung.", klik: true },
     { zone: [0.005, 0.52, 0.085, 0.13], aksi: "misi", judul: "Misi Cerita", teks: "Tombol Misi berisi cerita dan tugasmu. Selesaikan untuk dapat EXP, Rupiah, dan hadiah. Ketuk untuk melihatnya.", klik: true, setelah: function () { var m = $("misi"); if (m) { m.classList.add("hidden"); } } },
-    { zone: [0.005, 0.13, 0.085, 0.72], judul: "Tombol Pinggir Peta", teks: "Semua menu ada di tombol kecil pinggir kiri: Zirah Radiasi, Pas Zona, Faksi, Isi Kredit, Hadiah harian, Misi, dan Istirahat. Di kiri bawah ada chat global mini, ketuk untuk membuka panel chat dan ngobrol dengan penyintas lain yang online." },
+    { zone: [0.005, 0.13, 0.085, 0.72], judul: "Tombol Pinggir Peta", teks: "Semua menu ada di tombol kecil pinggir kiri: Pas Zona, Faksi, Isi Kredit, Hadiah harian, Misi, dan Istirahat. Tombol Promo di kanan berisi Zirah Radiasi dan Event. Di kiri bawah ada chat global mini, ketuk untuk membuka panel chat dan ngobrol dengan penyintas lain yang online." },
     { sel: null, judul: "Bertarung", teks: "Saat bertemu musuh, kamu bertarung di petak 7x7. Tiap giliran punya 10 AP: Pindah 1 AP per petak, menyerang memakai kartu senjata, Pakai Item untuk obat. Senjata api butuh amunisi hasil Kerajinan. Tiap kamu menyerang, durabilitas semua equipment terpasang berkurang 1. Akhiri Putaran bila AP habis, Kabur bila kalah kuat. Menang dapat EXP, Rupiah, dan barang." },
     { zone: [0.835, 0.885, 0.16, 0.11], aksi: "nav:menu", judul: "Menu dan Simpan Online", teks: "Terakhir, ketuk Menu untuk Pengaturan. Di sana ada Simpan Online dan kode save-mu. Catat kode itu dan jangan dibagikan ke siapa pun, karena siapa pun yang tahu bisa memuat save-mu.", klik: true },
     { sel: "#settings .settings-box", judul: "Selamat Bertahan", teks: "Tutorial selesai. Mulai dari Misi pertama, kumpulkan bahan, dan jangan mati di zona ini. Tutorial bisa diputar ulang dari Pengaturan." }
@@ -4495,6 +4496,7 @@
       player: playerUi ? { open: true, name: playerUi.name, level: playerUi.level, faction: playerUi.faction, color: playerUi.color, poi: playerUi.poi, armor: playerUi.armor, canTrade: playerUi.canTrade, canAddFriend: !!playerUi.canAddFriend, isFriend: !!playerUi.isFriend } : { open: false, name: "", level: 1, faction: "", color: "#d8b96a", poi: "", armor: "", canTrade: false, canAddFriend: false, isFriend: false },
       sosial: sosialState(s),
       event: eventState(s),
+      promo: { open: promoOpen },
       trade: tradeUi ? { open: true, title: tradeUi.title, body: tradeUi.body, timer: tradeExpires > Date.now() ? Math.ceil((tradeExpires - Date.now()) / 1000) : 0, qty: tradeQty, showQty: tradeUi.showQty, items: tradeUi.items, actions: tradeUi.actions } : { open: false, title: "", body: "", timer: 0, qty: 1, showQty: false, items: [], actions: [] },
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
@@ -4564,6 +4566,9 @@
       publishOverlayState(); return;
     }
     if (name === "sosial:compose:cancel") { mailCompose = null; publishOverlayState(); return; }
+    if (name === "promo:open") { promoOpen = true; refreshRadiasiPopup(); requestServerTime(); publishOverlayState(); return; }
+    if (name === "promo:close") { promoOpen = false; publishOverlayState(); return; }
+    if (name === "promo:peti") { promoOpen = false; eventOpen = true; eventMsg = ""; requestServerTime(); publishOverlayState(); return; }
     if (name === "event:open") { eventOpen = true; eventMsg = ""; requestServerTime(); publishOverlayState(); return; }
     if (name === "event:close") { eventOpen = false; publishOverlayState(); return; }
     if (name.indexOf("event:chest:") === 0) { var cid = name.slice(12); if (GACHA_CHESTS[cid]) { eventChest = cid; eventResult = null; eventMsg = ""; } publishOverlayState(); return; }
@@ -4880,7 +4885,7 @@
     s.inventory.zirah_radiasi = (s.inventory.zirah_radiasi || 0) + 1;
     saveGame(s);
     refreshHud();
-    updateFloatBadges(); refreshRadiasiPopup();
+    updateFloatBadges(); refreshRadiasiPopup(); publishOverlayState();
     log("Zirah Radiasi terbeli 1.999 kredit dan masuk Tas. Pasang di slot Badan untuk mengaktifkan aura hijau.");
   }
   /* ============ FASE FAKSI (v0.2.17, data ES) ============ */

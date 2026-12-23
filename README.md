@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.7-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.4.8-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,12 +113,13 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.7 — Peta Global Bersih
+## Rilis Terbaru v0.4.8 — Tombol Promo Gabungan
 
-Mode peta global sekarang bersih: tombol pinggir kiri dan
-kanan serta mini chat disembunyikan, tersisa ikon bola
-dunia untuk kembali ke peta kota. Tombol Tutup kartu
-wilayah dikecilkan supaya tidak menimpa teks kartu.
+Tombol Zirah Radiasi dan Event Natal digabung jadi satu
+tombol Promo di kanan peta. Satu popup berisi dua kartu
+sekaligus: promo Zirah Radiasi dan Event Gacha Bola Salju
+dengan Peti Salju serta Hadiah Tontonan. Kolom tombol kiri
+jadi lebih lega.
 
 ## Roadmap
 
