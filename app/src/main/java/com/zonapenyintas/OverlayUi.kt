@@ -1994,8 +1994,8 @@ private fun PromoPanel(
                     Spacer(modifier = Modifier.height(6.dp))
                     PopupButton(state.radiasi.buy, !state.radiasi.owned, Modifier.fillMaxWidth()) { onAction("radiasi:buy") }
                 }
-                // Kartu Event Natal
-                Column(
+                // Kartu Event Natal (disembunyikan saat saklar server tutup)
+                if (event.active) Column(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
@@ -2027,7 +2027,7 @@ private fun PromoPanel(
                     }
                     Text(
                         text = if (event.active) {
-                            "Kumpulkan Bola Salju dari Cari Barang dan berburu. Event berakhir 5 Januari 2027."
+                            "Kumpulkan Bola Salju dari Cari Barang dan berburu, lalu tukar dengan Peti Salju."
                         } else {
                             "Event Gacha Bola Salju sudah selesai. Bola Saljumu tetap tersimpan."
                         },
@@ -2142,7 +2142,7 @@ private fun EventPanel(
                 )
             } else {
                 Text(
-                    text = "Kumpulkan Bola Salju dari Cari Barang dan berburu, lalu tukar dengan peti gacha. Event berakhir 5 Januari 2027.",
+                    text = "Kumpulkan Bola Salju dari Cari Barang dan berburu, lalu tukar dengan peti gacha.",
                     color = Color(0xFFC9B183),
                     fontSize = 10.sp,
                     lineHeight = 13.sp,

@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.8"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.4.9"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1254,7 +1254,8 @@
   };
 
   /* ===== Event Gacha Bola Salju (v0.3.3) =====
-     Periode aktif sampai 5 Januari 2027 23.59 waktu perangkat.
+     v0.4.9 tanpa batas tanggal: aktif/tutup diatur pemilik game
+     dari zp-admin (saklar server Netlify config/event).
      Bola Salju (s.snowballs) dari loot Cari Barang, menang battle,
      dan Hadiah Tontonan. AdMob native (v0.4.1): tombol Hadiah
      Tontonan menampilkan iklan rewarded, +150 bola hanya bila
@@ -1264,7 +1265,26 @@
      kode undian, jadi persennya jujur. Pity: tier Langka (bobot
      5-6%) dijamin tiap 20 bukaan, tier Epik (bobot 2-6%) tiap 50
      bukaan; penghitung s.gachaPity tersimpan di save. */
-  var EVENT_END = Date.UTC(2027, 0, 5, 16, 59, 59); /* 5 Jan 2027 23.59 WIB */
+  /* Saklar event dari server; cache terakhir di HP dipakai saat
+     offline. Belum pernah terbaca = aktif (perilaku lama). */
+  var eventServerAktif = true;
+  try {
+    var cacheEvent = localStorage.getItem("zp_event_natal");
+    if (cacheEvent === "0") { eventServerAktif = false; }
+  } catch (e) {}
+  function refreshEventConfig() {
+    fetch("https://zona-penyintas.netlify.app/.netlify/functions/config", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "get" })
+    }).then(function (res) { return res.json(); }).then(function (data) {
+      if (!data || !data.ok) { return; }
+      eventServerAktif = data.eventNatal !== false;
+      try { localStorage.setItem("zp_event_natal", eventServerAktif ? "1" : "0"); } catch (e) {}
+      if (!eventServerAktif) { eventOpen = false; }
+      publishOverlayState();
+    }).catch(function () {});
+  }
   var eventOpen = false, eventChest = "salju", eventMsg = "", eventResult = null;
   var promoOpen = false; /* v0.4.8 popup Promo gabungan Zirah + Event */
   var gachaBusy = false, gachaLastOpenElapsed = -100000, gachaTxCounter = 0;
@@ -1308,12 +1328,7 @@
     publishOverlayState();
   };
   function eventAktif() {
-    var sn = serverNowMs();
-    if (sn !== null) { return sn <= EVENT_END; }
-    /* Offline/belum sinkron: bola yang sudah dimiliki tetap bisa
-       dipakai, kecuali server terakhir sudah melewati akhir event. */
-    var s = loadSave();
-    return !(s && s.eventLastServer > EVENT_END);
+    return eventServerAktif;
   }
   /* --- Integritas save event (checksum) ---
      Bukan anti-cheat mutlak (save lokal), tapi edit manual saldo/
@@ -4566,7 +4581,7 @@
       publishOverlayState(); return;
     }
     if (name === "sosial:compose:cancel") { mailCompose = null; publishOverlayState(); return; }
-    if (name === "promo:open") { promoOpen = true; refreshRadiasiPopup(); requestServerTime(); publishOverlayState(); return; }
+    if (name === "promo:open") { promoOpen = true; refreshRadiasiPopup(); refreshEventConfig(); requestServerTime(); publishOverlayState(); return; }
     if (name === "promo:close") { promoOpen = false; publishOverlayState(); return; }
     if (name === "promo:peti") { promoOpen = false; eventOpen = true; eventMsg = ""; requestServerTime(); publishOverlayState(); return; }
     if (name === "event:open") { eventOpen = true; eventMsg = ""; requestServerTime(); publishOverlayState(); return; }
@@ -5141,6 +5156,7 @@
   function bind() {
     var mc = $("menuCredit"); if (mc) { mc.textContent = "v" + GAME_VERSION + " \u2014 VyokerDEV"; }
     publishOverlayState();
+    refreshEventConfig();
     setInterval(publishOverlayState, 400);
     $("btnContinue").addEventListener("click", function () { if (loadSave()) { openMap(); } });
     $("btnNew").addEventListener("click", newGame);

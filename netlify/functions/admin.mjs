@@ -2,6 +2,8 @@
 //   { action: "generate", kredit: 100|250|600|1500, count: 1-100 }
 //   { action: "check", code: "ZP-...." }
 //   { action: "who", code: "ZP-...." }  -> siapa yang klaim + ringkasan player
+//   { action: "event-get" }             -> status saklar Event Natal
+//   { action: "event-set", aktif: true|false } -> buka/tutup Event Natal
 // Hanya untuk pemilik game. Token diatur di environment variable
 // ADMIN_TOKEN pada site Netlify, jangan pernah ditulis di repo/chat.
 import { getStore } from "@netlify/blobs";
@@ -70,6 +72,25 @@ export default async (req) => {
       claimedBy: entry.claimedBy,
       adaSave: !!(saveEntry && saveEntry.save),
       ...(saveEntry && saveEntry.save ? ringkasSave(saveEntry.save, saveEntry.updatedAt) : {}),
+    });
+  }
+  if (body?.action === "event-get" || body?.action === "event-set") {
+    if (body.action === "event-set") {
+      if (typeof body.aktif !== "boolean") {
+        return json(400, { ok: false, error: "aktif harus true atau false." });
+      }
+      await store.setJSON("config/event", {
+        natal: body.aktif,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    const cfg = await store
+      .get("config/event", { type: "json", consistency: "strong" })
+      .catch(() => null);
+    return json(200, {
+      ok: true,
+      eventNatal: !cfg || cfg.natal !== false,
+      updatedAt: cfg?.updatedAt || null,
     });
   }
   return json(400, { ok: false, error: "Aksi tidak dikenal." });
