@@ -4,6 +4,8 @@
 //   { action: "who", code: "ZP-...." }  -> siapa yang klaim + ringkasan player
 //   { action: "event-get" }             -> status saklar Event Natal
 //   { action: "event-set", aktif: true|false } -> buka/tutup Event Natal
+//   { action: "update-get" }            -> pengumuman update game
+//   { action: "update-set", versionName, notes, apkUrl, sizeMb }
 // Hanya untuk pemilik game. Token diatur di environment variable
 // ADMIN_TOKEN pada site Netlify, jangan pernah ditulis di repo/chat.
 import { getStore } from "@netlify/blobs";
@@ -92,6 +94,29 @@ export default async (req) => {
       eventNatal: !cfg || cfg.natal !== false,
       updatedAt: cfg?.updatedAt || null,
     });
+  }
+  if (body?.action === "update-get" || body?.action === "update-set") {
+    if (body.action === "update-set") {
+      const versionName = String(body.versionName || "").trim();
+      const apkUrl = String(body.apkUrl || "").trim();
+      if (!/^\d+\.\d+\.\d+$/.test(versionName)) {
+        return json(400, { ok: false, error: "versionName harus bentuk 0.5.0." });
+      }
+      if (!/^https:\/\//.test(apkUrl)) {
+        return json(400, { ok: false, error: "apkUrl harus https." });
+      }
+      await store.setJSON("config/update", {
+        versionName,
+        notes: String(body.notes || "").slice(0, 500),
+        apkUrl,
+        sizeMb: Number(body.sizeMb) || 0,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    const upd = await store
+      .get("config/update", { type: "json", consistency: "strong" })
+      .catch(() => null);
+    return json(200, { ok: true, update: upd });
   }
   return json(400, { ok: false, error: "Aksi tidak dikenal." });
 };

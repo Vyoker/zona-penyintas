@@ -86,7 +86,8 @@ data class OverlayState(
     val trade: TradePanel = TradePanel(),
     val sosial: SosialState = SosialState(),
     val event: EventState = EventState(),
-    val promoOpen: Boolean = false
+    val promoOpen: Boolean = false,
+    val update: UpdateState = UpdateState()
 ) {
     companion object {
         fun fromJson(json: String): OverlayState {
@@ -234,6 +235,18 @@ data class OverlayState(
                     )
                 },
                 promoOpen = o.optJSONObject("promo")?.optBoolean("open") ?: false,
+                update = run {
+                    val u = o.optJSONObject("update") ?: JSONObject()
+                    UpdateState(
+                        open = u.optBoolean("open"),
+                        dari = u.optString("dari"),
+                        ke = u.optString("ke"),
+                        notes = u.optString("notes"),
+                        sizeMb = u.optDouble("sizeMb"),
+                        progress = u.optInt("progress", -3),
+                        error = u.optString("error")
+                    )
+                },
                 event = run {
                     val ev = o.optJSONObject("event") ?: JSONObject()
                     val chestArr = ev.optJSONArray("chests")
@@ -314,6 +327,16 @@ data class TravelPopup(
     val ride: Boolean = false,
     val tarptent: Boolean = false,
     val enter: Boolean = false
+)
+
+data class UpdateState(
+    val open: Boolean = false,
+    val dari: String = "",
+    val ke: String = "",
+    val notes: String = "",
+    val sizeMb: Double = 0.0,
+    val progress: Int = -3,
+    val error: String = ""
 )
 
 data class RadiasiPopup(
@@ -668,7 +691,14 @@ fun MapOverlay(
     onChatOpen: (Boolean) -> Unit = {},
     onMailSend: (String, (String) -> Unit) -> Unit = { _, cb -> cb("ok") }
 ) {
-    if (!state.visible) return
+    if (!state.visible) {
+        if (state.update.open) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                UpdatePanel(state = state, onAction = onAction)
+            }
+        }
+        return
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         // HUD atas kiri: level + kondisi badan
         Row(
@@ -873,6 +903,9 @@ fun MapOverlay(
         // Popup Promo gabungan native (v0.4.8): Zirah Radiasi + Event Natal
         if (state.promoOpen) {
             PromoPanel(state = state, onAction = onAction)
+        }
+        if (state.update.open) {
+            UpdatePanel(state = state, onAction = onAction)
         }
 
         // Kartu pemain native (v0.2.69)
@@ -1910,6 +1943,123 @@ private fun PopupButton(
                 fontSize = 11.sp,
                 maxLines = 1,
                 fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
+    }
+}
+
+/** Popup Update Tersedia (v0.5.0): versi, catatan, progres unduh.
+ *  Unduh+instal dikerjakan UpdateBridge Kotlin. */
+@Composable
+private fun UpdatePanel(
+    state: OverlayState,
+    onAction: (String) -> Unit
+) {
+    val u = state.update
+    val mengunduh = u.progress in 0..99
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth(0.72f)
+                .widthIn(max = 520.dp)
+                .heightIn(max = maxHeight * 0.92f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xF7181108))
+                .border(1.dp, Color(0xBFFFD98A), RoundedCornerShape(12.dp))
+                .padding(14.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = "UPDATE TERSEDIA",
+                color = Color(0xFFFFD98A),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "v${u.dari}  ->  v${u.ke}",
+                    color = Cream,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.weight(1f)
+                )
+                if (u.sizeMb > 0) {
+                    Text(
+                        text = "Ukuran ${"%.0f".format(u.sizeMb)} MB",
+                        color = Color(0xFFC9B183),
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+            if (u.notes.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = u.notes,
+                    color = Color(0xFFEEF5DD),
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            if (mengunduh || u.progress >= 100) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFF060C14))
+                        .border(1.dp, Color(0x8C7FD4FF), RoundedCornerShape(999.dp))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((u.progress.coerceIn(0, 100)) / 100f)
+                            .height(14.dp)
+                            .background(Color(0xFF7FD4FF))
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (u.progress >= 100) {
+                        "Unduhan selesai, installer dibuka."
+                    } else {
+                        "Mengunduh update v${u.ke}: ${u.progress}%"
+                    },
+                    color = Color(0xFFBFE6FF),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            if (u.error.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = u.error,
+                    color = Color(0xFFFFB27F),
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PopupButton(
+                    if (mengunduh) "Mengunduh..." else "Update Sekarang",
+                    !mengunduh,
+                    Modifier.weight(2f)
+                ) { onAction("update:now") }
+                PopupButton("Nanti", !mengunduh, Modifier.weight(1f)) { onAction("update:nanti") }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Save aman, game tertimpa versi baru. Izin instal diminta sekali saja.",
+                color = Color(0xFFA8D97A),
+                fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace
             )
         }

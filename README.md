@@ -14,7 +14,7 @@ di Zona Merah.
 
 ![Android](https://img.shields.io/badge/Android-minSdk%2024-3FB950?style=for-the-badge&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
-![Versi](https://img.shields.io/badge/versi-0.4.9-D4A94E?style=for-the-badge)
+![Versi](https://img.shields.io/badge/versi-0.5.0-D4A94E?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/teks-Bahasa%20Indonesia-B91C1C?style=for-the-badge)
 
 </div>
@@ -113,14 +113,14 @@ zona-penyintas/
 └── .github/workflows/                build APK otomatis
 ```
 
-## Rilis Terbaru v0.4.9 — Saklar Event dari Server
+## Rilis Terbaru v0.5.0 — Update dari Dalam Game
 
-Event Natal tidak lagi berakhir otomatis pada tanggal
-tertentu. Buka/tutup event diatur pemilik game dari panel
-admin server: saat ditutup kartu Event di popup Promo
-disembunyikan, bola berhenti jatuh, dan bola serta item
-yang sudah dimiliki pemain tetap utuh. Tombol Promo
-gabungan Zirah Radiasi dan Event dari v0.4.8 tetap sama.
+Pemain tidak perlu lagi mengunduh APK manual. Saat ada
+versi lebih baru, popup Update Tersedia muncul di menu
+utama berisi catatan perubahan; tombol Update Sekarang
+mengunduh APK di dalam game dengan progres, lalu membuka
+installer Android. Save tetap aman. Pengumuman versi
+diatur pemilik game dari panel admin server.
 
 ## Roadmap
 

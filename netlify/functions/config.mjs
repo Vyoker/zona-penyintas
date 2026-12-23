@@ -16,5 +16,19 @@ export default async (req) => {
   const cfg = await store
     .get("config/event", { type: "json", consistency: "strong" })
     .catch(() => null);
-  return json(200, { ok: true, eventNatal: !cfg || cfg.natal !== false });
+  const upd = await store
+    .get("config/update", { type: "json", consistency: "strong" })
+    .catch(() => null);
+  return json(200, {
+    ok: true,
+    eventNatal: !cfg || cfg.natal !== false,
+    update: upd
+      ? {
+          versionName: upd.versionName || "",
+          notes: upd.notes || "",
+          apkUrl: upd.apkUrl || "",
+          sizeMb: upd.sizeMb || 0,
+        }
+      : null,
+  });
 };

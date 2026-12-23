@@ -102,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = WebChromeClient()
         webView.addJavascriptInterface(PresenceBridge(webView), "ZpNative")
+        webView.addJavascriptInterface(UpdateBridge(this, webView), "ZpUpdate")
         val adBridge = AdBridge(this, webView)
         webView.addJavascriptInterface(adBridge, "ZpAds")
         adBridge.initialize()

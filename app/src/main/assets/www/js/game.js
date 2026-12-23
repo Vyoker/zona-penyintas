@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.4.9"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.5.0"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -1272,6 +1272,23 @@
     var cacheEvent = localStorage.getItem("zp_event_natal");
     if (cacheEvent === "0") { eventServerAktif = false; }
   } catch (e) {}
+  /* Update dalam game (v0.5.0): pengumuman versi dari server,
+     popup native, unduh+instal lewat ZpUpdate Kotlin. */
+  var updateInfo = null, updateDismissed = false;
+  var updateProgress = -3, updateError = ""; /* -3 belum mulai */
+  function versiLebihBaru(a, b) {
+    var pa = String(a).split("."), pb = String(b).split(".");
+    for (var i = 0; i < 3; i++) {
+      var na = parseInt(pa[i] || "0", 10), nb = parseInt(pb[i] || "0", 10);
+      if (na !== nb) { return na > nb; }
+    }
+    return false;
+  }
+  window.__zpUpdateProgress = function (pct, error) {
+    updateProgress = Number(pct);
+    updateError = error || "";
+    publishOverlayState();
+  };
   function refreshEventConfig() {
     fetch("https://zona-penyintas.netlify.app/.netlify/functions/config", {
       method: "POST",
@@ -1280,6 +1297,12 @@
     }).then(function (res) { return res.json(); }).then(function (data) {
       if (!data || !data.ok) { return; }
       eventServerAktif = data.eventNatal !== false;
+      if (data.update && data.update.apkUrl &&
+          versiLebihBaru(data.update.versionName, GAME_VERSION)) {
+        updateInfo = data.update;
+      } else {
+        updateInfo = null;
+      }
       try { localStorage.setItem("zp_event_natal", eventServerAktif ? "1" : "0"); } catch (e) {}
       if (!eventServerAktif) { eventOpen = false; }
       publishOverlayState();
@@ -4512,6 +4535,15 @@
       sosial: sosialState(s),
       event: eventState(s),
       promo: { open: promoOpen },
+      update: {
+        open: !!(updateInfo && !updateDismissed),
+        dari: GAME_VERSION,
+        ke: updateInfo ? updateInfo.versionName : "",
+        notes: updateInfo ? (updateInfo.notes || "") : "",
+        sizeMb: updateInfo ? (updateInfo.sizeMb || 0) : 0,
+        progress: updateProgress,
+        error: updateError
+      },
       trade: tradeUi ? { open: true, title: tradeUi.title, body: tradeUi.body, timer: tradeExpires > Date.now() ? Math.ceil((tradeExpires - Date.now()) / 1000) : 0, qty: tradeQty, showQty: tradeUi.showQty, items: tradeUi.items, actions: tradeUi.actions } : { open: false, title: "", body: "", timer: 0, qty: 1, showQty: false, items: [], actions: [] },
       chatConnected: !!chatConnected,
       chatUnread: chatUnread,
@@ -4581,6 +4613,15 @@
       publishOverlayState(); return;
     }
     if (name === "sosial:compose:cancel") { mailCompose = null; publishOverlayState(); return; }
+    if (name === "update:now") {
+      if (updateInfo && (updateProgress < 0 || updateProgress >= 100)) {
+        updateProgress = 0; updateError = "";
+        try { window.ZpUpdate.download(updateInfo.apkUrl); }
+        catch (e) { updateProgress = -1; updateError = "Update tidak tersedia di perangkat ini."; }
+      }
+      publishOverlayState(); return;
+    }
+    if (name === "update:nanti") { updateDismissed = true; publishOverlayState(); return; }
     if (name === "promo:open") { promoOpen = true; refreshRadiasiPopup(); refreshEventConfig(); requestServerTime(); publishOverlayState(); return; }
     if (name === "promo:close") { promoOpen = false; publishOverlayState(); return; }
     if (name === "promo:peti") { promoOpen = false; eventOpen = true; eventMsg = ""; requestServerTime(); publishOverlayState(); return; }
