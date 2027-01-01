@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var GAME_VERSION = "0.5.0"; /* satu sumber tulisan versi menu */
+  var GAME_VERSION = "0.5.1"; /* satu sumber tulisan versi menu */
   var SAVE_KEY = "zona-penyintas-save-v1";
   var SETTINGS_KEY = "zona-penyintas-settings-v1";
   /* v0.2.40: 6 keahlian utama naik karena dipakai (+5%/level, cap
@@ -237,7 +237,7 @@
     whiteghost_purity_necklace: { name: "Kalung Kemurnian", icon: "whiteghost_purity_necklace.webp", type: "armor", slot: "accessory", effect: {"defense": 10}, dur: 112, desc: "Kalung pusaka Hantu Putih, dipercaya menjaga pemakainya tetap murni dari pengaruh buruk dunia luar." },
     pass_mythic_blade: { name: "Pisau Pas Elite", icon: "elite_parang.jpg", type: "weapon", effect: {"damage": 50}, dur: 150, desc: "Senjata puncak Elite Pass, cuma didapat pemain yang menuntaskan jalur premium sampai level maksimal." },
     pass_mythic_armor: { name: "Zirah Pas Elite", icon: "elite_armor.jpg", type: "armor", slot: "chest", effect: {"defense": 50}, dur: 165, desc: "Zirah eksklusif Elite Pass, lambang pemain yang benar-benar menuntaskan seluruh jalur premium." },
-    zirah_radiasi: { name: "Zirah Radiasi", icon: "zirah_radiasi.webp", type: "armor", slot: "chest", effect: {"defense": 100}, mockup: "zirah-radiasi.webp", counter: 0.5, dur: 188, desc: "Zirah rompi besi berjubah hijau dengan aura sihir hijau. DEF 100, membalas 50% serangan musuh dengan sihir hijau, dan menahan radiasi: radiasi badan berkurang 1 per menit selama terpasang. Selama terpasang, wujudmu di peta berubah dengan aura hijau berdenyut." },
+    zirah_radiasi: { name: "Zirah Radiasi", icon: "zirah_radiasi_lipat.webp", type: "armor", slot: "chest", effect: {"defense": 100}, mockup: "zirah-radiasi.webp", counter: 0.5, dur: 188, desc: "Zirah rompi besi berjubah hijau dengan aura sihir hijau. DEF 100, membalas 50% serangan musuh dengan sihir hijau, dan menahan radiasi: radiasi badan berkurang 1 per menit selama terpasang. Selama terpasang, wujudmu di peta berubah dengan aura hijau berdenyut." },
     stone_axe: { name: "Kapak Batu", icon: "stone_axe.webp", type: "weapon", effect: {"damage": 10}, dur: 52, desc: "Kapak primitif dari batu asah dan gagang kayu. Kasar, tapi cukup untuk membelah kayu dan tengkorak." },
     bone_dagger: { name: "Belati Tulang", icon: "bone_dagger.webp", type: "weapon", effect: {"damage": 18}, dur: 60, desc: "Belati yang diasah dari tulang paha binatang buas. Ringan, senyap, dan mematikan." },
     wolf_fang_blade: { name: "Pisau Taring Serigala", icon: "wolf_fang_blade.webp", type: "weapon", effect: {"damage": 22}, dur: 68, desc: "Taring serigala liar yang dirangkai jadi pisau. Setiap goresannya membawa dendam rimba." },
